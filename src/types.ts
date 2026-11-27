@@ -1,0 +1,96 @@
+export type VenueKind = 'hotel' | 'restaurant';
+export type PaymentMethod = 'on_site' | 'wave' | 'orange_money' | 'card';
+export type ReservationStatus = 'upcoming' | 'completed' | 'cancelled';
+
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  email_verified_at?: string | null;
+  totp_enabled?: boolean;
+}
+
+export interface RoomType {
+  id: string;
+  name: string;
+  bedding: string;
+  maxGuests: number;
+  sizeSqm: number;
+  pricePerNight: number;
+  breakfastIncluded: boolean;
+}
+
+export interface ReviewItem {
+  id: string;
+  author: string;
+  date: string;
+  rating: number;
+  comment: string;
+}
+
+export interface Hotel {
+  id: string;
+  name: string;
+  subtitle: string;
+  description: string;
+  address: string;
+  neighborhood: string;
+  city: string;
+  pricePerNight: number;
+  rating: number;
+  reviewCount: number;
+  category: string;
+  image: string;
+  amenities: string[];
+  rooms: RoomType[];
+  reviews: ReviewItem[];
+}
+
+export interface MenuItem {
+  id: string;
+  category: string;
+  name: string;
+  description: string;
+  price: number;
+  image: string;
+  signature?: boolean;
+}
+
+export interface Restaurant {
+  id: string;
+  name: string;
+  description: string;
+  address: string;
+  neighborhood: string;
+  city: string;
+  phone: string;
+  rating: number;
+  reviewCount: number;
+  cuisineType: string;
+  averagePrice: number;
+  openTime: string;
+  closeTime: string;
+  image: string;
+  availableSlots: string[];
+  menu: MenuItem[];
+  reviews: ReviewItem[];
+}
+
+export interface Reservation {
+  id: string;
+  code: string;
+  kind: VenueKind;
+  venueId: string;
+  venueName: string;
+  venueCity: string;
+  venueImage: string;
+  dateLabel: string;
+  timeOrNights: string;
+  guests: number;
+  totalPrice?: number;
+  roomName?: string;
+  paymentMethod?: PaymentMethod;
+  specialRequests?: string;
+  status: ReservationStatus;
+  createdAt: string;
+}
