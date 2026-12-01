@@ -1,13 +1,5 @@
 import type { Hotel, Reservation, Restaurant } from '../types';
 
-export function formatFCFA(amount: number): string {
-  return `${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA`;
-}
-
-export function generateBookingCode(prefix: 'HTL' | 'RST'): string {
-  return `SD-${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
-}
-
 export const HOTELS_CATALOG: Hotel[] = [
   {
     id: 'hotel-1',

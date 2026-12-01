@@ -89,8 +89,20 @@ export interface Reservation {
   guests: number;
   totalPrice?: number;
   roomName?: string;
+  /** Server id of the created reservation (GuestHub). */
+  serverId?: number;
+  /** Non-blocking warning (e.g. payment or pre-order not recorded). */
+  notice?: string;
   paymentMethod?: PaymentMethod;
   specialRequests?: string;
   status: ReservationStatus;
   createdAt: string;
 }
+
+export interface RestaurantTable {
+  id: number;
+  table_number: number;
+  capacity: number;
+}
+
+export type ReviewDraft = Omit<ReviewItem, 'id' | 'date'>;

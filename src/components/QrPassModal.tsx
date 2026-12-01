@@ -1,16 +1,21 @@
-import { CheckCircle2, Download, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
-import { formatFCFA } from '../data/catalog';
+import { formatFCFA, themeColor } from '../lib/utils';
 import type { Reservation } from '../types';
+import { Alert, Badge, Button, Modal } from './ui';
 
-interface Props {
-  reservation: Reservation;
-  onClose: () => void;
+function InfoTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-linen p-3">
+      <div className="text-[11px] text-ink-muted">{label}</div>
+      <div className="text-sm font-semibold">{value}</div>
+    </div>
+  );
 }
 
-export function QrPassModal({ reservation, onClose }: Props) {
-  const [qrUrl, setQrUrl] = useState<string>('');
+export function QrPassModal({ reservation, onClose }: { reservation: Reservation; onClose: () => void }) {
+  const [qrUrl, setQrUrl] = useState('');
 
   const payload = [
     'STAYDINE',
@@ -24,13 +29,9 @@ export function QrPassModal({ reservation, onClose }: Props) {
 
   useEffect(() => {
     let active = true;
-    QRCode.toDataURL(payload, {
-      width: 240,
-      margin: 2,
-      color: { dark: '#2E2522', light: '#FFFFFF' },
-    }).then((url) => {
-      if (active) setQrUrl(url);
-    });
+    QRCode.toDataURL(payload, { width: 240, margin: 2, color: { dark: themeColor('ink'), light: themeColor('surface') } }).then(
+      (url) => active && setQrUrl(url)
+    );
     return () => {
       active = false;
     };
@@ -46,76 +47,56 @@ export function QrPassModal({ reservation, onClose }: Props) {
     document.body.removeChild(link);
   };
 
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-panel" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <h2 style={{ fontSize: 19, fontWeight: 700 }}>Pass de réservation</h2>
-            <p style={{ fontSize: 13, color: 'var(--ink-secondary)' }}>
-              {reservation.venueName} · {reservation.venueCity}
-            </p>
-          </div>
-          <button className="icon-circle" onClick={onClose} aria-label="Fermer">
-            <X size={18} />
-          </button>
-        </div>
+  const isHotel = reservation.kind === 'hotel';
 
-        <div style={{ textAlign: 'center', padding: '12px 0 20px' }}>
-          <span className="badge-ok" style={{ marginBottom: 14 }}>
-            <CheckCircle2 size={14} /> Confirmée
-          </span>
-          <div
-            style={{
-              display: 'inline-block',
-              padding: 14,
-              borderRadius: 'var(--radius-lg)',
-              border: '1px solid var(--border)',
-              background: '#fff',
-            }}
-          >
-            {qrUrl ? <img src={qrUrl} alt={reservation.code} width={210} height={210} /> : null}
-          </div>
-          <div style={{ marginTop: 12, fontSize: 18, fontWeight: 800, letterSpacing: '0.12em' }}>
-            {reservation.code}
-          </div>
-          <p style={{ fontSize: 12, color: 'var(--ink-secondary)', marginTop: 4 }}>
-            {reservation.kind === 'hotel'
+  return (
+    <Modal
+      title="Pass de réservation"
+      subtitle={`${reservation.venueName} · ${reservation.venueCity}`}
+      onClose={onClose}
+      className="max-w-[460px]"
+    >
+      <div className="flex flex-col items-center gap-3.5 pt-3 pb-5 text-center">
+        <Badge>
+          <CheckCircle2 size={14} /> Confirmée
+        </Badge>
+        <div className="inline-block rounded-xl border border-line bg-surface p-3.5">
+          {qrUrl ? <img src={qrUrl} alt={reservation.code} width={210} height={210} /> : null}
+        </div>
+        <div>
+          <div className="text-lg font-extrabold tracking-[0.12em]">{reservation.code}</div>
+          <p className="mt-1 text-xs text-ink-secondary">
+            {isHotel
               ? 'Présentez ce QR code à la réception de l’hôtel.'
               : 'Présentez ce QR code à l’accueil du restaurant.'}
           </p>
         </div>
-
-        <div className="two-col" style={{ marginBottom: 18 }}>
-          <div style={{ background: 'var(--linen)', padding: 12, borderRadius: 'var(--radius-md)' }}>
-            <div className="price-label">Date</div>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>{reservation.dateLabel}</div>
-          </div>
-          <div style={{ background: 'var(--linen)', padding: 12, borderRadius: 'var(--radius-md)' }}>
-            <div className="price-label">{reservation.kind === 'hotel' ? 'Durée' : 'Horaire'}</div>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>{reservation.timeOrNights}</div>
-          </div>
-          <div style={{ background: 'var(--linen)', padding: 12, borderRadius: 'var(--radius-md)' }}>
-            <div className="price-label">Convives</div>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>{reservation.guests} pers.</div>
-          </div>
-          <div style={{ background: 'var(--linen)', padding: 12, borderRadius: 'var(--radius-md)' }}>
-            <div className="price-label">Montant</div>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>
-              {reservation.totalPrice ? formatFCFA(reservation.totalPrice) : 'Sur place'}
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn-linen" style={{ flex: 1 }} onClick={handleDownload}>
-            <Download size={16} /> Télécharger QR (PNG)
-          </button>
-          <button className="btn-primary" style={{ flex: 1 }} onClick={onClose}>
-            Fermer
-          </button>
-        </div>
       </div>
-    </div>
+
+      {reservation.notice ? (
+        <Alert tone="danger" className="mb-[18px]">
+          <AlertTriangle size={15} className="shrink-0" /> {reservation.notice}
+        </Alert>
+      ) : null}
+
+      <div className="mb-[18px] grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <InfoTile label="Date" value={reservation.dateLabel} />
+        <InfoTile label={isHotel ? 'Durée' : 'Horaire'} value={reservation.timeOrNights} />
+        <InfoTile label="Convives" value={`${reservation.guests} pers.`} />
+        <InfoTile
+          label="Montant"
+          value={reservation.totalPrice ? formatFCFA(reservation.totalPrice) : 'Sur place'}
+        />
+      </div>
+
+      <div className="flex gap-2.5">
+        <Button variant="linen" className="flex-1" onClick={handleDownload}>
+          <Download size={16} /> Télécharger QR (PNG)
+        </Button>
+        <Button variant="secondary" className="flex-1" onClick={onClose}>
+          Fermer
+        </Button>
+      </div>
+    </Modal>
   );
 }
