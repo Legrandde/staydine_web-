@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { extractError, verifyQrApi } from '../api/client';
 import { formatFCFA } from '../lib/utils';
 import type { Reservation } from '../types';
+import { PaymentActions, PaymentBadge } from './PaymentStatus';
 import { Alert, Badge, Button, CardGrid, Input, SectionHeader } from './ui';
 import { CardBody, CardFooter, CardMeta, CardShell, CardTitle, PriceValue } from './VenueCards';
 
@@ -16,10 +17,16 @@ export function BookingsView({
   reservations,
   onCancel,
   onShowPass,
+  paymentBusyId,
+  onPay,
+  onRefreshPayment,
 }: {
   reservations: Reservation[];
   onCancel: (id: string) => void;
   onShowPass: (res: Reservation) => void;
+  paymentBusyId: string | null;
+  onPay: (res: Reservation) => void;
+  onRefreshPayment: (res: Reservation) => void;
 }) {
   return (
     <section className="mt-10">
@@ -37,9 +44,17 @@ export function BookingsView({
                 <Calendar size={13} /> {item.dateLabel} · {item.timeOrNights} · {item.guests} pers.
               </CardMeta>
               {item.totalPrice ? <PriceValue className="mt-1">{formatFCFA(item.totalPrice)}</PriceValue> : null}
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 <Badge tone={item.status === 'cancelled' ? 'danger' : 'ok'}>{STATUS_LABEL[item.status]}</Badge>
+                <PaymentBadge reservation={item} />
               </div>
+              <PaymentActions
+                reservation={item}
+                busy={paymentBusyId === item.id}
+                onPay={onPay}
+                onRefresh={onRefreshPayment}
+                className="mt-3"
+              />
               {item.status === 'upcoming' ? (
                 <CardFooter>
                   <Button variant="danger" onClick={() => onCancel(item.id)}>

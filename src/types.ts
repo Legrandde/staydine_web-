@@ -1,6 +1,18 @@
 export type VenueKind = 'hotel' | 'restaurant';
 export type PaymentMethod = 'on_site' | 'wave' | 'orange_money' | 'card';
 export type ReservationStatus = 'upcoming' | 'completed' | 'cancelled';
+/** GuestHub payment status — the server is the source of truth. */
+export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
+
+export interface ReservationPayment {
+  /** GuestHub payment id (absent when the payment could not be created). */
+  id?: number;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  error?: string;
+  /** Provider checkout page, kept while pending so the payer can reopen it. */
+  checkoutUrl?: string;
+}
 
 export interface AuthUser {
   id: number;
@@ -94,6 +106,7 @@ export interface Reservation {
   /** Non-blocking warning (e.g. payment or pre-order not recorded). */
   notice?: string;
   paymentMethod?: PaymentMethod;
+  payment?: ReservationPayment;
   specialRequests?: string;
   status: ReservationStatus;
   createdAt: string;

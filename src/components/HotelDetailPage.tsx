@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { bookHotelRoom, BookingError } from '../api/bookings';
+import { isOnlineMethod, releaseCheckoutWindow, reserveCheckoutWindow } from '../api/payments';
 import { addDaysISO, cx, formatFCFA, MEMBER_DISCOUNT, memberPrice, todayISO } from '../lib/utils';
 import type { Hotel, PaymentMethod, Reservation, ReviewDraft } from '../types';
 import { Button, Chip, Field, Input } from './ui';
@@ -60,13 +61,14 @@ export function HotelDetailPage({
     setSubmitting(true);
     setError('');
     setNeedsAuth(false);
+    // Open the checkout tab during the click so popup blockers allow it (filled after booking).
+    if (isOnlineMethod(payment)) reserveCheckoutWindow();
     try {
       const result = await bookHotelRoom({
         roomId: room.id,
         checkIn,
         checkOut: addDaysISO(checkIn, nights),
         guests,
-        paymentMethod: payment,
       });
       onBooked({
         id: `htl-${result.id}`,
@@ -83,11 +85,12 @@ export function HotelDetailPage({
         totalPrice: result.totalPrice,
         roomName: room.name,
         paymentMethod: payment,
-        notice: result.notice,
+        payment: { method: payment, status: 'pending' },
         status: 'upcoming',
         createdAt: new Date().toISOString(),
       });
     } catch (err) {
+      releaseCheckoutWindow();
       setError(err instanceof Error ? err.message : 'Réservation impossible.');
       setNeedsAuth(err instanceof BookingError && err.needsAuth);
     } finally {
@@ -152,6 +155,12 @@ export function HotelDetailPage({
           <span>Total estimé</span>
           <span>{formatFCFA(estimate)}</span>
         </PriceLine>
+        {isOnlineMethod(payment) ? (
+          <p className="mt-1 text-xs text-ink-secondary">
+            La page de paiement {PAYMENT_OPTIONS.find((p) => p.id === payment)?.label} s’ouvre dans un nouvel
+            onglet juste après la confirmation.
+          </p>
+        ) : null}
       </PriceBox>
 
       <BookingFeedback error={error} needsAuth={needsAuth} onLogin={onRequireAuth} />
