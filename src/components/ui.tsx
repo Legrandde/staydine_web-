@@ -158,10 +158,11 @@ export function SlotButton({
 
 /* ------------------------------ Badges & alerts ------------------------------ */
 
-type Tone = 'ok' | 'danger' | 'subtle' | 'outline';
+type Tone = 'ok' | 'warning' | 'danger' | 'subtle' | 'outline';
 
 const TONES: Record<Tone, string> = {
   ok: 'bg-success-soft text-success',
+  warning: 'bg-accent-soft text-ink',
   danger: 'bg-danger-soft text-danger',
   subtle: 'bg-linen text-ink-secondary',
   outline: 'border border-line bg-surface text-ink-secondary',

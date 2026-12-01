@@ -7,8 +7,10 @@ import { SiteFooter, SiteHeader, type ActiveView } from './components/Layout';
 import { ListingView, type SortBy } from './components/ListingView';
 import { QrPassModal } from './components/QrPassModal';
 import { RestaurantDetailPage } from './components/RestaurantDetailPage';
-import { Container } from './components/ui';
+import { Alert, Button, Container } from './components/ui';
 import { useAppData, useSession } from './hooks/useAppData';
+import { usePayment } from './hooks/usePayment';
+import { isOnlineMethod } from './api/payments';
 import { scrollToTop } from './lib/utils';
 import type { Hotel, Reservation, Restaurant } from './types';
 
@@ -24,7 +26,11 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortBy>('recommended');
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [activeTicket, setActiveTicket] = useState<Reservation | null>(null);
+  const payments = usePayment(data.patchReservations);
+  // Store the id only so the pass reflects live updates (payment polling, cancellation).
+  const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
+  const activeTicket = data.reservations.find((r) => r.id === activeTicketId);
+  const showPass = (res: Reservation) => setActiveTicketId(res.id);
 
   const selectedHotel = selection?.kind === 'hotel' ? data.hotels.find((h) => h.id === selection.id) : undefined;
   const selectedRest =
@@ -55,7 +61,14 @@ export default function App() {
     data.addReservation(res);
     setSelection(null);
     setView('bookings');
-    setActiveTicket(res);
+    setActiveTicketId(res.id);
+    if (isOnlineMethod(res.paymentMethod)) payments.start(res);
+  };
+
+  const logout = async () => {
+    await session.logout();
+    data.resetReservations();
+    setActiveTicketId(null);
   };
 
   const scrollToPartner = () => {
@@ -73,7 +86,7 @@ export default function App() {
   const openAuth = () => setAuthModalOpen(true);
   // Booking refused for a missing/expired token: drop the stale session, then show the login form.
   const requireLogin = async () => {
-    if (user) await session.logout();
+    if (user) await logout();
     openAuth();
   };
 
@@ -148,7 +161,10 @@ export default function App() {
         onCancel={(id) =>
           data.cancelReservation(id).catch((err: Error) => window.alert(err.message))
         }
-        onShowPass={setActiveTicket}
+        onShowPass={showPass}
+        paymentBusyId={payments.busyId}
+        onPay={payments.start}
+        onRefreshPayment={payments.refresh}
       />
     );
   } else {
@@ -164,11 +180,21 @@ export default function App() {
         onNavigate={navigateTo}
         onPartner={scrollToPartner}
         onOpenAuth={openAuth}
-        onLogout={session.logout}
+        onLogout={logout}
       />
 
       <main>
-        <Container>{content}</Container>
+        <Container>
+          {payments.returnNotice ? (
+            <Alert tone={payments.returnNotice.tone} className="mt-6 justify-between">
+              <span>{payments.returnNotice.message}</span>
+              <Button variant="ghost" size="xs" onClick={payments.dismissReturnNotice}>
+                Fermer
+              </Button>
+            </Alert>
+          ) : null}
+          {content}
+        </Container>
       </main>
 
       <SiteFooter onNavigate={navigateTo} onPartner={scrollToPartner} />
@@ -182,7 +208,15 @@ export default function App() {
         />
       ) : null}
 
-      {activeTicket ? <QrPassModal reservation={activeTicket} onClose={() => setActiveTicket(null)} /> : null}
+      {activeTicket ? (
+        <QrPassModal
+          reservation={activeTicket}
+          paymentBusy={payments.busyId === activeTicket.id}
+          onPay={payments.start}
+          onRefreshPayment={payments.refresh}
+          onClose={() => setActiveTicketId(null)}
+        />
+      ) : null}
     </div>
   );
 }

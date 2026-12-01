@@ -1,5 +1,5 @@
 import { api, extractError, fetchRestaurantDetail, hasAuthToken, isUnauthorized, toApiId } from './client';
-import type { PaymentMethod, RestaurantTable } from '../types';
+import type { RestaurantTable } from '../types';
 
 /** Booking failure with a user-facing French message. `needsAuth` asks the UI to open login. */
 export class BookingError extends Error {
@@ -57,36 +57,26 @@ export function pickTable(tables: RestaurantTable[], guests: number): Restaurant
 }
 
 /**
- * POST hotel-reservations (server computes total_price and booking_code),
- * then POST payments for online methods (amount computed server side, status pending).
+ * POST hotel-reservations (server computes total_price and booking_code).
+ * Online payment is started afterwards by `usePayment` (see api/payments.ts).
  */
 export async function bookHotelRoom(input: {
   roomId: string;
   checkIn: string;
   checkOut: string;
   guests: number;
-  paymentMethod: PaymentMethod;
 }): Promise<BookingResult> {
   requireAuth();
   const roomId = toApiId(input.roomId);
   if (!roomId) throw new BookingError(DEMO_VENUE);
 
-  const result = toResult(
+  return toResult(
     await post<ServerReservation>(
       'hotel-reservations',
       { room_id: roomId, check_in_date: input.checkIn, check_out_date: input.checkOut, guests: input.guests },
       'Réservation de la chambre impossible.'
     )
   );
-
-  if (input.paymentMethod !== 'on_site') {
-    try {
-      await api.post('payments', { booking_code: result.bookingCode, payment_method: input.paymentMethod });
-    } catch (err) {
-      result.notice = `Paiement non initié : ${extractError(err, 'erreur inconnue')}. Vous pourrez régler sur place.`;
-    }
-  }
-  return result;
 }
 
 /**

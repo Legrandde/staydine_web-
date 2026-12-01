@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { cancelBooking } from '../api/bookings';
 import { extractError, fetchHotels, fetchRestaurants, logoutApi, setAuthToken } from '../api/client';
 import { HOTELS_CATALOG, INITIAL_RESERVATIONS, RESTAURANTS_CATALOG } from '../data/catalog';
 import { readStorage, writeStorage } from '../lib/utils';
 import type { AuthUser, Hotel, Reservation, Restaurant, ReviewDraft, ReviewItem } from '../types';
 
-const KEYS = { token: 'staydine_web_token', user: 'staydine_web_user', favs: 'staydine_web_favs' };
+const KEYS = {
+  token: 'staydine_web_token',
+  user: 'staydine_web_user',
+  favs: 'staydine_web_favs',
+  reservations: 'staydine_web_reservations',
+};
 
 function readToken(): string | null {
   try {
@@ -67,7 +72,14 @@ export function useAppData() {
   const [favorites, setFavorites] = useState<string[]>(() =>
     readStorage(KEYS.favs, ['hotel-1', 'rest-1'])
   );
-  const [reservations, setReservations] = useState<Reservation[]>(INITIAL_RESERVATIONS);
+  // Persisted so a payment return redirect (or a reload) can find the matching booking.
+  const [reservations, setReservations] = useState<Reservation[]>(() =>
+    readStorage(KEYS.reservations, INITIAL_RESERVATIONS)
+  );
+
+  useEffect(() => {
+    writeStorage(KEYS.reservations, reservations);
+  }, [reservations]);
 
   useEffect(() => {
     let active = true;
@@ -86,8 +98,15 @@ export function useAppData() {
     });
   };
 
+  /** Functional update of every matching reservation (safe from async callbacks). */
+  const patchReservations = useCallback(
+    (match: (r: Reservation) => boolean, patch: (r: Reservation) => Reservation) =>
+      setReservations((prev) => prev.map((r) => (match(r) ? patch(r) : r))),
+    []
+  );
+
   const setReservationStatus = (match: (r: Reservation) => boolean, status: Reservation['status']) =>
-    setReservations((prev) => prev.map((r) => (match(r) ? { ...r, status } : r)));
+    patchReservations(match, (r) => ({ ...r, status }));
 
   return {
     hotels,
@@ -99,6 +118,9 @@ export function useAppData() {
     addRestaurantReview: (id: string, draft: ReviewDraft) =>
       setRestaurants((prev) => withReview(prev, id, draft)),
     addReservation: (res: Reservation) => setReservations((prev) => [res, ...prev]),
+    patchReservations,
+    /** Drops the previous account's bookings from this browser (logout). */
+    resetReservations: () => setReservations(INITIAL_RESERVATIONS),
     /** Cancels on GuestHub first (when synced); throws a BookingError if the server refuses. */
     cancelReservation: async (id: string) => {
       const target = reservations.find((r) => r.id === id);

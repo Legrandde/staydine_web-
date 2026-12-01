@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { formatFCFA, themeColor } from '../lib/utils';
 import type { Reservation } from '../types';
+import { PaymentActions, PaymentBadge } from './PaymentStatus';
 import { Alert, Badge, Button, Modal } from './ui';
 
 function InfoTile({ label, value }: { label: string; value: string }) {
@@ -14,7 +15,19 @@ function InfoTile({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function QrPassModal({ reservation, onClose }: { reservation: Reservation; onClose: () => void }) {
+export function QrPassModal({
+  reservation,
+  paymentBusy,
+  onPay,
+  onRefreshPayment,
+  onClose,
+}: {
+  reservation: Reservation;
+  paymentBusy: boolean;
+  onPay: (res: Reservation) => void;
+  onRefreshPayment: (res: Reservation) => void;
+  onClose: () => void;
+}) {
   const [qrUrl, setQrUrl] = useState('');
 
   const payload = [
@@ -57,9 +70,12 @@ export function QrPassModal({ reservation, onClose }: { reservation: Reservation
       className="max-w-[460px]"
     >
       <div className="flex flex-col items-center gap-3.5 pt-3 pb-5 text-center">
-        <Badge>
-          <CheckCircle2 size={14} /> Confirmée
-        </Badge>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Badge>
+            <CheckCircle2 size={14} /> Confirmée
+          </Badge>
+          <PaymentBadge reservation={reservation} />
+        </div>
         <div className="inline-block rounded-xl border border-line bg-surface p-3.5">
           {qrUrl ? <img src={qrUrl} alt={reservation.code} width={210} height={210} /> : null}
         </div>
@@ -88,6 +104,14 @@ export function QrPassModal({ reservation, onClose }: { reservation: Reservation
           value={reservation.totalPrice ? formatFCFA(reservation.totalPrice) : 'Sur place'}
         />
       </div>
+
+      <PaymentActions
+        reservation={reservation}
+        busy={paymentBusy}
+        onPay={onPay}
+        onRefresh={onRefreshPayment}
+        className="mb-3"
+      />
 
       <div className="flex gap-2.5">
         <Button variant="linen" className="flex-1" onClick={handleDownload}>
