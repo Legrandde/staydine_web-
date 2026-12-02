@@ -1,4 +1,4 @@
-﻿import { Check, Heart, MapPin } from 'lucide-react';
+﻿import { Heart, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx, formatFCFA, memberPrice } from '../lib/utils';
 import type { Hotel, Restaurant } from '../types';
@@ -89,7 +89,7 @@ function CardImage({
 export function HotelCard({
   hotel,
   isFavorite,
-  showPerks,
+  showPerks: _showPerks,
   cta = 'Réserver',
   onOpen,
   onToggleFavorite,
@@ -101,6 +101,7 @@ export function HotelCard({
   onOpen: (hotel: Hotel) => void;
   onToggleFavorite: (id: string) => void;
 }) {
+  void _showPerks;
   const open = () => onOpen(hotel);
   return (
     <CardShell>
@@ -117,16 +118,6 @@ export function HotelCard({
           <MapPin size={13} /> {hotel.neighborhood}, {hotel.city}
         </CardMeta>
         <RatingBadge rating={hotel.rating} count={hotel.reviewCount} />
-        {showPerks ? (
-          <div className="mt-1.5 flex flex-wrap gap-2 text-xs font-semibold text-success">
-            <span className="inline-flex items-center gap-[3px]">
-              <Check size={13} /> Annulation gratuite
-            </span>
-            <span className="inline-flex items-center gap-[3px]">
-              <Check size={13} /> Pass QR
-            </span>
-          </div>
-        ) : null}
         <CardFooter>
           <div>
             <PriceStrike>{formatFCFA(hotel.pricePerNight)}</PriceStrike>
