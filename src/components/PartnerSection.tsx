@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Mail } from 'lucide-react';
+import { CheckCircle2, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { readStorage, writeStorage } from '../lib/utils';
 import { Alert, Button, Chip, Field, Input } from './ui';
@@ -36,14 +36,9 @@ export function MemberBanner({ onOpenAuth }: { onOpenAuth: () => void }) {
   );
 }
 
-const PARTNER_BULLETS = [
-  'Mise en ligne en moins de 48 heures',
-  'Contrôle Pass QR inclus sur web et mobile',
-  'Paiements Wave, Orange Money, carte ou sur place',
-];
-
-/** B2B lead capture for hotels and restaurants. */
-export function PartnerSection({ onOpenProSpace }: { onOpenProSpace: () => void }) {
+/** B2B lead capture for hotels and restaurants with editorial hospitality visual. */
+export function PartnerSection({ onOpenProSpace: _onOpenProSpace }: { onOpenProSpace?: () => void }) {
+  void _onOpenProSpace;
   const [name, setName] = useState('');
   const [type, setType] = useState<'hotel' | 'restaurant'>('hotel');
   const [contact, setContact] = useState('');
@@ -79,31 +74,19 @@ export function PartnerSection({ onOpenProSpace }: { onOpenProSpace: () => void 
   return (
     <section
       id="partenaires"
-      className="mt-11 grid grid-cols-1 items-center gap-8 rounded-2xl bg-espresso px-[34px] py-9 text-white lg:grid-cols-[1.05fr_0.95fr]"
+      className="mt-11 grid grid-cols-1 items-stretch gap-7 rounded-2xl bg-espresso p-6 text-white sm:p-8 lg:grid-cols-[1.1fr_0.9fr]"
     >
-      <div>
-        <h2 className="text-[26px] leading-[1.18] font-extrabold tracking-[-0.02em]">
-          Ajoutez votre établissement sur Staydine
-        </h2>
-        <p className="mt-2.5 text-sm text-white/85">
-          Augmentez vos réservations directes et validez les arrivées de vos clients en 2 secondes grâce au
-          scanner QR Pro.
-        </p>
-        <ul className="mt-[18px] flex flex-col gap-2 text-sm text-white/95">
-          {PARTNER_BULLETS.map((text) => (
-            <li key={text} className="flex items-center gap-2">
-              <CheckCircle2 size={16} /> {text}
-            </li>
-          ))}
-        </ul>
-        <Button variant="white" className="mt-5" onClick={onOpenProSpace}>
-          Ouvrir l’Espace Pro QR <ArrowRight size={15} />
-        </Button>
+      <div className="overflow-hidden rounded-xl bg-espresso-hover">
+        <img
+          src="/images/partner-hospitality.jpg"
+          alt="Accueil hôtelier partenaire Staydine au Sénégal"
+          className="h-full min-h-[280px] w-full object-cover"
+        />
       </div>
 
-      <div className="rounded-xl bg-surface p-[22px] text-ink">
+      <div className="flex flex-col justify-center rounded-xl bg-surface p-6 text-ink">
         <h3 className="mb-1 text-lg font-bold">Inscrire mon établissement</h3>
-        <p className="mb-3.5 text-[13px] text-ink-secondary">Un conseiller Staydine vous rappelle sous 24 h.</p>
+        <p className="mb-4 text-[13px] text-ink-secondary">Un conseiller Staydine vous rappelle sous 24 h.</p>
 
         {submitted ? (
           <div className="flex flex-col gap-3">
