@@ -7,7 +7,6 @@
   Home,
   LogOut,
   Menu,
-  QrCode,
   ShieldCheck,
   UtensilsCrossed,
   X,
@@ -96,7 +95,6 @@ export function SiteHeader({
     { id: 'hotels', label: 'Hôtels', icon: <BedDouble size={16} /> },
     { id: 'restaurants', label: 'Restaurants', icon: <UtensilsCrossed size={16} /> },
     { id: 'bookings', label: `Mes réservations (${upcomingCount})`, icon: <Calendar size={16} /> },
-    { id: 'scanner', label: 'Espace Pro', icon: <QrCode size={16} /> },
   ];
 
   const handleMobileAction = (fn: () => void) => {
