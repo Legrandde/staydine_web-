@@ -212,13 +212,6 @@ export function HotelDetailPage({
             const isExpanded = expandedRoomId === r.id;
             const roomImg = r.image || hotel.image;
             const roomGallery = r.gallery?.length ? r.gallery : [roomImg, hotel.image];
-            const roomAmenities = r.amenities?.length
-              ? r.amenities
-              : [
-                  r.breakfastIncluded ? 'Petit-déjeuner inclus' : 'Petit-déjeuner en option',
-                  'Climatisation',
-                  'Wi-Fi haut débit',
-                ];
 
             return (
               <div
@@ -258,16 +251,6 @@ export function HotelDetailPage({
                           <span className="inline-flex items-center gap-1">
                             <Users size={12} /> Max {r.maxGuests} pers.
                           </span>
-                        </div>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {roomAmenities.slice(0, 3).map((item) => (
-                            <span
-                              key={item}
-                              className="rounded-md bg-canvas px-2 py-0.5 text-[11px] font-semibold text-ink-secondary"
-                            >
-                              {item}
-                            </span>
-                          ))}
                         </div>
                       </div>
 
@@ -330,20 +313,6 @@ export function HotelDetailPage({
                           className="h-24 w-full rounded-lg object-cover sm:h-28"
                         />
                       ))}
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {roomAmenities.map((item) => (
-                        <span
-                          key={item}
-                          className="inline-flex items-center gap-1 rounded-md bg-linen px-2.5 py-1 text-xs font-semibold text-ink"
-                        >
-                          <Check size={12} className="text-success" /> {item}
-                        </span>
-                      ))}
-                      <span className="inline-flex items-center gap-1 rounded-md bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
-                        <Check size={12} /> Annulation gratuite
-                      </span>
                     </div>
                   </div>
                 ) : null}
