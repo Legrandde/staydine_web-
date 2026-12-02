@@ -107,6 +107,13 @@ export interface Restaurant {
   reviews: ReviewItem[];
 }
 
+export interface PreOrderItem {
+  id: string;
+  name: string;
+  quantity: number;
+  price: number;
+}
+
 export interface Reservation {
   id: string;
   code: string;
@@ -120,6 +127,8 @@ export interface Reservation {
   guests: number;
   totalPrice?: number;
   roomName?: string;
+  tableName?: string;
+  preOrderItems?: PreOrderItem[];
   /** Server id of the created reservation (GuestHub). */
   serverId?: number;
   /** Non-blocking warning (e.g. payment or pre-order not recorded). */

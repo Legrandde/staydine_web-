@@ -30,6 +30,10 @@ export function QrPassModal({
 }) {
   const [qrUrl, setQrUrl] = useState('');
 
+  const orderSummary = reservation.preOrderItems?.length
+    ? reservation.preOrderItems.map((i) => `${i.quantity}x ${i.name}`).join('; ')
+    : '';
+
   const payload = [
     'STAYDINE',
     reservation.code,
@@ -38,7 +42,11 @@ export function QrPassModal({
     reservation.dateLabel,
     reservation.timeOrNights,
     `${reservation.guests}P`,
-  ].join('|');
+    reservation.tableName || reservation.roomName || '',
+    orderSummary,
+  ]
+    .filter(Boolean)
+    .join('|');
 
   useEffect(() => {
     let active = true;
@@ -84,7 +92,7 @@ export function QrPassModal({
           <p className="mt-1 text-xs text-ink-secondary">
             {isHotel
               ? 'Présentez ce QR code à la réception de l’hôtel.'
-              : 'Présentez ce QR code à l’accueil du restaurant.'}
+              : 'Le serveur scanne ce QR code sur votre téléphone pour retrouver instantanément votre table et votre commande.'}
           </p>
         </div>
       </div>
@@ -95,7 +103,7 @@ export function QrPassModal({
         </Alert>
       ) : null}
 
-      <div className="mb-[18px] grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <InfoTile label="Date" value={reservation.dateLabel} />
         <InfoTile label={isHotel ? 'Durée' : 'Horaire'} value={reservation.timeOrNights} />
         <InfoTile label="Convives" value={`${reservation.guests} pers.`} />
@@ -104,6 +112,34 @@ export function QrPassModal({
           value={reservation.totalPrice ? formatFCFA(reservation.totalPrice) : 'Sur place'}
         />
       </div>
+
+      {!isHotel && (reservation.tableName || reservation.preOrderItems?.length) ? (
+        <div className="mb-4 rounded-xl border border-line bg-canvas p-3.5 text-sm">
+          {reservation.tableName ? (
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-ink-muted">Table réservée</span>
+              <span className="text-xs font-bold text-ink">{reservation.tableName}</span>
+            </div>
+          ) : null}
+          {reservation.preOrderItems?.length ? (
+            <div className="border-t border-line pt-2">
+              <div className="mb-1.5 text-xs font-bold text-ink">Commande liée au QR code</div>
+              <ul className="flex flex-col gap-1 text-xs text-ink-secondary">
+                {reservation.preOrderItems.map((item) => (
+                  <li key={item.id} className="flex justify-between gap-2">
+                    <span>
+                      <strong>{item.quantity} ×</strong> {item.name}
+                    </span>
+                    <span className="font-semibold text-ink">
+                      {formatFCFA(item.price * item.quantity)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <PaymentActions
         reservation={reservation}
