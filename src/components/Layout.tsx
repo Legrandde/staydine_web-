@@ -1,4 +1,4 @@
-import { BedDouble, Calendar, Home, LogOut, QrCode, ShieldCheck, UtensilsCrossed } from 'lucide-react';
+﻿import { BedDouble, Calendar, Home, LogOut, QrCode, ShieldCheck, UtensilsCrossed } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx } from '../lib/utils';
 import type { AuthUser } from '../types';
@@ -30,7 +30,7 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
       className={cx(
         'inline-flex items-center gap-[7px] rounded-lg px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap transition-colors',
         active
-          ? 'bg-white/10 text-white shadow-[inset_0_-2px_0_var(--color-accent)]'
+          ? 'bg-white/15 text-white'
           : 'text-linen/75 hover:bg-white/10 hover:text-white'
       )}
     >
@@ -46,6 +46,7 @@ export function SiteHeader({
   onNavigate,
   onPartner,
   onOpenAuth,
+  onOpenRegister,
   onLogout,
 }: {
   activeTab: ActiveView;
@@ -54,6 +55,7 @@ export function SiteHeader({
   onNavigate: (view: ActiveView) => void;
   onPartner: () => void;
   onOpenAuth: () => void;
+  onOpenRegister?: () => void;
   onLogout: () => void;
 }) {
   return (
@@ -63,8 +65,23 @@ export function SiteHeader({
           <Brand onClick={() => onNavigate('discover')} />
 
           <div className="flex items-center gap-2">
-            <span className="hidden rounded-md px-3 py-2 text-[13px] font-semibold text-linen/70 sm:inline-flex">
-              FCFA
+            <span className="hidden items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold text-linen/85 sm:inline-flex">
+              <svg
+                width="18"
+                height="12"
+                viewBox="0 0 18 12"
+                className="shrink-0 rounded-[2px]"
+                aria-label="Sénégal"
+              >
+                <rect width="6" height="12" fill="#00853F" />
+                <rect x="6" width="6" height="12" fill="#FDEF42" />
+                <rect x="12" width="6" height="12" fill="#E31B23" />
+                <polygon
+                  points="9,3.6 9.55,5.25 11.3,5.25 9.9,6.25 10.42,7.9 9,6.9 7.58,7.9 8.1,6.25 6.7,5.25 8.45,5.25"
+                  fill="#00853F"
+                />
+              </svg>
+              <span>FCFA</span>
             </span>
             <Button variant="inverse" className="max-sm:hidden" onClick={onPartner}>
               Ajouter votre établissement
@@ -86,7 +103,7 @@ export function SiteHeader({
               </>
             ) : (
               <>
-                <Button variant="linen" size="xs" onClick={onOpenAuth}>
+                <Button variant="linen" size="xs" onClick={onOpenRegister ?? onOpenAuth}>
                   S’inscrire
                 </Button>
                 <Button size="xs" onClick={onOpenAuth}>
@@ -97,7 +114,10 @@ export function SiteHeader({
           </div>
         </div>
 
-        <nav className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-3" aria-label="Catégories">
+        <nav
+          className="no-scrollbar flex items-center justify-start gap-1.5 overflow-x-auto pt-0.5 pb-3 sm:justify-center"
+          aria-label="Catégories"
+        >
           <Tab active={activeTab === 'discover'} onClick={() => onNavigate('discover')}>
             <Home size={16} /> Accueil
           </Tab>
@@ -159,7 +179,7 @@ export function SiteFooter({
             <button onClick={() => onNavigate('scanner')}>Espace Pro QR</button>
           </FooterColumn>
           <FooterColumn title="Contact">
-            <span>Dakar · Almadies, Sénégal</span>
+            <span>Dakar, Almadies, Sénégal</span>
             <span>bonjour@staydine.sn</span>
             <span>+221 33 820 00 00</span>
           </FooterColumn>
@@ -167,7 +187,7 @@ export function SiteFooter({
 
         <div className="mt-[18px] flex flex-wrap justify-between gap-3 text-xs text-linen/60">
           <span>© {new Date().getFullYear()} Staydine. Tous droits réservés.</span>
-          <span>Confidentialité · Conditions d’utilisation</span>
+          <span>Confidentialité, Conditions d’utilisation</span>
         </div>
       </Container>
     </footer>

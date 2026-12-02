@@ -1,6 +1,17 @@
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Mail } from 'lucide-react';
 import { useState } from 'react';
+import { readStorage, writeStorage } from '../lib/utils';
 import { Alert, Button, Chip, Field, Input } from './ui';
+
+interface PartnerLead {
+  id: string;
+  name: string;
+  type: 'hotel' | 'restaurant';
+  contact: string;
+  createdAt: string;
+}
+
+const PARTNER_LEADS_KEY = 'staydine_web_partner_leads';
 
 /** Genius-style member conversion block (visitors only). */
 export function MemberBanner({ onOpenAuth }: { onOpenAuth: () => void }) {
@@ -14,7 +25,9 @@ export function MemberBanner({ onOpenAuth }: { onOpenAuth: () => void }) {
         </p>
       </div>
       <div className="flex gap-2.5">
-        <Button variant="secondary" onClick={onOpenAuth}>Se connecter</Button>
+        <Button variant="secondary" onClick={onOpenAuth}>
+          Se connecter
+        </Button>
         <Button variant="white" onClick={onOpenAuth}>
           Créer un compte
         </Button>
@@ -34,7 +47,34 @@ export function PartnerSection({ onOpenProSpace }: { onOpenProSpace: () => void 
   const [name, setName] = useState('');
   const [type, setType] = useState<'hotel' | 'restaurant'>('hotel');
   const [contact, setContact] = useState('');
-  const [sent, setSent] = useState(false);
+  const [submitted, setSubmitted] = useState<PartnerLead | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = name.trim();
+    const cleanContact = contact.trim();
+    if (!cleanName || !cleanContact) return;
+    const lead: PartnerLead = {
+      id: `lead-${Date.now()}`,
+      name: cleanName,
+      type,
+      contact: cleanContact,
+      createdAt: new Date().toISOString(),
+    };
+    const prev = readStorage<PartnerLead[]>(PARTNER_LEADS_KEY, []);
+    writeStorage(PARTNER_LEADS_KEY, [lead, ...prev]);
+    setSubmitted(lead);
+  };
+
+  const mailtoHref = submitted
+    ? `mailto:partenaires@staydine.sn?subject=${encodeURIComponent(
+        `Demande partenariat ${submitted.type === 'hotel' ? 'Hôtel' : 'Restaurant'} - ${submitted.name}`
+      )}&body=${encodeURIComponent(
+        `Bonjour l'équipe Staydine,\n\nÉtablissement : ${submitted.name}\nType : ${
+          submitted.type === 'hotel' ? 'Hôtel' : 'Restaurant'
+        }\nContact : ${submitted.contact}\n`
+      )}`
+    : '';
 
   return (
     <section
@@ -65,18 +105,33 @@ export function PartnerSection({ onOpenProSpace }: { onOpenProSpace: () => void 
         <h3 className="mb-1 text-lg font-bold">Inscrire mon établissement</h3>
         <p className="mb-3.5 text-[13px] text-ink-secondary">Un conseiller Staydine vous rappelle sous 24 h.</p>
 
-        {sent ? (
-          <Alert>
-            <CheckCircle2 size={16} className="shrink-0" /> Demande enregistrée pour {name}. Nous vous
-            recontactons très vite.
-          </Alert>
+        {submitted ? (
+          <div className="flex flex-col gap-3">
+            <Alert>
+              <CheckCircle2 size={16} className="shrink-0" /> Demande enregistrée pour {submitted.name}.
+            </Alert>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={mailtoHref}
+                className="inline-flex items-center gap-1.5 rounded-md bg-espresso px-3.5 py-2 text-xs font-semibold text-white hover:bg-espresso-hover"
+              >
+                <Mail size={14} /> Envoyer par email
+              </a>
+              <Button
+                variant="linen"
+                size="xs"
+                onClick={() => {
+                  setSubmitted(null);
+                  setName('');
+                  setContact('');
+                }}
+              >
+                Nouvelle demande
+              </Button>
+            </div>
+          </div>
         ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (name.trim() && contact.trim()) setSent(true);
-            }}
-          >
+          <form onSubmit={handleSubmit}>
             <Field label="Nom de l’établissement">
               <Input
                 placeholder="Ex. Hôtel Terrou-Bi ou Le Lagon"

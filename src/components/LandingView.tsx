@@ -1,4 +1,4 @@
-import { ArrowRight, BedDouble, Calendar, Clock, Search, Users, UtensilsCrossed } from 'lucide-react';
+﻿import { ArrowRight, BedDouble, Calendar, Clock, Search, Users, UtensilsCrossed } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { cx, todayISO } from '../lib/utils';
 import type { Hotel, Restaurant } from '../types';
@@ -119,10 +119,10 @@ function HeroSearch({ onSearchSubmit }: Pick<Props, 'onSearchSubmit'>) {
               </>
             ) : (
               <>
-                <option value="13:00">13:00 · Déjeuner</option>
-                <option value="19:30">19:30 · Dîner</option>
-                <option value="20:00">20:00 · Dîner</option>
-                <option value="21:00">21:00 · Dîner</option>
+                <option value="13:00">13:00, Déjeuner</option>
+                <option value="19:30">19:30, Dîner</option>
+                <option value="20:00">20:00, Dîner</option>
+                <option value="21:00">21:00, Dîner</option>
               </>
             )}
           </select>
@@ -209,7 +209,7 @@ export function LandingView(props: Props) {
               <div className="px-3.5 py-3">
                 <div className="text-[15px] font-bold text-ink">{dest.name}</div>
                 <div className="mt-0.5 text-xs text-ink-secondary">
-                  {dest.city} · {dest.count}
+                  {dest.city}, {dest.count}
                 </div>
               </div>
             </button>

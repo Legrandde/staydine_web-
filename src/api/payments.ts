@@ -71,7 +71,7 @@ export async function startPayment(
   }
 }
 
-/** Current payment state — always re-fetch instead of trusting the return query string. */
+/** Current payment state: always re-fetch instead of trusting the return query string. */
 export async function getPayment(id: number): Promise<PaymentDTO> {
   try {
     return (await api.get<PaymentDTO>(`payments/${id}`)).data;

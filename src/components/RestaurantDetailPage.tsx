@@ -1,4 +1,4 @@
-import { Minus, Plus } from 'lucide-react';
+﻿import { Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { bookTable, BookingError } from '../api/bookings';
 import { fetchRestaurantDetail, toApiId } from '../api/client';
@@ -161,9 +161,9 @@ export function RestaurantDetailPage({
           ? 'Confirmation...'
           : preOrderTotal > 0
             ? `Réserver ${time} + pré-commande`
-            : `Confirmer la table · ${time}`}
+            : `Confirmer la table, ${time}`}
       </Button>
-      <BookingHint>Pass QR immédiat · Aucun frais de réservation</BookingHint>
+      <BookingHint>Pass QR immédiat, Aucun frais de réservation</BookingHint>
     </>
   );
 
@@ -172,7 +172,7 @@ export function RestaurantDetailPage({
       section="Restaurants"
       backLabel="Retour aux restaurants"
       name={restaurant.name}
-      location={`${restaurant.address}, ${restaurant.neighborhood}, ${restaurant.city} · ${restaurant.cuisineType}`}
+      location={`${restaurant.address}, ${restaurant.neighborhood}, ${restaurant.city}, ${restaurant.cuisineType}`}
       rating={restaurant.rating}
       reviewCount={restaurant.reviewCount}
       image={restaurant.image}
@@ -185,7 +185,7 @@ export function RestaurantDetailPage({
         <p className="text-[15px] leading-[1.65] text-ink-secondary">{restaurant.description}</p>
       </DetailBlock>
 
-      <DetailBlock title="La carte · Pré-commande (optionnel)">
+      <DetailBlock title="La carte, Pré-commande (optionnel)">
         <p className="mt-0.5 mb-3.5 text-sm text-ink-secondary">
           {menu.length
             ? 'Ajoutez vos plats à l’avance pour être servi dès votre arrivée à table.'

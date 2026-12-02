@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 /* Staydine "Deep Espresso" design tokens */
 @theme {
@@ -12,8 +12,8 @@
    * Colour roles — 60 / 30 / 10 rule
    * ---------------------------------------------------------------------------
    * 60 % DOMINANT  (backgrounds & surfaces)
-   *   canvas  page background · surface  cards, modals, inputs
-   *   linen   subtle tinted blocks · line  borders
+   *   canvas  page background, surface  cards, modals, inputs
+   *   linen   subtle tinted blocks, line  borders
    * 30 % SECONDARY (brand structure)
    *   espresso  header/nav, footer, hero & featured blocks, selected states
    *             (active chips, tabs, time slots), secondary buttons, icons
