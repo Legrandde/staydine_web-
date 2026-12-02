@@ -131,6 +131,15 @@ export function RestaurantDetailPage({
         preferredTableId: selectedTable?.serverId,
         items: menu.map((item) => ({ menuItemId: item.id, quantity: cart[item.id] ?? 0 })),
       });
+      const chosenItems = menu
+        .filter((item) => (cart[item.id] ?? 0) > 0)
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          quantity: cart[item.id] ?? 0,
+          price: item.price,
+        }));
+
       onBooked({
         id: `rst-${result.id}`,
         serverId: result.id,
@@ -143,7 +152,9 @@ export function RestaurantDetailPage({
         dateLabel: date,
         timeOrNights: time,
         guests,
-        totalPrice: result.totalPrice,
+        totalPrice: result.totalPrice ?? (preOrderTotal > 0 ? preOrderTotal : undefined),
+        tableName: selectedTable ? `${selectedTable.name} (${selectedTable.zone})` : undefined,
+        preOrderItems: chosenItems.length ? chosenItems : undefined,
         specialRequests: selectedTable ? `${selectedTable.name} (${selectedTable.zone})` : undefined,
         notice: result.notice,
         status: 'upcoming',
@@ -357,24 +368,37 @@ export function RestaurantDetailPage({
         </div>
       </DetailBlock>
 
-      <DetailBlock title="La carte, Pré-commande (optionnel)">
+      <DetailBlock title="Choisissez votre menu (inclus dans votre QR code)">
         <p className="mt-0.5 mb-3.5 text-sm text-ink-secondary">
           {menu.length
-            ? 'Ajoutez vos plats à l’avance pour être servi dès votre arrivée à table.'
+            ? 'Sélectionnez vos plats maintenant : le serveur scannera votre QR code sur votre téléphone pour retrouver immédiatement votre table et votre commande.'
             : 'La carte de ce restaurant n’est pas encore disponible en ligne.'}
         </p>
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           {menu.map((item) => {
             const qty = cart[item.id] ?? 0;
             return (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3.5 rounded-lg border border-line bg-surface px-4 py-3.5"
+                className={cx(
+                  'flex items-center justify-between gap-3.5 rounded-xl border bg-surface p-3 transition-colors',
+                  qty > 0 ? 'border-espresso bg-linen/50' : 'border-line'
+                )}
               >
-                <div className="flex-1">
-                  <div className="text-[15px] font-bold">{item.name}</div>
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="size-16 shrink-0 rounded-lg object-cover sm:size-[72px]"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[15px] font-bold text-ink">{item.name}</span>
+                    <span className="rounded bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary">
+                      {item.category}
+                    </span>
+                  </div>
                   <div className="mt-0.5 text-[13px] text-ink-secondary">{item.description}</div>
-                  <div className="mt-1 text-sm font-bold">{formatFCFA(item.price)}</div>
+                  <div className="mt-1 text-sm font-bold text-ink">{formatFCFA(item.price)}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   {qty > 0 ? (

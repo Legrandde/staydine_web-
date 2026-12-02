@@ -376,7 +376,10 @@ export default function App() {
                 />
               }
             />
-            <Route path="/pro" element={<ProScannerView onCheckedIn={data.markCheckedIn} />} />
+            <Route
+              path="/pro"
+              element={<ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />}
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Container>
