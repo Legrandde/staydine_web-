@@ -13,7 +13,7 @@
 import { useState, type ReactNode } from 'react';
 import { cx } from '../lib/utils';
 import type { AuthUser } from '../types';
-import { Button, Container } from './ui';
+import { Button, Container, StaydineLogo } from './ui';
 
 export type ActiveView = 'discover' | 'hotels' | 'restaurants' | 'bookings' | 'scanner';
 
@@ -44,9 +44,7 @@ function Brand({ onClick }: { onClick?: () => void }) {
       onClick={onClick}
       className="flex items-center gap-2.5 text-xl font-extrabold tracking-[-0.025em] text-white"
     >
-      <span className="grid size-[30px] place-items-center rounded-md bg-linen text-xs font-extrabold text-espresso">
-        SD
-      </span>
+      <StaydineLogo size={32} inverted />
       <span>Staydine</span>
     </Tag>
   );
