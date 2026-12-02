@@ -186,6 +186,7 @@ export function HotelDetailPage({
       rating={hotel.rating}
       reviewCount={hotel.reviewCount}
       image={hotel.image}
+      gallery={hotel.rooms.flatMap((r) => [r.image, ...(r.gallery ?? [])]).filter((s): s is string => Boolean(s))}
       isFavorite={isFavorite}
       onBack={onBack}
       onToggleFavorite={() => onToggleFavorite(hotel.id)}
