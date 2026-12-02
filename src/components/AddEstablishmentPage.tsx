@@ -13,6 +13,7 @@ interface EstablishmentSubmission {
   email: string;
   capacityOrCuisine: string;
   startingPrice: string;
+  virtualTourUrl?: string;
   description: string;
   createdAt: string;
 }
@@ -40,6 +41,7 @@ export function AddEstablishmentPage({
   const [email, setEmail] = useState('');
   const [capacityOrCuisine, setCapacityOrCuisine] = useState('');
   const [startingPrice, setStartingPrice] = useState('');
+  const [virtualTourUrl, setVirtualTourUrl] = useState('');
   const [description, setDescription] = useState('');
   const [submitted, setSubmitted] = useState<EstablishmentSubmission | null>(null);
 
@@ -82,6 +84,7 @@ export function AddEstablishmentPage({
       email: email.trim(),
       capacityOrCuisine: capacityOrCuisine.trim(),
       startingPrice: startingPrice.trim(),
+      virtualTourUrl: virtualTourUrl.trim() || undefined,
       description: description.trim(),
       createdAt: new Date().toISOString(),
     };
@@ -336,6 +339,13 @@ export function AddEstablishmentPage({
                       value={startingPrice}
                       onChange={(e) => setStartingPrice(e.target.value)}
                       required
+                    />
+                    <input
+                      type="url"
+                      className={inputCls}
+                      placeholder="Lien visite virtuelle 360° (Matterport, Kuula... optionnel)"
+                      value={virtualTourUrl}
+                      onChange={(e) => setVirtualTourUrl(e.target.value)}
                     />
                     <textarea
                       rows={3}

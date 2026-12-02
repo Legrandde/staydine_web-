@@ -1,7 +1,7 @@
 export type VenueKind = 'hotel' | 'restaurant';
 export type PaymentMethod = 'on_site' | 'wave' | 'orange_money' | 'card';
 export type ReservationStatus = 'upcoming' | 'completed' | 'cancelled';
-/** GuestHub payment status — the server is the source of truth. */
+/** GuestHub payment status (the server is the source of truth). */
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
 
 export interface ReservationPayment {
@@ -30,6 +30,23 @@ export interface RoomType {
   sizeSqm: number;
   pricePerNight: number;
   breakfastIncluded: boolean;
+  image?: string;
+  gallery?: string[];
+  description?: string;
+  amenities?: string[];
+  virtualTourUrl?: string;
+}
+
+export interface TableOption {
+  id: string;
+  serverId?: number;
+  name: string;
+  zone: string;
+  capacity: number;
+  description: string;
+  image: string;
+  features: string[];
+  virtualTourUrl?: string;
 }
 
 export interface ReviewItem {
@@ -84,6 +101,7 @@ export interface Restaurant {
   closeTime: string;
   image: string;
   availableSlots: string[];
+  tables?: TableOption[];
   menu: MenuItem[];
   reviews: ReviewItem[];
 }

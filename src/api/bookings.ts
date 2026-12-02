@@ -88,6 +88,7 @@ export async function bookTable(input: {
   date: string;
   time: string;
   guests: number;
+  preferredTableId?: number;
   items: { menuItemId: string; quantity: number }[];
 }): Promise<BookingResult> {
   requireAuth();
@@ -106,7 +107,10 @@ export async function bookTable(input: {
   } catch (err) {
     throw new BookingError(extractError(err, 'Impossible de charger les tables du restaurant.'));
   }
-  const table = pickTable(tables, input.guests);
+  const preferred = input.preferredTableId
+    ? tables.find((t) => t.id === input.preferredTableId && t.capacity >= input.guests)
+    : undefined;
+  const table = preferred ?? pickTable(tables, input.guests);
   if (!table) throw new BookingError(`Aucune table disponible pour ${input.guests} personne(s).`);
 
   const result = toResult(
