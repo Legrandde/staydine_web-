@@ -279,7 +279,7 @@ export default function App() {
                   onSelectHotel={openHotel}
                   onSelectRestaurant={openRestaurant}
                   onOpenAuth={openAuth}
-                  onOpenProSpace={() => navigateTo('scanner')}
+                  onAddEstablishment={openAddEstablishment}
                   onSearchSubmit={({ mode, destination }) => {
                     setQuery(destination);
                     navigateTo(mode);
