@@ -148,12 +148,6 @@ export function AddEstablishmentPage({
                 : 'Attirez de nouveaux clients, activez la pré-commande de vos plats et contrôlez les arrivées en 2 secondes.'}
             </p>
           </div>
-
-          <div className="relative z-10 px-10 pb-8 text-xs font-semibold text-linen">
-            <span className="inline-flex w-fit items-center gap-2 rounded-lg bg-espresso/75 px-3.5 py-2 backdrop-blur-xs">
-              <CheckCircle2 size={14} /> 0 FCFA de frais d’installation, Accompagnement à Dakar
-            </span>
-          </div>
         </div>
 
         {/* Right Upwork-Style Guided Stepper Column */}

@@ -346,12 +346,6 @@ export function AuthPage({
               {activeMeta.subtitle}
             </p>
           </div>
-
-          <div className="relative z-10 px-10 pb-8">
-            <div className="inline-flex items-center gap-2 rounded-lg bg-espresso/75 px-3.5 py-2 text-xs font-semibold text-linen backdrop-blur-xs">
-              <CheckCircle2 size={14} /> {activeMeta.badge}
-            </div>
-          </div>
         </div>
 
         {/* RIGHT AUTH FORM COLUMN */}
