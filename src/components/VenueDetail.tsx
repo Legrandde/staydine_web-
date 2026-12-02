@@ -70,13 +70,13 @@ export function DetailPageFrame({
       </div>
 
       {/* 1 Large Left + 3 Stacked Right Editorial Photo Mosaic */}
-      <div className="mb-7 grid grid-cols-1 gap-2.5 lg:h-[440px] lg:grid-cols-[3fr_1fr]">
+      <div className="mb-8 grid grid-cols-1 gap-2.5 overflow-hidden lg:h-[440px] lg:grid-cols-[3fr_1fr]">
         <div
           role="button"
           tabIndex={0}
           onClick={() => setLightboxIdx(0)}
           onKeyDown={(e) => e.key === 'Enter' && setLightboxIdx(0)}
-          className="group relative h-[280px] cursor-pointer overflow-hidden rounded-2xl bg-canvas lg:h-full"
+          className="group relative h-[280px] min-h-0 cursor-pointer overflow-hidden rounded-2xl bg-canvas lg:h-full"
         >
           <img
             src={allPhotos[0]}
@@ -95,13 +95,13 @@ export function DetailPageFrame({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-1 lg:grid-rows-3">
+        <div className="grid min-h-0 grid-cols-3 gap-2.5 lg:h-full lg:grid-cols-1 lg:grid-rows-3">
           {sidePhotos.map((src, i) => (
             <button
               key={`${src}-${i}`}
               type="button"
               onClick={() => setLightboxIdx(Math.min(i + 1, allPhotos.length - 1))}
-              className="group relative h-[96px] overflow-hidden rounded-xl bg-canvas lg:h-full"
+              className="group relative h-[96px] min-h-0 overflow-hidden rounded-xl bg-canvas lg:h-auto"
             >
               <img
                 src={src}
