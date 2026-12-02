@@ -1,7 +1,7 @@
 ﻿import { ArrowLeft, ArrowRight, BedDouble, CheckCircle2, Mail, UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import { cx, readStorage, writeStorage } from '../lib/utils';
-import { Alert, Button, Stepper } from './ui';
+import { Alert, Button, StaydineLogo, Stepper } from './ui';
 
 interface EstablishmentSubmission {
   id: string;
@@ -164,9 +164,7 @@ export function AddEstablishmentPage({
 
           <div className="mx-auto my-6 w-full max-w-[460px]">
             <div className="mb-5 flex items-center justify-center gap-2.5">
-              <span className="grid size-10 place-items-center rounded-full bg-espresso text-sm font-extrabold text-white">
-                SD
-              </span>
+              <StaydineLogo size={38} />
               <span className="text-[22px] font-extrabold tracking-[-0.025em] text-ink">Staydine</span>
             </div>
 

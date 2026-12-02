@@ -297,6 +297,47 @@ export function Modal({
   );
 }
 
+/* ------------------------------ Brand Logo ------------------------------ */
+
+/** Bespoke Staydine hospitality emblem (hotel archway + dining cloche + golden finial). */
+export function StaydineLogo({
+  size = 32,
+  inverted = false,
+}: {
+  size?: number;
+  inverted?: boolean;
+}) {
+  const bg = inverted ? '#F4F1EE' : '#362B28';
+  const stroke = inverted ? '#362B28' : '#F4F1EE';
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      fill="none"
+      className="shrink-0"
+      aria-hidden="true"
+    >
+      <rect width="40" height="40" rx="10" fill={bg} />
+      <circle cx="20" cy="10.5" r="2.2" fill="#F2B705" />
+      <path
+        d="M10 26.5C10 19.8 14.48 14.5 20 14.5C25.52 14.5 30 19.8 30 26.5"
+        stroke={stroke}
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M15.2 26.5V22.2C15.2 19.55 17.35 17.4 20 17.4C22.65 17.4 24.8 19.55 24.8 22.2V26.5"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.5"
+      />
+      <path d="M8.5 29.5H31.5" stroke={stroke} strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /* ------------------------------ Stepper ------------------------------ */
 
 /** Upwork-style clean linear progress stepper (step counter + smooth espresso bar). */

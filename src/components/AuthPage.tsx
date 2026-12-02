@@ -23,7 +23,7 @@ import {
 import { useAsyncAction } from '../hooks/useAppData';
 import { readStorage, writeStorage } from '../lib/utils';
 import type { AuthUser } from '../types';
-import { Alert, Badge, Button, Input, Stepper } from './ui';
+import { Alert, Badge, Button, Input, StaydineLogo, Stepper } from './ui';
 
 export type ActorRole = 'client' | 'hotel' | 'restaurant';
 
@@ -363,9 +363,7 @@ export function AuthPage({
           <div className="mx-auto my-6 w-full max-w-[420px]">
             {/* Centered Brand Mark */}
             <div className="mb-5 flex items-center justify-center gap-2.5">
-              <span className="grid size-10 place-items-center rounded-full bg-espresso text-sm font-extrabold text-white">
-                SD
-              </span>
+              <StaydineLogo size={38} />
               <span className="text-[22px] font-extrabold tracking-[-0.025em] text-ink">Staydine</span>
             </div>
 
