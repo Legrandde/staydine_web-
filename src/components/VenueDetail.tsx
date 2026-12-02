@@ -82,6 +82,24 @@ export function DetailBlock({ title, children }: { title: string; children: Reac
   );
 }
 
+const REVIEW_AVATARS = [
+  '/images/avatar-woman.jpg',
+  '/images/avatar-man.jpg',
+  '/images/avatar.jpg',
+];
+
+function avatarForReview(rev: ReviewItem, index: number): string {
+  if (rev.avatar) return rev.avatar;
+  const lower = rev.author.toLowerCase();
+  if (/^(aminata|claire|fatou|khady|aissatou|mariama|ndeye)/.test(lower)) {
+    return '/images/avatar-woman.jpg';
+  }
+  if (/^(mamadou|ousmane|ibrahima|cheikh|moussa|abdoulaye)/.test(lower)) {
+    return '/images/avatar-man.jpg';
+  }
+  return REVIEW_AVATARS[index % REVIEW_AVATARS.length];
+}
+
 export function ReviewsBlock({
   title,
   reviews,
@@ -115,7 +133,12 @@ export function ReviewsBlock({
           variant="secondary"
           onClick={() => {
             if (comment.trim().length < 3) return;
-            onSubmit({ author: defaultAuthor || 'Voyageur Staydine', rating, comment: comment.trim() });
+            onSubmit({
+              author: defaultAuthor || 'Voyageur Staydine',
+              avatar: '/images/avatar.jpg',
+              rating,
+              comment: comment.trim(),
+            });
             setComment('');
           }}
         >
@@ -124,15 +147,25 @@ export function ReviewsBlock({
       </div>
 
       <div className="flex flex-col gap-3">
-        {reviews.map((rev) => (
-          <div key={rev.id} className="rounded-lg border border-line-subtle bg-canvas p-3.5">
-            <div className="flex justify-between font-bold">
-              <span>{rev.author}</span>
-              <span className="inline-flex items-center gap-1">
+        {reviews.map((rev, idx) => (
+          <div key={rev.id} className="rounded-xl border border-line-subtle bg-canvas p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <img
+                  src={avatarForReview(rev, idx)}
+                  alt={rev.author}
+                  className="size-10 shrink-0 rounded-full border border-line object-cover"
+                />
+                <div>
+                  <div className="text-sm font-bold text-ink">{rev.author}</div>
+                  {rev.date ? <div className="text-xs text-ink-muted">{rev.date}</div> : null}
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-md bg-surface px-2 py-1 text-xs font-bold text-ink">
                 <Star size={13} className="fill-accent text-accent" /> {rev.rating}
               </span>
             </div>
-            <p className="mt-1 text-sm text-ink-secondary">{rev.comment}</p>
+            <p className="mt-2.5 text-sm leading-relaxed text-ink-secondary">{rev.comment}</p>
           </div>
         ))}
       </div>

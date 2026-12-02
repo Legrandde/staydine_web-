@@ -52,6 +52,7 @@ export interface TableOption {
 export interface ReviewItem {
   id: string;
   author: string;
+  avatar?: string;
   date: string;
   rating: number;
   comment: string;
