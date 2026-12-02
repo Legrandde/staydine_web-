@@ -193,16 +193,6 @@ export function HotelDetailPage({
     >
       <DetailBlock title="À propos de l’établissement">
         <p className="text-[15px] leading-[1.65] text-ink-secondary">{hotel.description}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {hotel.amenities.map((a) => (
-            <span
-              key={a}
-              className="inline-flex items-center gap-1.5 rounded-md bg-linen px-3 py-1.5 text-[13px] font-semibold text-ink"
-            >
-              <Check size={13} className="text-success" /> {a}
-            </span>
-          ))}
-        </div>
       </DetailBlock>
 
       <DetailBlock title="Choisissez votre chambre">
