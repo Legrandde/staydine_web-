@@ -1,4 +1,4 @@
-import type { Hotel, Reservation, Restaurant } from '../types';
+﻿import type { Hotel, Reservation, Restaurant } from '../types';
 
 export const HOTELS_CATALOG: Hotel[] = [
   {
@@ -66,7 +66,7 @@ export const HOTELS_CATALOG: Hotel[] = [
     amenities: ['Plage aménagée', 'Grande piscine', 'Restaurant grill', 'Spa', 'Wi-Fi'],
     rooms: [
       { id: 'az-bungalow', name: 'Bungalow Jardin Tropical', bedding: '1 lit King Size', maxGuests: 2, sizeSqm: 42, pricePerNight: 95000, breakfastIncluded: true },
-      { id: 'az-villa', name: 'Villa Piscine Privée', bedding: '2 chambres · 2 lits King', maxGuests: 4, sizeSqm: 96, pricePerNight: 215000, breakfastIncluded: true },
+      { id: 'az-villa', name: 'Villa Piscine Privée', bedding: '2 chambres, 2 lits King', maxGuests: 4, sizeSqm: 96, pricePerNight: 215000, breakfastIncluded: true },
     ],
     reviews: [
       { id: 'hr-4', author: 'Ousmane K.', date: 'Il y a 5 jours', rating: 5, comment: 'Idéal en famille ou en couple. Cadre magnifique au coucher du soleil.' },

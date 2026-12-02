@@ -1,4 +1,4 @@
-import axios from 'axios';
+﻿import axios from 'axios';
 import { HOTELS_CATALOG, RESTAURANTS_CATALOG } from '../data/catalog';
 import type { AuthUser, Hotel, MenuItem, Restaurant, RestaurantTable, RoomType } from '../types';
 
@@ -51,7 +51,7 @@ function mapRoom(raw: Raw): RoomType {
   const type = String(raw.type || 'Chambre');
   return {
     id: String(raw.id),
-    name: raw.room_number ? `${type} · n° ${String(raw.room_number)}` : type,
+    name: raw.room_number ? `${type} n° ${String(raw.room_number)}` : type,
     bedding: type,
     maxGuests: Number(raw.capacity) || 2,
     sizeSqm: 0,
@@ -60,11 +60,13 @@ function mapRoom(raw: Raw): RoomType {
   };
 }
 
-export async function fetchHotels(): Promise<Hotel[]> {
+export async function fetchHotels(): Promise<{ items: Hotel[]; offline: boolean }> {
   try {
     const res = await api.get<Raw[]>('hotels');
-    if (!Array.isArray(res.data) || res.data.length === 0) return HOTELS_CATALOG;
-    return res.data.map((raw, idx) => {
+    if (!Array.isArray(res.data) || res.data.length === 0) {
+      return { items: HOTELS_CATALOG, offline: true };
+    }
+    const items = res.data.map((raw, idx) => {
       const fb = HOTELS_CATALOG[idx % HOTELS_CATALOG.length];
       const rooms = Array.isArray(raw.rooms) ? (raw.rooms as Raw[]).map(mapRoom) : [];
       return {
@@ -81,16 +83,19 @@ export async function fetchHotels(): Promise<Hotel[]> {
           : fb.pricePerNight,
       };
     });
+    return { items, offline: false };
   } catch {
-    return HOTELS_CATALOG;
+    return { items: HOTELS_CATALOG, offline: true };
   }
 }
 
-export async function fetchRestaurants(): Promise<Restaurant[]> {
+export async function fetchRestaurants(): Promise<{ items: Restaurant[]; offline: boolean }> {
   try {
     const res = await api.get<Raw[]>('restaurants');
-    if (!Array.isArray(res.data) || res.data.length === 0) return RESTAURANTS_CATALOG;
-    return res.data.map((raw, idx) => {
+    if (!Array.isArray(res.data) || res.data.length === 0) {
+      return { items: RESTAURANTS_CATALOG, offline: true };
+    }
+    const items = res.data.map((raw, idx) => {
       const fb = RESTAURANTS_CATALOG[idx % RESTAURANTS_CATALOG.length];
       return {
         ...fb,
@@ -102,8 +107,9 @@ export async function fetchRestaurants(): Promise<Restaurant[]> {
         phone: String(raw.phone || fb.phone),
       };
     });
+    return { items, offline: false };
   } catch {
-    return RESTAURANTS_CATALOG;
+    return { items: RESTAURANTS_CATALOG, offline: true };
   }
 }
 

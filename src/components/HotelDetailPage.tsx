@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+﻿import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { bookHotelRoom, BookingError } from '../api/bookings';
 import { isOnlineMethod, releaseCheckoutWindow, reserveCheckoutWindow } from '../api/payments';
@@ -168,7 +168,7 @@ export function HotelDetailPage({
       <Button size="lg" block onClick={handleBook} disabled={submitting}>
         {submitting ? 'Confirmation...' : 'Confirmer et obtenir le Pass QR'}
       </Button>
-      <BookingHint>Montant final calculé par l’établissement · Annulation gratuite</BookingHint>
+      <BookingHint>Montant final calculé par l’établissement, Annulation gratuite</BookingHint>
     </>
   ) : (
     <p className="text-sm text-ink-secondary">Aucune chambre disponible pour le moment.</p>
@@ -218,11 +218,11 @@ export function HotelDetailPage({
                 <div className="text-[15px] font-bold">{r.name}</div>
                 <div className="mt-0.5 text-[13px] text-ink-secondary">
                   {r.bedding}
-                  {r.sizeSqm ? ` · ${r.sizeSqm} m²` : ''} · Max {r.maxGuests} pers.
+                  {r.sizeSqm ? `, ${r.sizeSqm} m²` : ''}, Max {r.maxGuests} pers.
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-2 text-xs font-semibold text-success">
                   <span>Annulation gratuite</span>
-                  <span>· Remise membre -15 %</span>
+                  <span>Remise membre -15 %</span>
                 </div>
               </div>
               <div className="text-right">

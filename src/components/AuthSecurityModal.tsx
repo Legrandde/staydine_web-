@@ -1,4 +1,4 @@
-import { XCircle } from 'lucide-react';
+﻿import { XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { loginApi, registerApi, verifyEmailOtpApi } from '../api/client';
 import { useAsyncAction } from '../hooks/useAppData';
@@ -172,7 +172,7 @@ export function AuthSecurityModal({ user, onAuthSuccess, onUserUpdate, onClose }
                 }}
                 className="mt-3 w-full text-[13px] font-bold text-ink"
               >
-                {mode === 'login' ? 'Pas encore de compte ? Créer un compte' : 'J’ai déjà un compte · Se connecter'}
+                {mode === 'login' ? 'Pas encore de compte ? Créer un compte' : 'J’ai déjà un compte, Se connecter'}
               </button>
             </form>
           )}

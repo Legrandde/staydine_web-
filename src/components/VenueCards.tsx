@@ -1,4 +1,4 @@
-import { Check, Heart, MapPin } from 'lucide-react';
+﻿import { Check, Heart, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx, formatFCFA, memberPrice } from '../lib/utils';
 import type { Hotel, Restaurant } from '../types';
@@ -164,7 +164,7 @@ export function RestaurantCard({
       <CardBody>
         <CardTitle onClick={() => onOpen(restaurant)}>{restaurant.name}</CardTitle>
         <CardMeta>
-          <MapPin size={13} /> {restaurant.neighborhood}, {restaurant.city} · {restaurant.cuisineType}
+          <MapPin size={13} /> {restaurant.neighborhood}, {restaurant.city}, {restaurant.cuisineType}
         </CardMeta>
         <RatingBadge rating={restaurant.rating} count={restaurant.reviewCount} />
         <div className="mt-2.5 flex flex-wrap gap-1.5">

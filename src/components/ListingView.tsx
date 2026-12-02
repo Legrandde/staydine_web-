@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+﻿import { Search } from 'lucide-react';
 import { useMemo } from 'react';
 import type { Hotel, Restaurant } from '../types';
 import { CardGrid, Chip, SectionHeader } from './ui';
@@ -94,7 +94,7 @@ export function ListingView({
             <SectionHeader
               level={1}
               title={`Hôtels disponibles (${filteredHotels.length})`}
-              sub="Dakar, Saly et la Petite Côte · Remise membre -15 %"
+              sub="Dakar, Saly et la Petite Côte, remise membre -15 %"
             />
             <CardGrid>
               {filteredHotels.map((hotel) => (

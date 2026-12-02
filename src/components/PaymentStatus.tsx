@@ -1,4 +1,4 @@
-import { CircleCheck, Clock, ExternalLink, RefreshCw, Store, Wallet, XCircle } from 'lucide-react';
+﻿import { CircleCheck, Clock, ExternalLink, RefreshCw, Store, Wallet, XCircle } from 'lucide-react';
 import { canPayOnline, isOnlineMethod, paymentMethodOf } from '../api/payments';
 import { cx } from '../lib/utils';
 import type { PaymentMethod, Reservation } from '../types';
@@ -11,7 +11,7 @@ const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   card: 'Carte bancaire',
 };
 
-/** Payment badge: Payé · Paiement en attente · Paiement échoué · À régler sur place. */
+/** Payment badge: Payé, Paiement en attente, Paiement échoué, À régler sur place. */
 export function PaymentBadge({ reservation }: { reservation: Reservation }) {
   const method = paymentMethodOf(reservation);
   if (!method) return null;
@@ -27,14 +27,14 @@ export function PaymentBadge({ reservation }: { reservation: Reservation }) {
   if (status === 'completed') {
     return (
       <Badge tone="ok">
-        <CircleCheck size={13} /> Payé · {label}
+        <CircleCheck size={13} /> Payé, {label}
       </Badge>
     );
   }
   if (status === 'pending') {
     return (
       <Badge tone="warning">
-        <Clock size={13} /> Paiement en attente · {label}
+        <Clock size={13} /> Paiement en attente, {label}
       </Badge>
     );
   }

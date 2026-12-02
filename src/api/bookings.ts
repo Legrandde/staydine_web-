@@ -1,5 +1,5 @@
 import { api, extractError, fetchRestaurantDetail, hasAuthToken, isUnauthorized, toApiId } from './client';
-import type { RestaurantTable } from '../types';
+import type { Hotel, PaymentMethod, PaymentStatus, Reservation, Restaurant, RestaurantTable } from '../types';
 
 /** Booking failure with a user-facing French message. `needsAuth` asks the UI to open login. */
 export class BookingError extends Error {
@@ -137,7 +137,7 @@ export async function bookTable(input: {
   return result;
 }
 
-/** PUT {hotel|table}-reservations/{id} { status: 'cancelled' } — guests may only cancel. */
+/** PUT {hotel|table}-reservations/{id} { status: 'cancelled' } (guests may only cancel). */
 export async function cancelBooking(kind: 'hotel' | 'restaurant', serverId: number): Promise<void> {
   requireAuth();
   const resource = kind === 'hotel' ? 'hotel-reservations' : 'table-reservations';
@@ -146,4 +146,97 @@ export async function cancelBooking(kind: 'hotel' | 'restaurant', serverId: numb
   } catch (err) {
     throw new BookingError(extractError(err, 'Impossible d’annuler la réservation.'), isUnauthorized(err));
   }
+}
+
+type RawRecord = Record<string, unknown>;
+
+function mapServerStatus(raw: unknown): Reservation['status'] {
+  const s = String(raw ?? 'pending');
+  if (s === 'cancelled') return 'cancelled';
+  if (s === 'completed') return 'completed';
+  return 'upcoming';
+}
+
+function diffNights(checkIn: string, checkOut: string): number {
+  const a = Date.parse(checkIn);
+  const b = Date.parse(checkOut);
+  if (Number.isNaN(a) || Number.isNaN(b) || b <= a) return 1;
+  return Math.max(1, Math.round((b - a) / (24 * 60 * 60 * 1000)));
+}
+
+/** Fetches the authenticated user's hotel and table reservations from GuestHub. */
+export async function fetchMyReservations(
+  hotels: Hotel[],
+  restaurants: Restaurant[]
+): Promise<Reservation[]> {
+  if (!hasAuthToken()) return [];
+
+  const [hotelRes, tableRes] = await Promise.all([
+    api.get<RawRecord[]>('hotel-reservations').then((r) => (Array.isArray(r.data) ? r.data : [])),
+    api.get<RawRecord[]>('table-reservations').then((r) => (Array.isArray(r.data) ? r.data : [])),
+  ]);
+
+  const mappedHotels: Reservation[] = hotelRes.map((row) => {
+    const room = (row.room as RawRecord | undefined) ?? {};
+    const hotelId = String(room.hotel_id ?? '');
+    const hotel = hotels.find((h) => h.id === hotelId) ?? hotels[0];
+    const checkIn = String(row.check_in_date ?? '').slice(0, 10);
+    const checkOut = String(row.check_out_date ?? '').slice(0, 10);
+    const nights = diffNights(checkIn, checkOut);
+    const paymentRow = row.payment as RawRecord | undefined;
+    const payMethod = (paymentRow?.payment_method as PaymentMethod | undefined) ?? 'on_site';
+
+    return {
+      id: `htl-${String(row.id)}`,
+      serverId: Number(row.id),
+      code: String(row.booking_code || `SD-HTL-${String(row.id)}`),
+      kind: 'hotel',
+      venueId: hotel?.id ?? hotelId,
+      venueName: hotel?.name ?? 'Hôtel Staydine',
+      venueCity: hotel ? `${hotel.neighborhood}, ${hotel.city}` : 'Sénégal',
+      venueImage: hotel?.image ?? '/images/hero-hotel.jpg',
+      dateLabel: checkIn || 'À confirmer',
+      timeOrNights: `${nights} nuit${nights > 1 ? 's' : ''}`,
+      guests: Number(row.guests) || 2,
+      totalPrice: row.total_price != null ? Number(row.total_price) : undefined,
+      roomName: room.type ? String(room.type) : undefined,
+      paymentMethod: payMethod,
+      payment: paymentRow
+        ? {
+            id: Number(paymentRow.id),
+            method: payMethod,
+            status: String(paymentRow.status ?? 'pending') as PaymentStatus,
+            checkoutUrl: paymentRow.checkout_url ? String(paymentRow.checkout_url) : undefined,
+          }
+        : undefined,
+      status: mapServerStatus(row.status),
+      createdAt: String(row.created_at ?? new Date().toISOString()),
+    };
+  });
+
+  const mappedTables: Reservation[] = tableRes.map((row) => {
+    const table = (row.table as RawRecord | undefined) ?? {};
+    const restId = String(table.restaurant_id ?? '');
+    const rest = restaurants.find((r) => r.id === restId) ?? restaurants[0];
+    const date = String(row.reservation_date ?? '').slice(0, 10);
+    const time = String(row.reservation_time ?? '20:00').slice(0, 5);
+
+    return {
+      id: `rst-${String(row.id)}`,
+      serverId: Number(row.id),
+      code: String(row.booking_code || `SD-RST-${String(row.id)}`),
+      kind: 'restaurant',
+      venueId: rest?.id ?? restId,
+      venueName: rest?.name ?? 'Restaurant Staydine',
+      venueCity: rest ? `${rest.neighborhood}, ${rest.city}` : 'Sénégal',
+      venueImage: rest?.image ?? '/images/restaut.jpg',
+      dateLabel: date || 'À confirmer',
+      timeOrNights: time,
+      guests: Number(row.number_of_people) || 2,
+      status: mapServerStatus(row.status),
+      createdAt: String(row.created_at ?? new Date().toISOString()),
+    };
+  });
+
+  return [...mappedHotels, ...mappedTables].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Download } from 'lucide-react';
+﻿import { AlertTriangle, CheckCircle2, Download } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { formatFCFA, themeColor } from '../lib/utils';
@@ -65,7 +65,7 @@ export function QrPassModal({
   return (
     <Modal
       title="Pass de réservation"
-      subtitle={`${reservation.venueName} · ${reservation.venueCity}`}
+      subtitle={`${reservation.venueName}, ${reservation.venueCity}`}
       onClose={onClose}
       className="max-w-[460px]"
     >

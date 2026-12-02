@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { AuthSecurityModal } from './components/AuthSecurityModal';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { AddEstablishmentPage } from './components/AddEstablishmentPage';
+import { AuthPage, type ActorRole } from './components/AuthPage';
 import { BookingsView, ProScannerView } from './components/BookingsViews';
 import { HotelDetailPage } from './components/HotelDetailPage';
 import { LandingView } from './components/LandingView';
@@ -8,59 +10,142 @@ import { ListingView, type SortBy } from './components/ListingView';
 import { QrPassModal } from './components/QrPassModal';
 import { RestaurantDetailPage } from './components/RestaurantDetailPage';
 import { Alert, Button, Container } from './components/ui';
+import { isOnlineMethod } from './api/payments';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
-import { isOnlineMethod } from './api/payments';
 import { scrollToTop } from './lib/utils';
-import type { Hotel, Reservation, Restaurant } from './types';
+import type { Hotel, Reservation, Restaurant, ReviewDraft } from './types';
 
-type Selection = { kind: 'hotel'; id: string } | { kind: 'restaurant'; id: string; slot?: string } | null;
+const VIEW_PATH: Record<ActiveView, string> = {
+  discover: '/',
+  hotels: '/hotels',
+  restaurants: '/restaurants',
+  bookings: '/reservations',
+  scanner: '/pro',
+};
+
+function activeTabFromPath(pathname: string): ActiveView {
+  if (pathname.startsWith('/hotels')) return 'hotels';
+  if (pathname.startsWith('/restaurants')) return 'restaurants';
+  if (pathname.startsWith('/reservations')) return 'bookings';
+  if (pathname.startsWith('/pro')) return 'scanner';
+  return 'discover';
+}
+
+function HotelRoute({
+  hotels,
+  favorites,
+  defaultAuthor,
+  onBack,
+  onToggleFavorite,
+  onAddReview,
+  onBooked,
+  onRequireAuth,
+}: {
+  hotels: Hotel[];
+  favorites: string[];
+  defaultAuthor?: string;
+  onBack: () => void;
+  onToggleFavorite: (id: string) => void;
+  onAddReview: (id: string, draft: ReviewDraft) => void;
+  onBooked: (res: Reservation) => void;
+  onRequireAuth: () => void;
+}) {
+  const { id } = useParams();
+  const hotel = hotels.find((h) => h.id === id);
+  if (!hotel) return <Navigate to="/hotels" replace />;
+  return (
+    <HotelDetailPage
+      key={hotel.id}
+      hotel={hotel}
+      isFavorite={favorites.includes(hotel.id)}
+      defaultAuthor={defaultAuthor}
+      onBack={onBack}
+      onToggleFavorite={onToggleFavorite}
+      onAddReview={onAddReview}
+      onBooked={onBooked}
+      onRequireAuth={onRequireAuth}
+    />
+  );
+}
+
+function RestaurantRoute({
+  restaurants,
+  favorites,
+  defaultAuthor,
+  onBack,
+  onToggleFavorite,
+  onAddReview,
+  onBooked,
+  onRequireAuth,
+}: {
+  restaurants: Restaurant[];
+  favorites: string[];
+  defaultAuthor?: string;
+  onBack: () => void;
+  onToggleFavorite: (id: string) => void;
+  onAddReview: (id: string, draft: ReviewDraft) => void;
+  onBooked: (res: Reservation) => void;
+  onRequireAuth: () => void;
+}) {
+  const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const restaurant = restaurants.find((r) => r.id === id);
+  if (!restaurant) return <Navigate to="/restaurants" replace />;
+  return (
+    <RestaurantDetailPage
+      key={restaurant.id}
+      restaurant={restaurant}
+      presetTime={searchParams.get('slot') || undefined}
+      isFavorite={favorites.includes(restaurant.id)}
+      defaultAuthor={defaultAuthor}
+      onBack={onBack}
+      onToggleFavorite={onToggleFavorite}
+      onAddReview={onAddReview}
+      onBooked={onBooked}
+      onRequireAuth={onRequireAuth}
+    />
+  );
+}
 
 export default function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const session = useSession();
-  const data = useAppData();
   const { user } = session;
+  const data = useAppData(Boolean(user));
 
-  const [view, setView] = useState<ActiveView>('discover');
-  const [selection, setSelection] = useState<Selection>(null);
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortBy>('recommended');
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+  const [offlineDismissed, setOfflineDismissed] = useState(false);
+
   const payments = usePayment(data.patchReservations);
   // Store the id only so the pass reflects live updates (payment polling, cancellation).
   const [activeTicketId, setActiveTicketId] = useState<string | null>(null);
   const activeTicket = data.reservations.find((r) => r.id === activeTicketId);
   const showPass = (res: Reservation) => setActiveTicketId(res.id);
 
-  const selectedHotel = selection?.kind === 'hotel' ? data.hotels.find((h) => h.id === selection.id) : undefined;
-  const selectedRest =
-    selection?.kind === 'restaurant' ? data.restaurants.find((r) => r.id === selection.id) : undefined;
-
   const navigateTo = (next: ActiveView) => {
-    setSelection(null);
-    setView(next);
+    navigate(VIEW_PATH[next]);
     scrollToTop();
   };
 
   const openHotel = (hotel: Hotel) => {
-    setSelection({ kind: 'hotel', id: hotel.id });
+    navigate(`/hotels/${encodeURIComponent(hotel.id)}`);
     scrollToTop();
   };
 
   const openRestaurant = (rest: Restaurant, slot?: string) => {
-    setSelection({ kind: 'restaurant', id: rest.id, slot });
-    scrollToTop();
-  };
-
-  const closeDetail = () => {
-    setSelection(null);
+    const qs = slot ? `?slot=${encodeURIComponent(slot)}` : '';
+    navigate(`/restaurants/${encodeURIComponent(rest.id)}${qs}`);
     scrollToTop();
   };
 
   const handleBooked = (res: Reservation) => {
     data.addReservation(res);
-    setSelection(null);
-    setView('bookings');
+    navigate('/reservations');
+    scrollToTop();
     setActiveTicketId(res.id);
     if (isOnlineMethod(res.paymentMethod)) payments.start(res);
   };
@@ -71,104 +156,78 @@ export default function App() {
     setActiveTicketId(null);
   };
 
-  const scrollToPartner = () => {
-    const scroll = () => document.getElementById('partenaires')?.scrollIntoView({ behavior: 'smooth' });
-    setSelection(null);
-    if (view !== 'discover') {
-      setView('discover');
-      setTimeout(scroll, 60);
-    } else {
-      scroll();
-    }
+  const openAddEstablishment = () => {
+    navigate('/ajouter-etablissement');
+    scrollToTop();
   };
 
-  const activeTab: ActiveView = selectedHotel ? 'hotels' : selectedRest ? 'restaurants' : view;
-  const openAuth = () => setAuthModalOpen(true);
-  // Booking refused for a missing/expired token: drop the stale session, then show the login form.
+  const activeTab = activeTabFromPath(location.pathname);
+  const openAuth = () => {
+    navigate(user ? '/compte' : '/connexion');
+    scrollToTop();
+  };
+  const openRegister = () => {
+    navigate('/inscription');
+    scrollToTop();
+  };
+
   const requireLogin = async () => {
     if (user) await logout();
-    openAuth();
+    navigate('/connexion');
+    scrollToTop();
   };
 
-  let content;
-  if (selectedHotel) {
-    content = (
-      <HotelDetailPage
-        key={selectedHotel.id}
-        hotel={selectedHotel}
-        isFavorite={data.favorites.includes(selectedHotel.id)}
-        defaultAuthor={user?.name}
-        onBack={closeDetail}
-        onToggleFavorite={data.toggleFavorite}
-        onAddReview={data.addHotelReview}
-        onBooked={handleBooked}
-        onRequireAuth={requireLogin}
-      />
-    );
-  } else if (selectedRest) {
-    content = (
-      <RestaurantDetailPage
-        key={selectedRest.id}
-        restaurant={selectedRest}
-        presetTime={selection?.kind === 'restaurant' ? selection.slot : undefined}
-        isFavorite={data.favorites.includes(selectedRest.id)}
-        defaultAuthor={user?.name}
-        onBack={closeDetail}
-        onToggleFavorite={data.toggleFavorite}
-        onAddReview={data.addRestaurantReview}
-        onBooked={handleBooked}
-        onRequireAuth={requireLogin}
-      />
-    );
-  } else if (view === 'discover') {
-    content = (
-      <LandingView
-        hotels={data.hotels}
-        restaurants={data.restaurants}
-        favorites={data.favorites}
-        isLoggedIn={Boolean(user)}
-        onToggleFavorite={data.toggleFavorite}
-        onSelectHotel={openHotel}
-        onSelectRestaurant={openRestaurant}
-        onOpenAuth={openAuth}
-        onOpenProSpace={() => navigateTo('scanner')}
-        onSearchSubmit={({ mode, destination }) => {
-          setQuery(destination);
-          navigateTo(mode);
+  const isAuthRoute =
+    location.pathname === '/connexion' ||
+    location.pathname === '/inscription' ||
+    location.pathname === '/inscription/hotel' ||
+    location.pathname === '/inscription/restaurant' ||
+    location.pathname === '/compte';
+
+  if (location.pathname === '/ajouter-etablissement') {
+    return (
+      <AddEstablishmentPage
+        onBack={() => {
+          navigate('/');
+          scrollToTop();
+        }}
+        onCreateAccount={(type) => {
+          navigate(type === 'hotel' ? '/inscription/hotel' : '/inscription/restaurant');
+          scrollToTop();
         }}
       />
     );
-  } else if (view === 'hotels' || view === 'restaurants') {
-    content = (
-      <ListingView
-        mode={view}
-        hotels={data.hotels}
-        restaurants={data.restaurants}
-        favorites={data.favorites}
-        query={query}
-        sortBy={sortBy}
-        onQueryChange={setQuery}
-        onSortChange={setSortBy}
-        onToggleFavorite={data.toggleFavorite}
-        onSelectHotel={openHotel}
-        onSelectRestaurant={openRestaurant}
+  }
+
+  if (isAuthRoute) {
+    const initialMode = location.pathname.startsWith('/inscription') ? 'register' : 'login';
+    const initialRole: ActorRole =
+      location.pathname === '/inscription/hotel'
+        ? 'hotel'
+        : location.pathname === '/inscription/restaurant'
+          ? 'restaurant'
+          : 'client';
+
+    return (
+      <AuthPage
+        key={location.pathname}
+        initialMode={initialMode}
+        initialRole={initialRole}
+        user={user}
+        onAuthSuccess={session.login}
+        onUserUpdate={session.updateUser}
+        onBack={() => {
+          navigate('/');
+          scrollToTop();
+        }}
+        onNavigateAuth={(nextMode, nextRole) => {
+          if (nextMode === 'login') navigate('/connexion', { replace: true });
+          else if (nextRole === 'hotel') navigate('/inscription/hotel', { replace: true });
+          else if (nextRole === 'restaurant') navigate('/inscription/restaurant', { replace: true });
+          else navigate('/inscription', { replace: true });
+        }}
       />
     );
-  } else if (view === 'bookings') {
-    content = (
-      <BookingsView
-        reservations={data.reservations}
-        onCancel={(id) =>
-          data.cancelReservation(id).catch((err: Error) => window.alert(err.message))
-        }
-        onShowPass={showPass}
-        paymentBusyId={payments.busyId}
-        onPay={payments.start}
-        onRefreshPayment={payments.refresh}
-      />
-    );
-  } else {
-    content = <ProScannerView onCheckedIn={data.markCheckedIn} />;
   }
 
   return (
@@ -178,35 +237,152 @@ export default function App() {
         user={user}
         upcomingCount={data.reservations.filter((r) => r.status === 'upcoming').length}
         onNavigate={navigateTo}
-        onPartner={scrollToPartner}
+        onPartner={openAddEstablishment}
         onOpenAuth={openAuth}
+        onOpenRegister={openRegister}
         onLogout={logout}
       />
 
       <main>
         <Container>
+          {data.isOfflineDemo && !offlineDismissed ? (
+            <Alert tone="warning" className="mt-5 justify-between">
+              <span>
+                Mode aperçu hors-ligne : le serveur GuestHub est injoignable. Démarrez l’API pour
+                réserver et synchroniser votre compte.
+              </span>
+              <Button variant="ghost" size="xs" onClick={() => setOfflineDismissed(true)}>
+                Fermer
+              </Button>
+            </Alert>
+          ) : null}
+
           {payments.returnNotice ? (
-            <Alert tone={payments.returnNotice.tone} className="mt-6 justify-between">
+            <Alert tone={payments.returnNotice.tone} className="mt-5 justify-between">
               <span>{payments.returnNotice.message}</span>
               <Button variant="ghost" size="xs" onClick={payments.dismissReturnNotice}>
                 Fermer
               </Button>
             </Alert>
           ) : null}
-          {content}
+
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <LandingView
+                  hotels={data.hotels}
+                  restaurants={data.restaurants}
+                  favorites={data.favorites}
+                  isLoggedIn={Boolean(user)}
+                  onToggleFavorite={data.toggleFavorite}
+                  onSelectHotel={openHotel}
+                  onSelectRestaurant={openRestaurant}
+                  onOpenAuth={openAuth}
+                  onOpenProSpace={() => navigateTo('scanner')}
+                  onSearchSubmit={({ mode, destination }) => {
+                    setQuery(destination);
+                    navigateTo(mode);
+                  }}
+                />
+              }
+            />
+            <Route
+              path="/hotels"
+              element={
+                <ListingView
+                  mode="hotels"
+                  hotels={data.hotels}
+                  restaurants={data.restaurants}
+                  favorites={data.favorites}
+                  query={query}
+                  sortBy={sortBy}
+                  onQueryChange={setQuery}
+                  onSortChange={setSortBy}
+                  onToggleFavorite={data.toggleFavorite}
+                  onSelectHotel={openHotel}
+                  onSelectRestaurant={openRestaurant}
+                />
+              }
+            />
+            <Route
+              path="/hotels/:id"
+              element={
+                <HotelRoute
+                  hotels={data.hotels}
+                  favorites={data.favorites}
+                  defaultAuthor={user?.name}
+                  onBack={() => navigate(-1)}
+                  onToggleFavorite={data.toggleFavorite}
+                  onAddReview={data.addHotelReview}
+                  onBooked={handleBooked}
+                  onRequireAuth={requireLogin}
+                />
+              }
+            />
+            <Route
+              path="/restaurants"
+              element={
+                <ListingView
+                  mode="restaurants"
+                  hotels={data.hotels}
+                  restaurants={data.restaurants}
+                  favorites={data.favorites}
+                  query={query}
+                  sortBy={sortBy}
+                  onQueryChange={setQuery}
+                  onSortChange={setSortBy}
+                  onToggleFavorite={data.toggleFavorite}
+                  onSelectHotel={openHotel}
+                  onSelectRestaurant={openRestaurant}
+                />
+              }
+            />
+            <Route
+              path="/restaurants/:id"
+              element={
+                <RestaurantRoute
+                  restaurants={data.restaurants}
+                  favorites={data.favorites}
+                  defaultAuthor={user?.name}
+                  onBack={() => navigate(-1)}
+                  onToggleFavorite={data.toggleFavorite}
+                  onAddReview={data.addRestaurantReview}
+                  onBooked={handleBooked}
+                  onRequireAuth={requireLogin}
+                />
+              }
+            />
+            <Route
+              path="/reservations"
+              element={
+                <BookingsView
+                  reservations={data.reservations}
+                  syncing={data.syncingBookings}
+                  cancelError={cancelError}
+                  onDismissCancelError={() => setCancelError('')}
+                  onCancel={(id) => {
+                    setCancelError('');
+                    data
+                      .cancelReservation(id)
+                      .catch((err: unknown) =>
+                        setCancelError(err instanceof Error ? err.message : 'Annulation impossible.')
+                      );
+                  }}
+                  onShowPass={showPass}
+                  paymentBusyId={payments.busyId}
+                  onPay={payments.start}
+                  onRefreshPayment={payments.refresh}
+                />
+              }
+            />
+            <Route path="/pro" element={<ProScannerView onCheckedIn={data.markCheckedIn} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
         </Container>
       </main>
 
-      <SiteFooter onNavigate={navigateTo} onPartner={scrollToPartner} />
-
-      {authModalOpen ? (
-        <AuthSecurityModal
-          user={user}
-          onAuthSuccess={session.login}
-          onUserUpdate={session.updateUser}
-          onClose={() => setAuthModalOpen(false)}
-        />
-      ) : null}
+      <SiteFooter onNavigate={navigateTo} onPartner={openAddEstablishment} />
 
       {activeTicket ? (
         <QrPassModal

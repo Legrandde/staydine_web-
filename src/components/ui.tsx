@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+﻿import { X } from 'lucide-react';
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -42,7 +42,7 @@ export function CardGrid({ children }: { children: ReactNode }) {
 
 /* ---------------------------------- Buttons --------------------------------- */
 
-/** primary = 10 % accent, ONE main CTA per view/card · secondary = 30 % espresso · rest = low emphasis. */
+/** primary = 10 % accent, ONE main CTA per view/card, secondary = 30 % espresso, rest = low emphasis. */
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'linen' | 'white' | 'danger' | 'ghost' | 'inverse';
 type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
@@ -223,7 +223,7 @@ export function RatingBadge({
       </span>
       <span className="font-bold text-ink">{text}</span>
       <span className="text-ink-secondary">
-        · {count} {suffix}
+        ({count} {suffix})
       </span>
     </div>
   );
@@ -292,6 +292,36 @@ export function Modal({
           </IconButton>
         </div>
         {children}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------ Stepper ------------------------------ */
+
+/** Upwork-style clean linear progress stepper (step counter + smooth espresso bar). */
+export function Stepper({
+  steps,
+  current,
+}: {
+  steps: string[];
+  current: number;
+}) {
+  const safeCurrent = Math.min(Math.max(current, 0), steps.length - 1);
+  const pct = Math.round(((safeCurrent + 1) / steps.length) * 100);
+  return (
+    <div className="mb-6" aria-label="Progression">
+      <div className="mb-2 flex items-center justify-between text-xs font-semibold">
+        <span className="text-ink-secondary">
+          Étape {safeCurrent + 1} sur {steps.length}
+        </span>
+        <span className="text-ink">{steps[safeCurrent]}</span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-linen">
+        <div
+          className="h-full rounded-full bg-espresso transition-all duration-300"
+          style={{ width: `${pct}%` }}
+        />
       </div>
     </div>
   );
