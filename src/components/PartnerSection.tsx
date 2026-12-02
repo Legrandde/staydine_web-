@@ -24,32 +24,31 @@ export function MemberBanner({ onOpenAuth }: { onOpenAuth: () => void }) {
   );
 }
 
-/** Partner editorial showcase with direct CTA to /ajouter-etablissement. */
+/** Partner full-bleed background banner with direct CTA to /ajouter-etablissement. */
 export function PartnerSection({ onAddEstablishment }: { onAddEstablishment: () => void }) {
   return (
     <section
       id="partenaires"
-      className="mt-11 grid grid-cols-1 items-stretch gap-7 rounded-2xl bg-espresso p-6 text-white sm:p-8 lg:grid-cols-[1.1fr_0.9fr]"
+      className="relative mt-11 overflow-hidden rounded-2xl bg-espresso text-white"
     >
-      <div className="overflow-hidden rounded-xl bg-espresso-hover">
-        <img
-          src="/images/partner-hospitality.jpg"
-          alt="Accueil hôtelier partenaire Staydine au Sénégal"
-          className="h-full min-h-[280px] w-full object-cover"
-        />
-      </div>
+      <img
+        src="/images/partner-hospitality.jpg"
+        alt="Accueil hôtelier partenaire Staydine au Sénégal"
+        className="absolute inset-0 size-full object-cover object-center"
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-espresso/90 via-espresso/65 to-espresso/25" />
 
-      <div className="flex flex-col justify-center rounded-xl bg-surface p-7 text-ink sm:p-8">
-        <h2 className="text-[24px] leading-[1.18] font-extrabold tracking-[-0.02em] text-ink">
+      <div className="relative z-10 max-w-[560px] px-7 py-12 sm:px-12 sm:py-16">
+        <h2 className="text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] text-white sm:text-[34px]">
           Vous gérez un hôtel ou un restaurant ?
         </h2>
-        <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+        <p className="mt-3.5 text-sm leading-relaxed text-white/90 sm:text-[15px]">
           Rejoignez Staydine pour recevoir des réservations directes, proposer la pré-commande à table et
           accueillir vos clients avec un simple scan de Pass QR. Mise en ligne accompagnée en moins de 48 h,
           sans frais d’installation.
         </p>
         <div className="mt-6">
-          <Button variant="secondary" size="lg" onClick={onAddEstablishment}>
+          <Button variant="white" size="lg" onClick={onAddEstablishment}>
             Ajouter mon établissement <ArrowRight size={16} />
           </Button>
         </div>
