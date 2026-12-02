@@ -21,12 +21,33 @@ interface Props {
   onAddEstablishment: () => void;
 }
 
-const DESTINATIONS = [
-  { name: 'Almadies', city: 'Dakar', count: '14 hôtels & tables', image: '/images/H1.jpg' },
-  { name: 'Corniche Ouest', city: 'Dakar', count: '11 hôtels & tables', image: '/images/hero-hotel.jpg' },
-  { name: 'Plateau', city: 'Dakar', count: '9 hôtels & tables', image: '/images/restaut.jpg' },
-  { name: 'Saly', city: 'Petite Côte', count: '14 hôtels & tables', image: '/images/H2.jpg' },
+const REGIONS_SENEGAL = [
+  { name: 'Dakar', query: 'Dakar', image: '/images/hero-hotel.jpg', large: true },
+  { name: 'Thiès, Saly Portudal', query: 'Saly', image: '/images/H2.jpg', large: true },
+  { name: 'Saint-Louis', query: 'Saint-Louis', image: '/images/region-saint-louis.jpg', large: false },
+  { name: 'Ziguinchor, Casamance', query: 'Casamance', image: '/images/region-casamance.jpg', large: false },
+  { name: 'Fatick, Sine-Saloum', query: 'Saloum', image: '/images/region-saloum.jpg', large: false },
 ];
+
+function SenegalFlagBadge() {
+  return (
+    <svg
+      width="20"
+      height="14"
+      viewBox="0 0 18 12"
+      className="shrink-0 rounded-[2px] shadow-xs"
+      aria-label="Sénégal"
+    >
+      <rect width="6" height="12" fill="#00853F" />
+      <rect x="6" width="6" height="12" fill="#FDEF42" />
+      <rect x="12" width="6" height="12" fill="#E31B23" />
+      <polygon
+        points="9,3.6 9.55,5.25 11.3,5.25 9.9,6.25 10.42,7.9 9,6.9 7.58,7.9 8.1,6.25 6.7,5.25 8.45,5.25"
+        fill="#00853F"
+      />
+    </svg>
+  );
+}
 
 const OFFERS: { mode: SearchMode; title: string; text: string; cta: string; image: string; linen?: boolean }[] = [
   {
@@ -196,21 +217,30 @@ export function LandingView(props: Props) {
       </section>
 
       <section className="mt-10">
-        <SectionHeader title="Explorer le Sénégal" sub="Les quartiers et destinations les plus demandés" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {DESTINATIONS.map((dest) => (
+        <SectionHeader
+          title="Explorer par régions du Sénégal"
+          sub="Les destinations les plus prisées pour vos séjours et vos tables"
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          {REGIONS_SENEGAL.map((region) => (
             <button
-              key={dest.name}
+              key={region.name}
               type="button"
-              className="overflow-hidden rounded-xl border border-line bg-surface text-left transition-colors hover:border-line-strong"
-              onClick={() => onSearchSubmit({ mode: 'hotels', destination: dest.name })}
+              onClick={() => onSearchSubmit({ mode: 'hotels', destination: region.query })}
+              className={cx(
+                'group relative overflow-hidden rounded-xl bg-espresso text-left',
+                region.large ? 'h-[230px] sm:h-[260px] lg:col-span-3' : 'h-[210px] sm:h-[225px] lg:col-span-2'
+              )}
             >
-              <img src={dest.image} alt={dest.name} className="h-[150px] w-full object-cover" />
-              <div className="px-3.5 py-3">
-                <div className="text-[15px] font-bold text-ink">{dest.name}</div>
-                <div className="mt-0.5 text-xs text-ink-secondary">
-                  {dest.city}, {dest.count}
-                </div>
+              <img
+                src={region.image}
+                alt={region.name}
+                className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-scrim/65 via-scrim/10 to-transparent" />
+              <div className="absolute top-4 left-4 flex items-center gap-2 text-lg font-extrabold tracking-[-0.02em] text-white sm:text-xl">
+                <span>{region.name}</span>
+                <SenegalFlagBadge />
               </div>
             </button>
           ))}
