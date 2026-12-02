@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { cx, formatFCFA, memberPrice } from '../lib/utils';
 import type { Hotel, Restaurant } from '../types';
-import { Button, IconButton, RatingBadge, SlotButton } from './ui';
+import { Button, IconButton, RatingBadge } from './ui';
 
 /* --------------------------- Card building blocks --------------------------- */
 
@@ -158,13 +158,15 @@ export function RestaurantCard({
           <MapPin size={13} /> {restaurant.neighborhood}, {restaurant.city}, {restaurant.cuisineType}
         </CardMeta>
         <RatingBadge rating={restaurant.rating} count={restaurant.reviewCount} />
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {restaurant.availableSlots.slice(0, 4).map((slot, idx) => (
-            <SlotButton key={slot} active={idx === 0} onClick={() => onOpen(restaurant, slot)}>
-              {slot}
-            </SlotButton>
-          ))}
-        </div>
+        <CardFooter>
+          <div>
+            <div className="text-[11px] text-ink-muted">Prix moyen</div>
+            <PriceValue unit="/ pers.">{formatFCFA(restaurant.averagePrice)}</PriceValue>
+          </div>
+          <Button variant="secondary" onClick={() => onOpen(restaurant)}>
+            Réserver
+          </Button>
+        </CardFooter>
       </CardBody>
     </CardShell>
   );
