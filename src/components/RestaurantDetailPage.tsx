@@ -293,16 +293,6 @@ export function RestaurantDetailPage({
                           <Users size={12} /> Jusqu’à {t.capacity} couverts
                         </span>
                       </div>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {t.features.map((f) => (
-                          <span
-                            key={f}
-                            className="rounded-md bg-canvas px-2 py-0.5 text-[11px] font-semibold text-ink-secondary"
-                          >
-                            {f}
-                          </span>
-                        ))}
-                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-3">
@@ -347,19 +337,6 @@ export function RestaurantDetailPage({
                 {isExpanded ? (
                   <div className="border-t border-line bg-surface p-4">
                     <p className="text-sm leading-relaxed text-ink-secondary">{t.description}</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {t.features.map((f) => (
-                        <span
-                          key={f}
-                          className="inline-flex items-center gap-1 rounded-md bg-linen px-2.5 py-1 text-xs font-semibold text-ink"
-                        >
-                          <Check size={12} className="text-success" /> {f}
-                        </span>
-                      ))}
-                      <span className="inline-flex items-center gap-1 rounded-md bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
-                        <Check size={12} /> Réservation gratuite
-                      </span>
-                    </div>
                   </div>
                 ) : null}
               </div>
