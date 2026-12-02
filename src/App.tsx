@@ -4,6 +4,7 @@ import { AddEstablishmentPage } from './components/AddEstablishmentPage';
 import { AuthPage, type ActorRole } from './components/AuthPage';
 import { BookingsView, ProScannerView } from './components/BookingsViews';
 import { HotelDetailPage } from './components/HotelDetailPage';
+import { HotelRoomsPage } from './components/HotelRoomsPage';
 import { LandingView } from './components/LandingView';
 import { SiteFooter, SiteHeader, type ActiveView } from './components/Layout';
 import { ListingView, type SortBy } from './components/ListingView';
@@ -37,19 +38,17 @@ function HotelRoute({
   favorites,
   defaultAuthor,
   onBack,
+  onViewRooms,
   onToggleFavorite,
   onAddReview,
-  onBooked,
-  onRequireAuth,
 }: {
   hotels: Hotel[];
   favorites: string[];
   defaultAuthor?: string;
   onBack: () => void;
+  onViewRooms: (hotelId: string) => void;
   onToggleFavorite: (id: string) => void;
   onAddReview: (id: string, draft: ReviewDraft) => void;
-  onBooked: (res: Reservation) => void;
-  onRequireAuth: () => void;
 }) {
   const { id } = useParams();
   const hotel = hotels.find((h) => h.id === id);
@@ -61,8 +60,32 @@ function HotelRoute({
       isFavorite={favorites.includes(hotel.id)}
       defaultAuthor={defaultAuthor}
       onBack={onBack}
+      onViewRooms={() => onViewRooms(hotel.id)}
       onToggleFavorite={onToggleFavorite}
       onAddReview={onAddReview}
+    />
+  );
+}
+
+function HotelRoomsRoute({
+  hotels,
+  onBackToHotel,
+  onBooked,
+  onRequireAuth,
+}: {
+  hotels: Hotel[];
+  onBackToHotel: (hotelId: string) => void;
+  onBooked: (res: Reservation) => void;
+  onRequireAuth: () => void;
+}) {
+  const { id } = useParams();
+  const hotel = hotels.find((h) => h.id === id);
+  if (!hotel) return <Navigate to="/hotels" replace />;
+  return (
+    <HotelRoomsPage
+      key={hotel.id}
+      hotel={hotel}
+      onBackToHotel={() => onBackToHotel(hotel.id)}
       onBooked={onBooked}
       onRequireAuth={onRequireAuth}
     />
@@ -312,9 +335,25 @@ export default function App() {
                   hotels={data.hotels}
                   favorites={data.favorites}
                   defaultAuthor={user?.name}
-                  onBack={() => navigate(-1)}
+                  onBack={() => navigate('/hotels')}
+                  onViewRooms={(hotelId) => {
+                    navigate(`/hotels/${encodeURIComponent(hotelId)}/chambres`);
+                    scrollToTop();
+                  }}
                   onToggleFavorite={data.toggleFavorite}
                   onAddReview={data.addHotelReview}
+                />
+              }
+            />
+            <Route
+              path="/hotels/:id/chambres"
+              element={
+                <HotelRoomsRoute
+                  hotels={data.hotels}
+                  onBackToHotel={(hotelId) => {
+                    navigate(`/hotels/${encodeURIComponent(hotelId)}`);
+                    scrollToTop();
+                  }}
                   onBooked={handleBooked}
                   onRequireAuth={requireLogin}
                 />
