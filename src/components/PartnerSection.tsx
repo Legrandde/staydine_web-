@@ -1,17 +1,5 @@
-import { CheckCircle2, Mail } from 'lucide-react';
-import { useState } from 'react';
-import { readStorage, writeStorage } from '../lib/utils';
-import { Alert, Button, Chip, Field, Input } from './ui';
-
-interface PartnerLead {
-  id: string;
-  name: string;
-  type: 'hotel' | 'restaurant';
-  contact: string;
-  createdAt: string;
-}
-
-const PARTNER_LEADS_KEY = 'staydine_web_partner_leads';
+import { ArrowRight } from 'lucide-react';
+import { Button } from './ui';
 
 /** Genius-style member conversion block (visitors only). */
 export function MemberBanner({ onOpenAuth }: { onOpenAuth: () => void }) {
@@ -36,41 +24,8 @@ export function MemberBanner({ onOpenAuth }: { onOpenAuth: () => void }) {
   );
 }
 
-/** B2B lead capture for hotels and restaurants with editorial hospitality visual. */
-export function PartnerSection({ onOpenProSpace: _onOpenProSpace }: { onOpenProSpace?: () => void }) {
-  void _onOpenProSpace;
-  const [name, setName] = useState('');
-  const [type, setType] = useState<'hotel' | 'restaurant'>('hotel');
-  const [contact, setContact] = useState('');
-  const [submitted, setSubmitted] = useState<PartnerLead | null>(null);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanName = name.trim();
-    const cleanContact = contact.trim();
-    if (!cleanName || !cleanContact) return;
-    const lead: PartnerLead = {
-      id: `lead-${Date.now()}`,
-      name: cleanName,
-      type,
-      contact: cleanContact,
-      createdAt: new Date().toISOString(),
-    };
-    const prev = readStorage<PartnerLead[]>(PARTNER_LEADS_KEY, []);
-    writeStorage(PARTNER_LEADS_KEY, [lead, ...prev]);
-    setSubmitted(lead);
-  };
-
-  const mailtoHref = submitted
-    ? `mailto:partenaires@staydine.sn?subject=${encodeURIComponent(
-        `Demande partenariat ${submitted.type === 'hotel' ? 'Hôtel' : 'Restaurant'} - ${submitted.name}`
-      )}&body=${encodeURIComponent(
-        `Bonjour l'équipe Staydine,\n\nÉtablissement : ${submitted.name}\nType : ${
-          submitted.type === 'hotel' ? 'Hôtel' : 'Restaurant'
-        }\nContact : ${submitted.contact}\n`
-      )}`
-    : '';
-
+/** Partner editorial showcase with direct CTA to /ajouter-etablissement. */
+export function PartnerSection({ onAddEstablishment }: { onAddEstablishment: () => void }) {
   return (
     <section
       id="partenaires"
@@ -84,68 +39,20 @@ export function PartnerSection({ onOpenProSpace: _onOpenProSpace }: { onOpenProS
         />
       </div>
 
-      <div className="flex flex-col justify-center rounded-xl bg-surface p-6 text-ink">
-        <h3 className="mb-1 text-lg font-bold">Inscrire mon établissement</h3>
-        <p className="mb-4 text-[13px] text-ink-secondary">Un conseiller Staydine vous rappelle sous 24 h.</p>
-
-        {submitted ? (
-          <div className="flex flex-col gap-3">
-            <Alert>
-              <CheckCircle2 size={16} className="shrink-0" /> Demande enregistrée pour {submitted.name}.
-            </Alert>
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={mailtoHref}
-                className="inline-flex items-center gap-1.5 rounded-md bg-espresso px-3.5 py-2 text-xs font-semibold text-white hover:bg-espresso-hover"
-              >
-                <Mail size={14} /> Envoyer par email
-              </a>
-              <Button
-                variant="linen"
-                size="xs"
-                onClick={() => {
-                  setSubmitted(null);
-                  setName('');
-                  setContact('');
-                }}
-              >
-                Nouvelle demande
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit}>
-            <Field label="Nom de l’établissement">
-              <Input
-                placeholder="Ex. Hôtel Terrou-Bi ou Le Lagon"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="Type d’établissement" group>
-              <div className="flex flex-wrap gap-1.5">
-                <Chip active={type === 'hotel'} onClick={() => setType('hotel')}>
-                  Hôtel
-                </Chip>
-                <Chip active={type === 'restaurant'} onClick={() => setType('restaurant')}>
-                  Restaurant
-                </Chip>
-              </div>
-            </Field>
-            <Field label="Téléphone ou email professionnel">
-              <Input
-                placeholder="+221 77 ... ou contact@etablissement.sn"
-                value={contact}
-                onChange={(e) => setContact(e.target.value)}
-                required
-              />
-            </Field>
-            <Button type="submit" variant="secondary" block>
-              Demander l’inscription
-            </Button>
-          </form>
-        )}
+      <div className="flex flex-col justify-center rounded-xl bg-surface p-7 text-ink sm:p-8">
+        <h2 className="text-[24px] leading-[1.18] font-extrabold tracking-[-0.02em] text-ink">
+          Vous gérez un hôtel ou un restaurant ?
+        </h2>
+        <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+          Rejoignez Staydine pour recevoir des réservations directes, proposer la pré-commande à table et
+          accueillir vos clients avec un simple scan de Pass QR. Mise en ligne accompagnée en moins de 48 h,
+          sans frais d’installation.
+        </p>
+        <div className="mt-6">
+          <Button variant="secondary" size="lg" onClick={onAddEstablishment}>
+            Ajouter mon établissement <ArrowRight size={16} />
+          </Button>
+        </div>
       </div>
     </section>
   );

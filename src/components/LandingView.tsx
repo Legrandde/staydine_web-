@@ -18,7 +18,7 @@ interface Props {
   onSelectRestaurant: (rest: Restaurant, slot?: string) => void;
   onSearchSubmit: (params: { mode: SearchMode; destination: string }) => void;
   onOpenAuth: () => void;
-  onOpenProSpace: () => void;
+  onAddEstablishment: () => void;
 }
 
 const DESTINATIONS = [
@@ -258,7 +258,7 @@ export function LandingView(props: Props) {
       </section>
 
       {!props.isLoggedIn ? <MemberBanner onOpenAuth={props.onOpenAuth} /> : null}
-      <PartnerSection onOpenProSpace={props.onOpenProSpace} />
+      <PartnerSection onAddEstablishment={props.onAddEstablishment} />
     </>
   );
 }
