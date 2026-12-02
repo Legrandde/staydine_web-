@@ -59,8 +59,10 @@ function Tab({ active, onClick, children }: { active: boolean; onClick: () => vo
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cx(
-        'inline-flex items-center gap-[7px] rounded-lg px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap transition-colors',
-        active ? 'bg-white/15 text-white' : 'text-linen/75 hover:bg-white/10 hover:text-white'
+        'inline-flex items-center gap-[7px] border-b-2 px-3 py-2 text-[13px] font-semibold whitespace-nowrap transition-colors',
+        active
+          ? 'border-white text-white'
+          : 'border-transparent text-linen/75 hover:border-white/45 hover:text-white'
       )}
     >
       {children}
