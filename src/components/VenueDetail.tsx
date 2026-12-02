@@ -146,27 +146,27 @@ export function ReviewsBlock({
         </Button>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3.5">
         {reviews.map((rev, idx) => (
-          <div key={rev.id} className="rounded-xl border border-line-subtle bg-canvas p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <img
-                  src={avatarForReview(rev, idx)}
-                  alt={rev.author}
-                  className="size-10 shrink-0 rounded-full border border-line object-cover"
-                />
-                <div>
-                  <div className="text-sm font-bold text-ink">{rev.author}</div>
-                  {rev.date ? <div className="text-xs text-ink-muted">{rev.date}</div> : null}
+          <article key={rev.id} className="rounded-2xl border border-line bg-surface p-5">
+            <p className="text-[15px] leading-relaxed text-ink">{rev.comment}</p>
+            <div className="mt-4 flex items-center gap-3.5">
+              <img
+                src={avatarForReview(rev, idx)}
+                alt={rev.author}
+                className="size-12 shrink-0 rounded-full border border-line object-cover"
+              />
+              <div className="flex flex-col items-start gap-1.5">
+                <div className="text-sm font-semibold text-ink">
+                  {rev.author}
+                  {rev.date ? `, ${rev.date}` : ''}
                 </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-0.5 text-xs font-medium text-ink-secondary">
+                  <Star size={12} className="fill-accent text-accent" /> {rev.rating}/5, Avis vérifié
+                </span>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-md bg-surface px-2 py-1 text-xs font-bold text-ink">
-                <Star size={13} className="fill-accent text-accent" /> {rev.rating}
-              </span>
             </div>
-            <p className="mt-2.5 text-sm leading-relaxed text-ink-secondary">{rev.comment}</p>
-          </div>
+          </article>
         ))}
       </div>
     </DetailBlock>
