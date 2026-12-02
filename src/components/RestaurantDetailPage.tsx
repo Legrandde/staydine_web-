@@ -242,6 +242,7 @@ export function RestaurantDetailPage({
       rating={restaurant.rating}
       reviewCount={restaurant.reviewCount}
       image={restaurant.image}
+      gallery={[...tables.map((t) => t.image), ...menu.map((m) => m.image)]}
       isFavorite={isFavorite}
       onBack={onBack}
       onToggleFavorite={() => onToggleFavorite(restaurant.id)}

@@ -1,4 +1,4 @@
-import { ArrowLeft, MapPin, Star, XCircle } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Images, MapPin, Star, X, XCircle } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { ReviewDraft, ReviewItem } from '../types';
 import { Alert, Button, Input, RatingBadge, Select } from './ui';
@@ -13,6 +13,7 @@ export function DetailPageFrame({
   rating,
   reviewCount,
   image,
+  gallery,
   isFavorite,
   onBack,
   onToggleFavorite,
@@ -26,12 +27,21 @@ export function DetailPageFrame({
   rating: number;
   reviewCount: number;
   image: string;
+  gallery?: string[];
   isFavorite: boolean;
   onBack: () => void;
   onToggleFavorite: () => void;
   sidebar: ReactNode;
   children: ReactNode;
 }) {
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const allPhotos = Array.from(new Set([image, ...(gallery ?? [])].filter(Boolean)));
+  const sidePhotos = [
+    allPhotos[1] ?? image,
+    allPhotos[2] ?? allPhotos[1] ?? image,
+    allPhotos[3] ?? allPhotos[2] ?? image,
+  ];
+
   return (
     <div className="pt-[22px]">
       <div className="mb-[18px] flex flex-wrap items-center justify-between gap-3">
@@ -59,9 +69,116 @@ export function DetailPageFrame({
         </Button>
       </div>
 
-      <div className="mb-7 h-[250px] overflow-hidden rounded-2xl bg-canvas lg:h-[380px]">
-        <img src={image} alt={name} className="size-full object-cover" />
+      {/* 1 Large Left + 3 Stacked Right Editorial Photo Mosaic */}
+      <div className="mb-7 grid grid-cols-1 gap-2.5 lg:h-[440px] lg:grid-cols-[3fr_1fr]">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setLightboxIdx(0)}
+          onKeyDown={(e) => e.key === 'Enter' && setLightboxIdx(0)}
+          className="group relative h-[280px] cursor-pointer overflow-hidden rounded-2xl bg-canvas lg:h-full"
+        >
+          <img
+            src={allPhotos[0]}
+            alt={name}
+            className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+          />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxIdx(0);
+            }}
+            className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-2 rounded-full bg-surface/95 px-3.5 py-2 text-xs font-bold text-ink shadow-sm transition-colors hover:bg-surface"
+          >
+            <Images size={14} /> Voir toutes les photos ({allPhotos.length})
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 lg:grid-cols-1 lg:grid-rows-3">
+          {sidePhotos.map((src, i) => (
+            <button
+              key={`${src}-${i}`}
+              type="button"
+              onClick={() => setLightboxIdx(Math.min(i + 1, allPhotos.length - 1))}
+              className="group relative h-[96px] overflow-hidden rounded-xl bg-canvas lg:h-full"
+            >
+              <img
+                src={src}
+                alt={`${name} aperçu ${i + 2}`}
+                className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            </button>
+          ))}
+        </div>
       </div>
+
+      {/* Fullscreen Lightbox Gallery */}
+      {lightboxIdx !== null ? (
+        <div
+          className="fixed inset-0 z-100 flex items-center justify-center bg-backdrop/85 p-4"
+          onClick={() => setLightboxIdx(null)}
+        >
+          <div
+            className="relative flex w-full max-w-[920px] flex-col items-center gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Fermer la galerie"
+              onClick={() => setLightboxIdx(null)}
+              className="absolute -top-2 right-0 z-10 grid size-10 place-items-center rounded-full bg-surface text-ink hover:bg-linen"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="relative flex w-full items-center justify-center">
+              {allPhotos.length > 1 ? (
+                <button
+                  type="button"
+                  aria-label="Photo précédente"
+                  onClick={() => setLightboxIdx((lightboxIdx - 1 + allPhotos.length) % allPhotos.length)}
+                  className="absolute left-2 z-10 grid size-10 place-items-center rounded-full bg-surface/90 text-ink hover:bg-surface"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+              ) : null}
+
+              <img
+                src={allPhotos[lightboxIdx]}
+                alt={`${name} photo ${lightboxIdx + 1}`}
+                className="max-h-[74vh] w-full rounded-2xl object-contain"
+              />
+
+              {allPhotos.length > 1 ? (
+                <button
+                  type="button"
+                  aria-label="Photo suivante"
+                  onClick={() => setLightboxIdx((lightboxIdx + 1) % allPhotos.length)}
+                  className="absolute right-2 z-10 grid size-10 place-items-center rounded-full bg-surface/90 text-ink hover:bg-surface"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              ) : null}
+            </div>
+
+            <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto pb-1">
+              {allPhotos.map((src, idx) => (
+                <button
+                  key={`lb-${src}-${idx}`}
+                  type="button"
+                  onClick={() => setLightboxIdx(idx)}
+                  className={`h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-opacity ${
+                    idx === lightboxIdx ? 'border-white opacity-100' : 'border-transparent opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <img src={src} alt="" className="size-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.45fr_0.85fr]">
         <div className="flex flex-col gap-7">{children}</div>
