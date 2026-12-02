@@ -1,6 +1,18 @@
 export type VenueKind = 'hotel' | 'restaurant';
 export type PaymentMethod = 'on_site' | 'wave' | 'orange_money' | 'card';
 export type ReservationStatus = 'upcoming' | 'completed' | 'cancelled';
+/** GuestHub payment status (the server is the source of truth). */
+export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
+
+export interface ReservationPayment {
+  /** GuestHub payment id (absent when the payment could not be created). */
+  id?: number;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  error?: string;
+  /** Provider checkout page, kept while pending so the payer can reopen it. */
+  checkoutUrl?: string;
+}
 
 export interface AuthUser {
   id: number;
@@ -18,11 +30,29 @@ export interface RoomType {
   sizeSqm: number;
   pricePerNight: number;
   breakfastIncluded: boolean;
+  image?: string;
+  gallery?: string[];
+  description?: string;
+  amenities?: string[];
+  virtualTourUrl?: string;
+}
+
+export interface TableOption {
+  id: string;
+  serverId?: number;
+  name: string;
+  zone: string;
+  capacity: number;
+  description: string;
+  image: string;
+  features: string[];
+  virtualTourUrl?: string;
 }
 
 export interface ReviewItem {
   id: string;
   author: string;
+  avatar?: string;
   date: string;
   rating: number;
   comment: string;
@@ -72,8 +102,16 @@ export interface Restaurant {
   closeTime: string;
   image: string;
   availableSlots: string[];
+  tables?: TableOption[];
   menu: MenuItem[];
   reviews: ReviewItem[];
+}
+
+export interface PreOrderItem {
+  id: string;
+  name: string;
+  quantity: number;
+  price: number;
 }
 
 export interface Reservation {
@@ -89,8 +127,23 @@ export interface Reservation {
   guests: number;
   totalPrice?: number;
   roomName?: string;
+  tableName?: string;
+  preOrderItems?: PreOrderItem[];
+  /** Server id of the created reservation (GuestHub). */
+  serverId?: number;
+  /** Non-blocking warning (e.g. payment or pre-order not recorded). */
+  notice?: string;
   paymentMethod?: PaymentMethod;
+  payment?: ReservationPayment;
   specialRequests?: string;
   status: ReservationStatus;
   createdAt: string;
 }
+
+export interface RestaurantTable {
+  id: number;
+  table_number: number;
+  capacity: number;
+}
+
+export type ReviewDraft = Omit<ReviewItem, 'id' | 'date'>;
