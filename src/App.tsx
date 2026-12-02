@@ -382,7 +382,15 @@ export default function App() {
         </Container>
       </main>
 
-      <SiteFooter onNavigate={navigateTo} onPartner={openAddEstablishment} />
+      <SiteFooter
+        onNavigate={navigateTo}
+        onPartner={openAddEstablishment}
+        onOpenAuth={openAuth}
+        onOpenRegisterRole={(role) => {
+          navigate(role === 'hotel' ? '/inscription/hotel' : '/inscription/restaurant');
+          scrollToTop();
+        }}
+      />
 
       {activeTicket ? (
         <QrPassModal
