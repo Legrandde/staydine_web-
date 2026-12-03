@@ -18,17 +18,52 @@ Feuille de route technique et produit pour amener **Staydine Web** (`Vite 8 + Re
 
 ---
 
+## 1 bis. Phase 0 — Correctifs d'audit (3 décembre 2026, priorité absolue)
+
+Constats détaillés (identifiants S* / C*) : `Staydine/Staydine/AUDIT_2026-12.md`. Architecture : `ARCHITECTURE.md`.
+
+**Bloquants**
+- [x] **C1** Connexion Google : Google One Tap + bouton officiel « Continuer avec Google » (Google Identity Services), jeton d'identité vérifié par GuestHub (`POST /api/auth/google/one-tap`), étape 2FA conservée. Bouton masqué si `VITE_GOOGLE_CLIENT_ID` est vide.
+- [x] **C2** GuestHub accepte `FRONTEND_URL` (+ port de dev) comme retour de paiement. **À faire au déploiement :** `FRONTEND_URL=https://<site>` dans le `.env` de GuestHub, puis tester `?payment=return`.
+
+**Sécurité**
+- [x] **S3** `GET /me` au démarrage, intercepteur 401 → déconnexion (`setUnauthorizedHandler`), « Fermer toutes les sessions ».
+- [x] **S4 / C17** Scanner Pro : n'affiche que la réponse de `/reservations/verify` (titulaire, unité, paiement, total) ; le contenu du QR et les réservations locales ne sont plus lus. *(Commandes au scan : avec **C3**.)*
+- [x] **S5** Réservation / paiement refusés par l'API sans email vérifié ; lien « Vérifier mon email » vers `/compte/securite`.
+- [x] **S11** `vite.config.ts` : build de production en échec si `VITE_API_URL` n'est pas en `https://`.
+- [ ] **S18** ~~`sandbox` sur l'iframe de visite virtuelle~~ fait ; reste CSP + HSTS chez l'hébergeur.
+
+**Conformité**
+- [ ] **C5** Supprimer la réservation de démonstration `INITIAL_RESERVATIONS` (état initial `[]`).
+- [ ] **C6** N'afficher que les données serveur pour les établissements GuestHub (plus de fusion avec `data/catalog.ts`, note `0` ≠ note fictive) ; consommer `image` et `opening`.
+- [ ] **C3** Pré-commande : envoyer `booking_code`, afficher les erreurs et le total serveur.
+- [ ] **C7 / C14** Règle de relance du paiement commune avec le mobile (réservation `upcoming` et paiement absent / `failed` / `cancelled`).
+- [x] **C8** `role` typé (contrat partagé), espaces `/compte` et `/pro` gardés (`RequireRole` relit `GET /me`). *(Demandes partenaires côté API : à faire.)*
+- [ ] **C12** Libellé neutre au lieu du premier établissement quand le lieu est introuvable.
+- [ ] **C16** Mot de passe ≥ 8 caractères ; supprimer `AuthSecurityModal.tsx` (code mort).
+- [ ] **C18** Afficher le total renvoyé par l'API (remise calculée côté serveur).
+- [ ] **C19** Polling du paiement avec backoff.
+
+**Architecture** : scinder les fichiers > 300 lignes (`AuthPage`, `App`, `AddEstablishmentPage`, `RestaurantDetailPage`, `BookingsViews`, `Layout`) vers `src/features/<x>/`.
+
+**Espaces personnels & UI/UX** (cf. `Staydine/Staydine/ESPACES_PERSONNELS.md` et `UI_UX_PLAN.md`)
+- [x] Socle : `src/app/guards.tsx` (`RequireAuth`, `RequireRole` relisant `GET /me`), `SpaceLayout` + sélecteur d'espace, `src/config/spaces.ts`, `src/api/spaces.ts`, `/compte/*` (aperçu, réservations, profil + suppression du compte, sécurité), `/pro/*` (établissements, check-in), session revalidée au démarrage.
+- [ ] Chargement à la demande par espace (`React.lazy`) et table des routes dans `src/app/routes.tsx`.
+- [ ] Composants transverses : `Skeleton`, `EmptyState`, `ErrorState`, `StatusBadge` (vocabulaire commun), `Stepper`, `Toast`, `Drawer`, `KpiTile`, `DataTable`.
+- [ ] Espace Client `/compte/*` : aperçu, profil, réservations (+ pass `/compte/reservations/:code`), paiements, favoris, avis, sécurité, notifications, devenir partenaire.
+- [ ] Espace Pro `/pro/*` : tableau de bord, réservations reçues, check-in, établissements (infos, chambres, tables, menu, horaires), encaissements, avis.
+- [ ] Espace Admin `/admin/*` : partenaires, utilisateurs, établissements, avis, paiements.
+- [ ] Redirections `/reservations` → `/compte/reservations`, ancien `/pro` → `/pro/check-in` ; onglet « Pro » retiré de la navigation publique.
+
+---
+
 ## 2. Phase 1 — Routage, URLs partageables & SEO (Priorité haute)
 
 Objectif : permettre le partage direct d'une fiche hôtel/restaurant et améliorer le référencement naturel.
 
-- [ ] Installer `react-router-dom` et découper l'application en routes dédiées :
-  - `/` — Découvrir
-  - `/hotels` et `/hotels/:slug` — Liste et fiche détaillée d'un hôtel
-  - `/restaurants` et `/restaurants/:slug` — Liste et fiche détaillée d'un restaurant
-  - `/reservations` — Mes réservations et Pass QR
-  - `/pro` — Espace hôtelier / restaurateur
-  - `/compte` — Profil, sécurité Email OTP & 2FA TOTP
+- [x] `react-router-dom` installé, routes `/`, `/hotels`, `/hotels/:id`, `/hotels/:id/chambres`, `/restaurants`, `/restaurants/:id`, `/reservations`, `/pro`.
+- [ ] Route `/compte` — Profil, sécurité Email OTP & 2FA TOTP.
+- [ ] URLs à slug (`/hotels/:slug`) une fois le slug exposé par l'API.
 - [ ] Ajouter les balises OpenGraph (`og:title`, `og:image`, `og:description`) et `sitemap.xml` / `robots.txt`.
 - [ ] Gérer proprement les états de chargement (skeletons discrets en Warm Linen) et les pages `404`.
 
@@ -87,7 +122,8 @@ Objectif : garantir la robustesse en production.
 
 ## 7. Phase 6 — Déploiement & exploitation
 
-- [ ] Initialiser un dépôt Git dédié pour `staydine_web` (séparé de tout autre projet parent) avec pipeline CI (lint + `tsc -b` + tests + build).
+- [x] Dépôt Git dédié pour `staydine_web`.
+- [ ] Pipeline CI (lint + `tsc -b` + tests + build).
 - [ ] Déployer le front statique sur **Vercel**, **Cloudflare Pages** ou **Nginx** avec HTTPS forcé et variable d'environnement `VITE_API_URL=https://api.staydine.sn/api`.
 - [ ] Brancher le monitoring d'erreurs (**Sentry**) et un suivi d'analytics respectueux de la vie privée (**Plausible** ou **Umami**).
 
@@ -103,3 +139,30 @@ Objectif : garantir la robustesse en production.
 | **Phase 4** | Espace Pro (scanner webcam + gestion arrivées) | Adoption hôteliers & restaurateurs |
 | **Phase 5** | Sanctum cookies `HttpOnly`, CSP & tests E2E | Sécurité & fiabilité production |
 | **Phase 6** | CI/CD, domaine HTTPS & monitoring | Mise en ligne & exploitation |
+
+---
+
+## Feuille de route produit (3 décembre 2026)
+
+Détail, existant et répartition API / apps : `Staydine/Staydine/ESPACES_PERSONNELS.md` §8.
+
+**Client**
+- [ ] Avis et notes après une réservation réellement effectuée (check-in fait)
+- [ ] Historique des recherches et favoris synchronisés
+- [ ] Notifications de confirmation, modification et annulation (email, push, in-app)
+- [ ] Contacter directement un établissement
+- [ ] Gestion des remboursements
+
+**Hôtelier et restaurateur**
+- [ ] Tableau de bord : statistiques de réservation et chiffre d'affaires
+- [ ] Gestion des disponibilités des chambres en temps réel
+- [ ] Gestion des menus, prix et horaires
+- [ ] Gestion des réservations et annulations
+- [ ] Gestion des employés et des accès
+
+**Administration Staydine**
+- [ ] Validation des établissements avant publication
+- [ ] Gestion des utilisateurs et professionnels
+- [ ] Gestion des commissions
+- [ ] Suivi des réservations et transactions
+- [ ] Gestion des litiges et réclamations
