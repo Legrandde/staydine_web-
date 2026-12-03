@@ -65,6 +65,12 @@ export const ENDPOINTS = {
   adminVenues: 'admin/venues',
   /** GET ?q=&role=&suspended=&page= · PATCH `${adminUsers}/${id}` { role } · POST …/suspend { reason } · POST …/reactivate */
   adminUsers: 'admin/users',
+  /** GET ?kind=&status=&from=&to=&q= (booking code or guest e-mail) → { data: AdminReservation[] } */
+  adminReservations: 'admin/reservations',
+  /** GET ?status=&from=&to=&format=json|csv → AdminPaymentsResponse (or a CSV file) */
+  adminPayments: 'admin/payments',
+  /** GET ?from=&to= (default: current month) → CommissionStatement · PATCH `admin/venues/${type}/${id}/commission` { rate | null } */
+  adminCommissions: 'admin/commissions',
 } as const;
 
 /** `GET hotels/{id}/reviews` or `restaurants/{id}/reviews` → VenueReviewsResponse (public). */
@@ -547,8 +553,11 @@ export interface HostDashboard {
     /** Percentage (0-100). */
     cancellation_rate: number;
   };
-  /** collected = completed payments (server-verified); expected = honoured stays of the period. */
-  revenue: { collected: number; expected: number; currency: 'XOF' };
+  /**
+   * collected = completed payments (server-verified); commission = Staydine's share frozen on each
+   * payment; net = collected − commission (owed to the venue); expected = honoured stays of the period.
+   */
+  revenue: { collected: number; commission: number; net: number; expected: number; currency: 'XOF' };
   occupancy: { room_nights: number; rate: number };
   covers: number;
   today: { arrivals: number; departures: number };
@@ -615,3 +624,60 @@ export const VENUE_STATUS_LABELS: Record<VenueStatus, string> = {
   rejected: 'Refusé',
   suspended: 'Suspendu',
 };
+
+/* ------------------------------------------------------------------ Transactions & commissions (step 6) */
+
+export const adminCommissionPath = (type: 'hotels' | 'restaurants', id: number) => `admin/venues/${type}/${id}/commission`;
+
+export interface AdminReservation {
+  kind: 'hotel' | 'restaurant';
+  booking_code: string;
+  status: ApiReservationStatus;
+  venue: string | null;
+  unit: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  guests: number;
+  /** Stays only (tables have no price). */
+  amount: number | null;
+  payment_status: PaymentStatus | null;
+  guest: { name: string | null; email: string | null };
+  created_at: string | null;
+}
+
+export interface AdminPayment {
+  id: number;
+  booking_code: string | null;
+  venue: string | null;
+  guest_email: string | null;
+  method: string;
+  provider: string | null;
+  provider_reference: string | null;
+  status: PaymentStatus;
+  amount: number;
+  /** Frozen when the payment completed (null before). */
+  commission_rate: number | null;
+  commission: number | null;
+  payout: number | null;
+  created_at: string | null;
+  paid_at: string | null;
+}
+
+export interface AdminPaymentsResponse {
+  data: AdminPayment[];
+  totals: { count: number; collected: number; commission: number; payout: number };
+}
+
+export interface CommissionStatement {
+  period: { from: string; to: string };
+  /** In %. */
+  default_rate: number;
+  totals: { payments: number; collected: number; commission: number; payout: number };
+  venues: {
+    venue: { type: 'hotels'; id: number; name: string; commission_rate: number; custom_rate: boolean } | null;
+    payments: number;
+    collected: number;
+    commission: number;
+    payout: number;
+  }[];
+}

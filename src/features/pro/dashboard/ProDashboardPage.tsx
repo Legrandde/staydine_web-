@@ -78,6 +78,7 @@ export function ProDashboardPage() {
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Tile label="Chiffre d’affaires encaissé" value={formatFCFA(data.revenue.collected)} hint="Paiements validés" />
+            <Tile label="Net à recevoir" value={formatFCFA(data.revenue.net)} hint={`Commission Staydine ${formatFCFA(data.revenue.commission)}`} />
             <Tile label="Chiffre d’affaires attendu" value={formatFCFA(data.revenue.expected)} hint="Séjours non annulés" />
             <Tile label="Taux d’occupation" value={pct(data.occupancy.rate)} hint={`${data.occupancy.room_nights} nuitées · ${data.venues.rooms} chambres`} />
             <Tile label="Réservations" value={String(data.bookings.total)} hint={`${data.bookings.stays} séjours · ${data.bookings.tables} tables`} />

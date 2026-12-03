@@ -1,6 +1,8 @@
 import { api } from './client';
-import { ENDPOINTS, HOST_CATALOG, roomAvailabilityPath, venueReviewsPath } from '../shared/apiContract';
+import { adminCommissionPath, ENDPOINTS, HOST_CATALOG, roomAvailabilityPath, venueReviewsPath } from '../shared/apiContract';
 import type {
+  AdminPaymentsResponse,
+  AdminReservation,
   AdminUser,
   AdminUsersResponse,
   AdminVenue,
@@ -9,6 +11,7 @@ import type {
   ApiOpening,
   ApiReservationStatus,
   ApiRoom,
+  CommissionStatement,
   HostDashboard,
   HostPlanning,
   HostVenueDetail,
@@ -20,6 +23,7 @@ import type {
   MyReviewsResponse,
   NotificationsResponse,
   OwnVenue,
+  PaymentStatus,
   UserRole,
   VenueProposal,
   VenueStatus,
@@ -203,4 +207,33 @@ export async function adminSuspend(id: number, reason: string) {
 
 export async function adminReactivate(id: number) {
   return (await api.post<{ data: AdminUser }>(`${ENDPOINTS.adminUsers}/${id}/reactivate`)).data.data;
+}
+
+/* ------------------------------------------------------------------ Admin: transactions & commissions */
+
+export async function fetchAdminReservations(params: { kind?: 'hotel' | 'restaurant'; status?: ApiReservationStatus; from?: string; to?: string; q?: string }) {
+  return (await api.get<{ data: AdminReservation[] }>(ENDPOINTS.adminReservations, { params })).data.data;
+}
+
+export async function fetchAdminPayments(params: { status?: PaymentStatus; from?: string; to?: string }) {
+  return (await api.get<AdminPaymentsResponse>(ENDPOINTS.adminPayments, { params })).data;
+}
+
+/** Downloads the CSV with the session token (a plain link would not be authenticated). */
+export async function downloadAdminPaymentsCsv(params: { status?: PaymentStatus; from?: string; to?: string }) {
+  const res = await api.get<Blob>(ENDPOINTS.adminPayments, { params: { ...params, format: 'csv' }, responseType: 'blob' });
+  const url = URL.createObjectURL(res.data);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `staydine-paiements-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function fetchCommissionStatement(from?: string, to?: string) {
+  return (await api.get<CommissionStatement>(ENDPOINTS.adminCommissions, { params: { from, to } })).data;
+}
+
+export async function setVenueCommission(type: 'hotels' | 'restaurants', id: number, rate: number | null) {
+  return (await api.patch(adminCommissionPath(type, id), { rate })).data;
 }
