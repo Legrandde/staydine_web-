@@ -40,6 +40,7 @@ export function HotelRoomsPage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [needsAuth, setNeedsAuth] = useState(false);
+  const [needsEmail, setNeedsEmail] = useState(false);
 
   const visibleRooms = useMemo(() => {
     const filtered = hotel.rooms.filter((r) => !minGuests || r.maxGuests >= minGuests);
@@ -58,6 +59,7 @@ export function HotelRoomsPage({
     setSubmitting(true);
     setError('');
     setNeedsAuth(false);
+    setNeedsEmail(false);
     if (isOnlineMethod(payment)) reserveCheckoutWindow();
     try {
       const result = await bookHotelRoom({
@@ -89,6 +91,7 @@ export function HotelRoomsPage({
       releaseCheckoutWindow();
       setError(err instanceof Error ? err.message : 'Réservation impossible.');
       setNeedsAuth(err instanceof BookingError && err.needsAuth);
+      setNeedsEmail(err instanceof BookingError && err.needsEmailVerification);
     } finally {
       setSubmitting(false);
     }
@@ -331,7 +334,7 @@ export function HotelRoomsPage({
                 </PriceLine>
               </PriceBox>
 
-              <BookingFeedback error={error} needsAuth={needsAuth} onLogin={onRequireAuth} />
+              <BookingFeedback error={error} needsAuth={needsAuth} needsEmailVerification={needsEmail} onLogin={onRequireAuth} />
 
               <Button size="lg" block onClick={handleBook} disabled={submitting}>
                 {submitting ? 'Confirmation...' : 'Confirmer et obtenir le Pass QR'}

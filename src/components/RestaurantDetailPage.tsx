@@ -106,6 +106,7 @@ export function RestaurantDetailPage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [needsAuth, setNeedsAuth] = useState(false);
+  const [needsEmail, setNeedsEmail] = useState(false);
 
   const selectedTable = tables.find((t) => t.id === selectedTableId) ?? tables[0];
 
@@ -122,6 +123,7 @@ export function RestaurantDetailPage({
     setSubmitting(true);
     setError('');
     setNeedsAuth(false);
+    setNeedsEmail(false);
     try {
       const result = await bookTable({
         restaurantId: restaurant.id,
@@ -163,6 +165,7 @@ export function RestaurantDetailPage({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Réservation impossible.');
       setNeedsAuth(err instanceof BookingError && err.needsAuth);
+      setNeedsEmail(err instanceof BookingError && err.needsEmailVerification);
     } finally {
       setSubmitting(false);
     }
@@ -220,7 +223,7 @@ export function RestaurantDetailPage({
         </PriceBox>
       ) : null}
 
-      <BookingFeedback error={error} needsAuth={needsAuth} onLogin={onRequireAuth} />
+      <BookingFeedback error={error} needsAuth={needsAuth} needsEmailVerification={needsEmail} onLogin={onRequireAuth} />
 
       <Button size="lg" block onClick={handleBook} disabled={submitting}>
         {submitting

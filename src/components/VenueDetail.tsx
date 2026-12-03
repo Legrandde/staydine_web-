@@ -1,5 +1,6 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Images, MapPin, Star, X, XCircle } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import type { ReviewDraft, ReviewItem } from '../types';
 import { Alert, Button, Input, RatingBadge, Select } from './ui';
 import { CardMeta, FavoriteHeart } from './VenueCards';
@@ -308,14 +309,19 @@ export function PriceLine({ total, className, children }: { total?: boolean; cla
   );
 }
 
-/** Booking error (Laravel message) with a login shortcut when the session is missing. */
+/**
+ * Booking error (shared API error message) with a shortcut: login when the session is missing,
+ * email verification when the server refuses unverified accounts (403 requires_email_verification).
+ */
 export function BookingFeedback({
   error,
   needsAuth,
+  needsEmailVerification = false,
   onLogin,
 }: {
   error: string;
   needsAuth: boolean;
+  needsEmailVerification?: boolean;
   onLogin: () => void;
 }) {
   if (!error) return null;
@@ -327,6 +333,14 @@ export function BookingFeedback({
         <Button variant="secondary" size="xs" onClick={onLogin}>
           Se connecter
         </Button>
+      ) : null}
+      {needsEmailVerification ? (
+        <Link
+          to="/compte/securite"
+          className="rounded-full bg-espresso px-3 py-1 text-xs font-semibold text-white hover:bg-espresso-hover"
+        >
+          Vérifier mon email
+        </Link>
       ) : null}
     </Alert>
   );

@@ -1,7 +1,18 @@
-import { CheckCircle2, Lock, Mail, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, Download, KeyRound, Lock, LogOut, Mail, ShieldCheck, XCircle } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState, type ReactNode } from 'react';
-import { disableTotpApi, enableTotpApi, sendEmailOtpApi, setupTotpApi, verifyEmailOtpApi } from '../api/client';
+import {
+  disableTotpApi,
+  enableTotpApi,
+  exportAccountApi,
+  isApiErrorKind,
+  logoutAllApi,
+  sendEmailOtpApi,
+  setupTotpApi,
+  verifyEmailOtpApi,
+} from '../api/client';
+import { fetchMe } from '../api/spaces';
+import type { AccountExport } from '../shared/apiContract';
 import { useAsyncAction } from '../hooks/useAppData';
 import type { AuthUser } from '../types';
 import { Alert, Badge, Button, Input } from './ui';
@@ -28,6 +39,18 @@ function SecurityBox({
       {children}
     </div>
   );
+}
+
+/** Browser download of the account export (data-subject access right). */
+function downloadExport(data: AccountExport) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `staydine-mes-donnees-${data.exported_at.slice(0, 10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 function CodeInput(props: { value: string; onChange: (v: string) => void; placeholder?: string }) {
@@ -63,6 +86,30 @@ export function SecurityPanel({
     if (!totpSetup?.otpauth) return;
     QRCode.toDataURL(totpSetup.otpauth, { width: 190, margin: 2 }).then(setTotpQrUrl);
   }, [totpSetup]);
+
+  /** 409 = 2FA already enabled (e.g. from the mobile app): resync the profile instead of failing. */
+  const startTotpSetup = () =>
+    run(async () => {
+      try {
+        setTotpSetup(await setupTotpApi());
+      } catch (err) {
+        if (!isApiErrorKind(err, 'conflict')) throw err;
+        onUserUpdate((await fetchMe()).user);
+        setInfo('La double authentification est déjà active sur ce compte.');
+      }
+    }, 'Impossible d’initialiser la 2FA.');
+
+  const logoutEverywhere = () => {
+    if (!window.confirm('Fermer toutes les sessions ? Vous serez déconnecté de tous vos appareils, y compris celui-ci.')) {
+      return;
+    }
+    run(async () => {
+      await logoutAllApi();
+      // The token is now revoked: the next authenticated call answers 401 and the shared
+      // unauthorized handler (useSession) clears the local session and redirects.
+      await fetchMe().catch(() => undefined);
+    }, 'Impossible de fermer les sessions.');
+  };
 
   const updateWith = (call: (c: string) => Promise<AuthUser>, message: string, fallback: string) =>
     run(async () => {
@@ -131,7 +178,7 @@ export function SecurityPanel({
             variant="secondary"
             block
             disabled={loading}
-            onClick={() => run(async () => setTotpSetup(await setupTotpApi()), 'Impossible d’initialiser la 2FA.')}
+            onClick={startTotpSetup}
           >
             <Lock size={15} /> Configurer la 2FA (QR Code)
           </Button>
@@ -175,6 +222,33 @@ export function SecurityPanel({
             </Button>
           </div>
         ) : null}
+      </SecurityBox>
+
+      <SecurityBox
+        icon={<KeyRound size={17} />}
+        title="Sessions & données personnelles"
+        status={{ ok: true, label: 'Vos droits' }}
+      >
+        <p className="mb-2.5 text-xs text-ink-secondary">
+          Appareil perdu ? Fermez toutes les sessions. Vous pouvez aussi récupérer toutes vos données.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="linen"
+            disabled={loading}
+            onClick={() =>
+              run(async () => {
+                downloadExport(await exportAccountApi());
+                setInfo('Export téléchargé.');
+              }, 'Impossible d’exporter vos données.')
+            }
+          >
+            <Download size={15} /> Exporter mes données (JSON)
+          </Button>
+          <Button variant="danger" disabled={loading} onClick={logoutEverywhere}>
+            <LogOut size={15} /> Fermer toutes les sessions
+          </Button>
+        </div>
       </SecurityBox>
     </div>
   );
