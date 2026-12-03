@@ -155,8 +155,8 @@ Détail, existant et répartition API / apps : `Staydine/Staydine/ESPACES_PERSON
 
 **Hôtelier et restaurateur**
 - [ ] Tableau de bord : statistiques de réservation et chiffre d'affaires
-- [ ] Gestion des disponibilités des chambres en temps réel
-- [ ] Gestion des menus, prix et horaires
+- [x] Gestion des disponibilités des chambres en temps réel
+- [x] Gestion des menus, prix et horaires
 - [x] Gestion des réservations et annulations
 - [ ] Gestion des employés et des accès
 
