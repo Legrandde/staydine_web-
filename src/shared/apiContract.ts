@@ -81,6 +81,10 @@ export const ENDPOINTS = {
   hostClaims: 'host/claims',
   /** GET ?status= · GET `${id}` · POST `${id}/messages` · POST `${id}/decide` ClaimDecision */
   adminClaims: 'admin/claims',
+  /** GET · POST FavoriteRef (idempotent) · POST `${myFavorites}/sync` { items: FavoriteRef[] } · DELETE `${myFavorites}/${type}/${id}` → { data: SavedFavorite[] } */
+  myFavorites: 'me/favorites',
+  /** GET · POST SearchInput · DELETE (clear all) · DELETE `${id}` → { data: RecentSearch[] } (10 most recent) */
+  mySearches: 'me/searches',
 } as const;
 
 /** `GET hotels/{id}/reviews` or `restaurants/{id}/reviews` → VenueReviewsResponse (public). */
@@ -784,4 +788,32 @@ export interface ClaimDecision {
   status: 'resolved' | 'rejected';
   resolution: string;
   refund_amount?: number;
+}
+
+// --- Favorites and recent searches (roadmap step 8a) -------------------------
+
+/** Hotel and restaurant ids overlap: a favorite is always (type, id). */
+export type FavoriteType = 'hotel' | 'restaurant';
+
+export interface FavoriteRef {
+  type: FavoriteType;
+  id: number;
+}
+
+export interface SavedFavorite extends FavoriteRef {
+  created_at: string | null;
+}
+
+export interface SearchInput {
+  query: string;
+  type?: FavoriteType | null;
+  city?: string | null;
+}
+
+export interface RecentSearch {
+  id: number;
+  query: string;
+  type: FavoriteType | null;
+  city: string | null;
+  searched_at: string | null;
 }

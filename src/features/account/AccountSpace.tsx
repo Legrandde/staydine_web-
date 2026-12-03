@@ -16,6 +16,7 @@ export function AccountSpace({
   user,
   reservations,
   bookings,
+  favorites,
   onUserUpdate,
   onAccountDeleted,
 }: {
@@ -23,6 +24,8 @@ export function AccountSpace({
   reservations: Reservation[];
   /** The bookings list element (owned by App: payments, pass modal, cancellation). */
   bookings: ReactNode;
+  /** Saved venues + recent searches (owned by App: catalog and favorites state). */
+  favorites: ReactNode;
   onUserUpdate: (user: AuthUser) => void;
   onAccountDeleted: () => Promise<void> | void;
 }) {
@@ -36,6 +39,7 @@ export function AccountSpace({
           <Routes>
             <Route index element={<AccountOverview user={user} reservations={reservations} notice={notice} />} />
             <Route path="reservations" element={bookings} />
+            <Route path="favoris" element={favorites} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="avis" element={<MyReviewsPage />} />
             <Route path="etablissements" element={<MyVenuesPage />} />

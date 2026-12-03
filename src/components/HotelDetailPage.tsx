@@ -7,6 +7,7 @@ import { PriceStrike, PriceValue } from './VenueCards';
 import { VerifiedReviews } from '../features/reviews/VerifiedReviews';
 import { DetailBlock, DetailPageFrame } from './VenueDetail';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
+import { favKey } from '../hooks/useFavorites';
 
 export function HotelDetailPage({
   hotel,
@@ -82,7 +83,7 @@ export function HotelDetailPage({
         .filter((s): s is string => Boolean(s))}
       isFavorite={isFavorite}
       onBack={onBack}
-      onToggleFavorite={() => onToggleFavorite(hotel.id)}
+      onToggleFavorite={() => onToggleFavorite(favKey('hotel', hotel.id))}
       sidebar={sidebar}
     >
       <DetailBlock title="À propos de l’établissement">

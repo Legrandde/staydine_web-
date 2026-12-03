@@ -88,15 +88,14 @@ export function useSession() {
 
 // Reviews are server-verified now (GET hotels/{id}/reviews): drop the old browser-only ones.
 writeStorage(KEYS.reviews, null);
+// Untyped favorites (ids shared by hotels and restaurants) are replaced by useFavorites.
+writeStorage(KEYS.favs, null);
 
-/** Catalog (API with local fallback), persisted favorites and server-synced reservations. */
+/** Catalog (API with local fallback) and server-synced reservations. */
 export function useAppData(isAuthenticated: boolean) {
   const [hotels, setHotels] = useState<Hotel[]>(HOTELS_CATALOG);
   const [restaurants, setRestaurants] = useState<Restaurant[]>(RESTAURANTS_CATALOG);
   const [isOfflineDemo, setIsOfflineDemo] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>(() =>
-    readStorage(KEYS.favs, ['hotel-1', 'rest-1'])
-  );
   const [reservations, setReservations] = useState<Reservation[]>(() =>
     readStorage(KEYS.reservations, INITIAL_RESERVATIONS)
   );
@@ -149,14 +148,6 @@ export function useAppData(isAuthenticated: boolean) {
     };
   }, [isAuthenticated, isOfflineDemo, hotels, restaurants]);
 
-  const toggleFavorite = (id: string) => {
-    setFavorites((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      writeStorage(KEYS.favs, next);
-      return next;
-    });
-  };
-
   /** Functional update of every matching reservation (safe from async callbacks). */
   const patchReservations = useCallback(
     (match: (r: Reservation) => boolean, patch: (r: Reservation) => Reservation) =>
@@ -172,9 +163,7 @@ export function useAppData(isAuthenticated: boolean) {
     restaurants,
     isOfflineDemo,
     syncingBookings,
-    favorites,
     reservations,
-    toggleFavorite,
     addReservation: (res: Reservation) => setReservations((prev) => [res, ...prev]),
     patchReservations,
     /** Drops the previous account's bookings from this browser (logout). */

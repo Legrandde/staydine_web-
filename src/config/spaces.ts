@@ -6,6 +6,7 @@ import {
   ChartColumn,
   ClipboardCheck,
   CreditCard,
+  Heart,
   MessageSquareWarning,
   Percent,
   LayoutDashboard,
@@ -45,6 +46,7 @@ export const SPACES: Record<Space, SpaceConfig> = {
     nav: [
       { to: '/compte', label: 'Aperçu', icon: LayoutDashboard, end: true },
       { to: '/compte/reservations', label: 'Réservations', icon: CalendarDays },
+      { to: '/compte/favoris', label: 'Favoris', icon: Heart },
       { to: '/compte/notifications', label: 'Notifications', icon: Bell },
       { to: '/compte/avis', label: 'Avis', icon: Star },
       { to: '/compte/reclamations', label: 'Réclamations', icon: MessageSquareWarning },

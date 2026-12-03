@@ -13,6 +13,7 @@ import { RestaurantDetailPage } from './components/RestaurantDetailPage';
 import { Alert, Button, Container } from './components/ui';
 import { isOnlineMethod } from './api/payments';
 import { AccountSpace } from './features/account/AccountSpace';
+import { FavoritesPage } from './features/account/FavoritesPage';
 import { GoogleOneTap, GoogleSignInButton, GoogleSignInFeedback } from './features/auth/GoogleSignIn';
 import { useGoogleSignIn } from './features/auth/useGoogleSignIn';
 import { disableGoogleAutoSelect, isGoogleSignInConfigured } from './features/auth/googleIdentity';
@@ -23,6 +24,8 @@ import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
 import { scrollToTop } from './lib/utils';
 import type { Hotel, Reservation, Restaurant } from './types';
+import { favKey, useFavorites } from './hooks/useFavorites';
+import { useRecentSearches } from './hooks/useRecentSearches';
 
 const VIEW_PATH: Record<ActiveView, string> = {
   discover: '/',
@@ -60,7 +63,7 @@ function HotelRoute({
     <HotelDetailPage
       key={hotel.id}
       hotel={hotel}
-      isFavorite={favorites.includes(hotel.id)}
+      isFavorite={favorites.includes(favKey('hotel', hotel.id))}
       onBack={onBack}
       onViewRooms={() => onViewRooms(hotel.id)}
       onToggleFavorite={onToggleFavorite}
@@ -117,7 +120,7 @@ function RestaurantRoute({
       key={restaurant.id}
       restaurant={restaurant}
       presetTime={searchParams.get('slot') || undefined}
-      isFavorite={favorites.includes(restaurant.id)}
+      isFavorite={favorites.includes(favKey('restaurant', restaurant.id))}
       onBack={onBack}
       onToggleFavorite={onToggleFavorite}
       onBooked={onBooked}
@@ -132,6 +135,8 @@ export default function App() {
   const session = useSession();
   const { user } = session;
   const data = useAppData(Boolean(user));
+  const favs = useFavorites(Boolean(user));
+  const recent = useRecentSearches(Boolean(user));
 
   // Google One Tap / button: GuestHub verifies the ID token, then the session opens like a login.
   const google = useGoogleSignIn((token, signedInUser) => {
@@ -187,6 +192,7 @@ export default function App() {
     await session.logout();
     disableGoogleAutoSelect();
     data.resetReservations();
+    favs.resetFavorites();
     setActiveTicketId(null);
   };
 
@@ -194,6 +200,7 @@ export default function App() {
   const onAccountDeleted = () => {
     session.clearSession();
     data.resetReservations();
+    favs.resetFavorites();
     setActiveTicketId(null);
     navigate('/', { replace: true });
   };
@@ -318,14 +325,18 @@ export default function App() {
                 <LandingView
                   hotels={data.hotels}
                   restaurants={data.restaurants}
-                  favorites={data.favorites}
+                  favorites={favs.favorites}
                   isLoggedIn={Boolean(user)}
-                  onToggleFavorite={data.toggleFavorite}
+                  onToggleFavorite={favs.toggleFavorite}
                   onSelectHotel={openHotel}
                   onSelectRestaurant={openRestaurant}
                   onOpenAuth={openAuth}
                   onAddEstablishment={openAddEstablishment}
+                  recentSearches={recent.searches}
+                  onRemoveSearch={recent.remove}
+                  onClearSearches={recent.clear}
                   onSearchSubmit={({ mode, destination }) => {
+                    recent.record({ query: destination, type: mode === 'hotels' ? 'hotel' : 'restaurant' });
                     setQuery(destination);
                     navigateTo(mode);
                   }}
@@ -339,12 +350,12 @@ export default function App() {
                   mode="hotels"
                   hotels={data.hotels}
                   restaurants={data.restaurants}
-                  favorites={data.favorites}
+                  favorites={favs.favorites}
                   query={query}
                   sortBy={sortBy}
                   onQueryChange={setQuery}
                   onSortChange={setSortBy}
-                  onToggleFavorite={data.toggleFavorite}
+                  onToggleFavorite={favs.toggleFavorite}
                   onSelectHotel={openHotel}
                   onSelectRestaurant={openRestaurant}
                 />
@@ -355,13 +366,13 @@ export default function App() {
               element={
                 <HotelRoute
                   hotels={data.hotels}
-                  favorites={data.favorites}
+                  favorites={favs.favorites}
                   onBack={() => navigate('/hotels')}
                   onViewRooms={(hotelId) => {
                     navigate(`/hotels/${encodeURIComponent(hotelId)}/chambres`);
                     scrollToTop();
                   }}
-                  onToggleFavorite={data.toggleFavorite}
+                  onToggleFavorite={favs.toggleFavorite}
                 />
               }
             />
@@ -386,12 +397,12 @@ export default function App() {
                   mode="restaurants"
                   hotels={data.hotels}
                   restaurants={data.restaurants}
-                  favorites={data.favorites}
+                  favorites={favs.favorites}
                   query={query}
                   sortBy={sortBy}
                   onQueryChange={setQuery}
                   onSortChange={setSortBy}
-                  onToggleFavorite={data.toggleFavorite}
+                  onToggleFavorite={favs.toggleFavorite}
                   onSelectHotel={openHotel}
                   onSelectRestaurant={openRestaurant}
                 />
@@ -402,9 +413,9 @@ export default function App() {
               element={
                 <RestaurantRoute
                   restaurants={data.restaurants}
-                  favorites={data.favorites}
+                  favorites={favs.favorites}
                   onBack={() => navigate(-1)}
-                  onToggleFavorite={data.toggleFavorite}
+                  onToggleFavorite={favs.toggleFavorite}
                   onBooked={handleBooked}
                   onRequireAuth={requireLogin}
                 />
@@ -419,6 +430,23 @@ export default function App() {
                   reservations={data.reservations}
                   onUserUpdate={session.updateUser}
                   onAccountDeleted={onAccountDeleted}
+                  favorites={
+                    <FavoritesPage
+                      hotels={data.hotels}
+                      restaurants={data.restaurants}
+                      favorites={favs.favorites}
+                      onToggleFavorite={favs.toggleFavorite}
+                      onOpenHotel={openHotel}
+                      onOpenRestaurant={openRestaurant}
+                      searches={recent.searches}
+                      onPickSearch={(s) => {
+                        setQuery(s.query);
+                        navigateTo(s.type === 'restaurant' ? 'restaurants' : 'hotels');
+                      }}
+                      onRemoveSearch={recent.remove}
+                      onClearSearches={recent.clear}
+                    />
+                  }
                   bookings={
                     <BookingsView
                       reservations={data.reservations}

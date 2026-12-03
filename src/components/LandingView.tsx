@@ -1,4 +1,7 @@
 ﻿import { ArrowRight, BedDouble, Calendar, Clock, Search, Users, UtensilsCrossed } from 'lucide-react';
+import { favKey } from '../hooks/useFavorites';
+import type { RecentSearch } from '../shared/apiContract';
+import { RecentSearches } from './RecentSearches';
 import { useState, type ReactNode } from 'react';
 import { cx, todayISO } from '../lib/utils';
 import type { Hotel, Restaurant } from '../types';
@@ -19,6 +22,9 @@ interface Props {
   onSearchSubmit: (params: { mode: SearchMode; destination: string }) => void;
   onOpenAuth: () => void;
   onAddEstablishment: () => void;
+  recentSearches?: RecentSearch[];
+  onRemoveSearch?: (id: number) => void;
+  onClearSearches?: () => void;
 }
 
 const REGIONS_SENEGAL = [
@@ -189,6 +195,14 @@ export function LandingView(props: Props) {
             instantané.
           </p>
           <HeroSearch onSearchSubmit={onSearchSubmit} />
+          {props.recentSearches?.length ? (
+            <RecentSearches
+              items={props.recentSearches}
+              onPick={(s) => onSearchSubmit({ mode: s.type === 'restaurant' ? 'restaurants' : 'hotels', destination: s.query })}
+              onRemove={props.onRemoveSearch}
+              onClear={props.onClearSearches}
+            />
+          ) : null}
         </div>
       </section>
 
@@ -260,7 +274,7 @@ export function LandingView(props: Props) {
               hotel={hotel}
               showPerks
               cta="Voir"
-              isFavorite={favorites.includes(hotel.id)}
+              isFavorite={favorites.includes(favKey('hotel', hotel.id))}
               onOpen={props.onSelectHotel}
               onToggleFavorite={onToggleFavorite}
             />
@@ -279,7 +293,7 @@ export function LandingView(props: Props) {
             <RestaurantCard
               key={rest.id}
               restaurant={rest}
-              isFavorite={favorites.includes(rest.id)}
+              isFavorite={favorites.includes(favKey('restaurant', rest.id))}
               onOpen={props.onSelectRestaurant}
               onToggleFavorite={onToggleFavorite}
             />
