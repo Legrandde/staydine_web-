@@ -25,6 +25,8 @@ export function normalizeBaseUrl(url: string, isDev: boolean): string {
 export const ENDPOINTS = {
   login: 'login',
   register: 'register',
+  /** POST { credential, totp_code? } — Google ID token -> same responses as `login`. */
+  googleOneTap: 'auth/google/one-tap',
   logout: 'logout',
   logoutAll: 'logout-all',
   me: 'me',

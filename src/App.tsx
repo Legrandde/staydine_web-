@@ -13,6 +13,9 @@ import { RestaurantDetailPage } from './components/RestaurantDetailPage';
 import { Alert, Button, Container } from './components/ui';
 import { isOnlineMethod } from './api/payments';
 import { AccountSpace } from './features/account/AccountSpace';
+import { GoogleOneTap, GoogleSignInButton, GoogleSignInFeedback } from './features/auth/GoogleSignIn';
+import { useGoogleSignIn } from './features/auth/useGoogleSignIn';
+import { disableGoogleAutoSelect, isGoogleSignInConfigured } from './features/auth/googleIdentity';
 import { ProSpace } from './features/pro/ProSpace';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
@@ -140,6 +143,21 @@ export default function App() {
   const { user } = session;
   const data = useAppData(Boolean(user));
 
+  // Google One Tap / button: GuestHub verifies the ID token, then the session opens like a login.
+  const google = useGoogleSignIn((token, signedInUser) => {
+    session.login(token, signedInUser);
+    if (/^\/(connexion|inscription)/.test(location.pathname)) {
+      navigate('/compte', { replace: true });
+      scrollToTop();
+    }
+  });
+  const googleUi = (
+    <>
+      <GoogleOneTap enabled={!user} />
+      <GoogleSignInFeedback state={google} />
+    </>
+  );
+
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortBy>('recommended');
   const [cancelError, setCancelError] = useState('');
@@ -177,6 +195,7 @@ export default function App() {
 
   const logout = async () => {
     await session.logout();
+    disableGoogleAutoSelect();
     data.resetReservations();
     setActiveTicketId(null);
   };
@@ -241,24 +260,28 @@ export default function App() {
           : 'client';
 
     return (
-      <AuthPage
-        key={location.pathname}
-        initialMode={initialMode}
-        initialRole={initialRole}
-        user={user}
-        onAuthSuccess={session.login}
-        onUserUpdate={session.updateUser}
-        onBack={() => {
-          navigate('/');
-          scrollToTop();
-        }}
-        onNavigateAuth={(nextMode, nextRole) => {
-          if (nextMode === 'login') navigate('/connexion', { replace: true });
-          else if (nextRole === 'hotel') navigate('/inscription/hotel', { replace: true });
-          else if (nextRole === 'restaurant') navigate('/inscription/restaurant', { replace: true });
-          else navigate('/inscription', { replace: true });
-        }}
-      />
+      <>
+        <AuthPage
+          key={location.pathname}
+          initialMode={initialMode}
+          initialRole={initialRole}
+          user={user}
+          onAuthSuccess={session.login}
+          onUserUpdate={session.updateUser}
+          googleButton={isGoogleSignInConfigured ? <GoogleSignInButton /> : null}
+          onBack={() => {
+            navigate('/');
+            scrollToTop();
+          }}
+          onNavigateAuth={(nextMode, nextRole) => {
+            if (nextMode === 'login') navigate('/connexion', { replace: true });
+            else if (nextRole === 'hotel') navigate('/inscription/hotel', { replace: true });
+            else if (nextRole === 'restaurant') navigate('/inscription/restaurant', { replace: true });
+            else navigate('/inscription', { replace: true });
+          }}
+        />
+        {googleUi}
+      </>
     );
   }
 
@@ -467,6 +490,7 @@ export default function App() {
           onClose={() => setActiveTicketId(null)}
         />
       ) : null}
+      {googleUi}
     </div>
   );
 }
