@@ -1,8 +1,7 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Images, MapPin, Star, X, XCircle } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Images, MapPin, X, XCircle } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { ReviewDraft, ReviewItem } from '../types';
-import { Alert, Button, Input, RatingBadge, Select } from './ui';
+import { Alert, Button, RatingBadge } from './ui';
 import { CardMeta, FavoriteHeart } from './VenueCards';
 
 /** Shared page frame for hotel & restaurant detail pages (Booking.com 2-column layout). */
@@ -197,97 +196,6 @@ export function DetailBlock({ title, children }: { title: string; children: Reac
       <h2 className="mb-3 text-[19px] font-bold">{title}</h2>
       {children}
     </section>
-  );
-}
-
-const REVIEW_AVATARS = [
-  '/images/avatar-woman.jpg',
-  '/images/avatar-man.jpg',
-  '/images/avatar.jpg',
-];
-
-function avatarForReview(rev: ReviewItem, index: number): string {
-  if (rev.avatar) return rev.avatar;
-  const lower = rev.author.toLowerCase();
-  if (/^(aminata|claire|fatou|khady|aissatou|mariama|ndeye)/.test(lower)) {
-    return '/images/avatar-woman.jpg';
-  }
-  if (/^(mamadou|ousmane|ibrahima|cheikh|moussa|abdoulaye)/.test(lower)) {
-    return '/images/avatar-man.jpg';
-  }
-  return REVIEW_AVATARS[index % REVIEW_AVATARS.length];
-}
-
-export function ReviewsBlock({
-  title,
-  reviews,
-  placeholder,
-  defaultAuthor,
-  onSubmit,
-}: {
-  title: string;
-  reviews: ReviewItem[];
-  placeholder: string;
-  defaultAuthor?: string;
-  onSubmit: (draft: ReviewDraft) => void;
-}) {
-  const [comment, setComment] = useState('');
-  const [rating, setRating] = useState(5);
-
-  return (
-    <DetailBlock title={title}>
-      <div className="mb-4 flex gap-2">
-        <div className="w-[92px] shrink-0">
-          <Select aria-label="Note" value={rating} onChange={(e) => setRating(Number(e.target.value))}>
-            {[5, 4, 3, 2, 1].map((n) => (
-              <option key={n} value={n}>
-                {n} ★
-              </option>
-            ))}
-          </Select>
-        </div>
-        <Input placeholder={placeholder} value={comment} onChange={(e) => setComment(e.target.value)} />
-        <Button
-          variant="secondary"
-          onClick={() => {
-            if (comment.trim().length < 3) return;
-            onSubmit({
-              author: defaultAuthor || 'Voyageur Staydine',
-              avatar: '/images/avatar.jpg',
-              rating,
-              comment: comment.trim(),
-            });
-            setComment('');
-          }}
-        >
-          Publier
-        </Button>
-      </div>
-
-      <div className="flex flex-col gap-3.5">
-        {reviews.map((rev, idx) => (
-          <article key={rev.id} className="rounded-2xl border border-line bg-surface p-5">
-            <p className="text-[15px] leading-relaxed text-ink">{rev.comment}</p>
-            <div className="mt-4 flex items-center gap-3.5">
-              <img
-                src={avatarForReview(rev, idx)}
-                alt={rev.author}
-                className="size-12 shrink-0 rounded-full border border-line object-cover"
-              />
-              <div className="flex flex-col items-start gap-1.5">
-                <div className="text-sm font-semibold text-ink">
-                  {rev.author}
-                  {rev.date ? `, ${rev.date}` : ''}
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-0.5 text-xs font-medium text-ink-secondary">
-                  <Star size={12} className="fill-accent text-accent" /> {rev.rating}/5, Avis vérifié
-                </span>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-    </DetailBlock>
   );
 }
 

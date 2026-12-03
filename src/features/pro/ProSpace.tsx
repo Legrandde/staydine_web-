@@ -9,6 +9,7 @@ import { Alert, Badge, Button } from '../../components/ui';
 import { SPACES } from '../../config/spaces';
 import type { AuthUser, HostVenue } from '../../types';
 import { ProReservationsPage } from './ProReservationsPage';
+import { HostReviewsPage } from '../reviews/HostReviewsPage';
 
 type ProVenue = HostVenue & { kind: 'hotel' | 'restaurant' };
 
@@ -114,6 +115,7 @@ export function ProSpace({
         <Routes>
           <Route index element={<ProVenuesPage />} />
           <Route path="reservations" element={<ProReservationsPage />} />
+          <Route path="avis" element={<HostReviewsPage />} />
           <Route path="check-in" element={checkIn} />
           <Route path="*" element={<Navigate to="/pro" replace />} />
         </Routes>

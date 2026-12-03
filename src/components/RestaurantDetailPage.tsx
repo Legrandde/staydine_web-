@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { bookTable, BookingError } from '../api/bookings';
 import { fetchRestaurantDetail, toApiId } from '../api/client';
 import { cx, formatFCFA, todayISO } from '../lib/utils';
-import type { MenuItem, Reservation, Restaurant, RestaurantTable, ReviewDraft, TableOption } from '../types';
+import type { MenuItem, Reservation, Restaurant, RestaurantTable, TableOption } from '../types';
 import { Button, Field, IconButton, Input, SlotButton } from './ui';
 import {
   BookingFeedback,
@@ -12,9 +12,9 @@ import {
   DetailPageFrame,
   PriceBox,
   PriceLine,
-  ReviewsBlock,
 } from './VenueDetail';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
+import { VerifiedReviews } from '../features/reviews/VerifiedReviews';
 
 /** Real GuestHub menu & tables when available, demo fallback otherwise. */
 function useRestaurantRemote(restaurant: Restaurant): {
@@ -77,21 +77,17 @@ export function RestaurantDetailPage({
   restaurant,
   presetTime,
   isFavorite,
-  defaultAuthor,
   onBack,
   onToggleFavorite,
   onBooked,
-  onAddReview,
   onRequireAuth,
 }: {
   restaurant: Restaurant;
   presetTime?: string;
   isFavorite: boolean;
-  defaultAuthor?: string;
   onBack: () => void;
   onToggleFavorite: (id: string) => void;
   onBooked: (res: Reservation) => void;
-  onAddReview: (restaurantId: string, review: ReviewDraft) => void;
   onRequireAuth: () => void;
 }) {
   const { menu, tables } = useRestaurantRemote(restaurant);
@@ -410,13 +406,7 @@ export function RestaurantDetailPage({
         </div>
       </DetailBlock>
 
-      <ReviewsBlock
-        title={`Avis (${restaurant.reviewCount})`}
-        reviews={restaurant.reviews}
-        placeholder="Laisser un avis..."
-        defaultAuthor={defaultAuthor}
-        onSubmit={(draft) => onAddReview(restaurant.id, draft)}
-      />
+      <VerifiedReviews kind="restaurant" venueId={restaurant.id} title="Avis des clients" />
 
       {tourKey ? (
         <VirtualTourModal

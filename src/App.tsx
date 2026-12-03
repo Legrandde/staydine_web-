@@ -20,7 +20,7 @@ import { ProSpace } from './features/pro/ProSpace';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
 import { scrollToTop } from './lib/utils';
-import type { Hotel, Reservation, Restaurant, ReviewDraft } from './types';
+import type { Hotel, Reservation, Restaurant } from './types';
 
 const VIEW_PATH: Record<ActiveView, string> = {
   discover: '/',
@@ -41,19 +41,15 @@ function activeTabFromPath(pathname: string): ActiveView {
 function HotelRoute({
   hotels,
   favorites,
-  defaultAuthor,
   onBack,
   onViewRooms,
   onToggleFavorite,
-  onAddReview,
 }: {
   hotels: Hotel[];
   favorites: string[];
-  defaultAuthor?: string;
   onBack: () => void;
   onViewRooms: (hotelId: string) => void;
   onToggleFavorite: (id: string) => void;
-  onAddReview: (id: string, draft: ReviewDraft) => void;
 }) {
   const { id } = useParams();
   const hotel = hotels.find((h) => h.id === id);
@@ -63,11 +59,9 @@ function HotelRoute({
       key={hotel.id}
       hotel={hotel}
       isFavorite={favorites.includes(hotel.id)}
-      defaultAuthor={defaultAuthor}
       onBack={onBack}
       onViewRooms={() => onViewRooms(hotel.id)}
       onToggleFavorite={onToggleFavorite}
-      onAddReview={onAddReview}
     />
   );
 }
@@ -100,19 +94,15 @@ function HotelRoomsRoute({
 function RestaurantRoute({
   restaurants,
   favorites,
-  defaultAuthor,
   onBack,
   onToggleFavorite,
-  onAddReview,
   onBooked,
   onRequireAuth,
 }: {
   restaurants: Restaurant[];
   favorites: string[];
-  defaultAuthor?: string;
   onBack: () => void;
   onToggleFavorite: (id: string) => void;
-  onAddReview: (id: string, draft: ReviewDraft) => void;
   onBooked: (res: Reservation) => void;
   onRequireAuth: () => void;
 }) {
@@ -126,10 +116,8 @@ function RestaurantRoute({
       restaurant={restaurant}
       presetTime={searchParams.get('slot') || undefined}
       isFavorite={favorites.includes(restaurant.id)}
-      defaultAuthor={defaultAuthor}
       onBack={onBack}
       onToggleFavorite={onToggleFavorite}
-      onAddReview={onAddReview}
       onBooked={onBooked}
       onRequireAuth={onRequireAuth}
     />
@@ -366,14 +354,12 @@ export default function App() {
                 <HotelRoute
                   hotels={data.hotels}
                   favorites={data.favorites}
-                  defaultAuthor={user?.name}
                   onBack={() => navigate('/hotels')}
                   onViewRooms={(hotelId) => {
                     navigate(`/hotels/${encodeURIComponent(hotelId)}/chambres`);
                     scrollToTop();
                   }}
                   onToggleFavorite={data.toggleFavorite}
-                  onAddReview={data.addHotelReview}
                 />
               }
             />
@@ -415,10 +401,8 @@ export default function App() {
                 <RestaurantRoute
                   restaurants={data.restaurants}
                   favorites={data.favorites}
-                  defaultAuthor={user?.name}
                   onBack={() => navigate(-1)}
                   onToggleFavorite={data.toggleFavorite}
-                  onAddReview={data.addRestaurantReview}
                   onBooked={handleBooked}
                   onRequireAuth={requireLogin}
                 />

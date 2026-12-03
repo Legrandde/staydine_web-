@@ -1,10 +1,14 @@
 import { api } from './client';
-import { ENDPOINTS } from '../shared/apiContract';
+import { ENDPOINTS, venueReviewsPath } from '../shared/apiContract';
 import type {
   ApiReservationStatus,
   HostReservation,
   HostReservationAction,
+  HostReview,
+  MyReviewsResponse,
   NotificationsResponse,
+  VenueReview,
+  VenueReviewsResponse,
 } from '../shared/apiContract';
 import type { HostVenues, MeResponse } from '../types';
 
@@ -62,4 +66,30 @@ export async function markNotificationRead(id: string) {
 
 export async function markAllNotificationsRead() {
   return (await api.post<{ unread_count: number }>(`${ENDPOINTS.myNotifications}/read-all`)).data;
+}
+
+/* ------------------------------------------------------------------ Verified reviews */
+
+/** Public: published reviews of an API venue, with average and count. */
+export async function fetchVenueReviews(kind: 'hotel' | 'restaurant', venueId: number) {
+  return (await api.get<VenueReviewsResponse>(venueReviewsPath(kind, venueId))).data;
+}
+
+/** My reviews and the checked-in bookings I can still review. */
+export async function fetchMyReviews() {
+  return (await api.get<MyReviewsResponse>(ENDPOINTS.myReviews)).data;
+}
+
+export async function postReview(bookingCode: string, rating: number, comment: string) {
+  const body = { booking_code: bookingCode, rating, ...(comment.trim() ? { comment: comment.trim() } : {}) };
+  return (await api.post<{ data: VenueReview }>(ENDPOINTS.myReviews, body)).data.data;
+}
+
+/** Pro: reviews of the host's venues, and a public reply. */
+export async function fetchHostReviews() {
+  return (await api.get<{ data: HostReview[] }>(ENDPOINTS.hostReviews)).data.data;
+}
+
+export async function replyToReview(id: number, reply: string) {
+  return (await api.post<{ data: VenueReview }>(`${ENDPOINTS.hostReviews}/${id}/reply`, { reply })).data.data;
 }

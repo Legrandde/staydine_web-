@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   QrCode,
   ShieldCheck,
+  Star,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -38,6 +39,7 @@ export const SPACES: Record<SpaceConfig['key'], SpaceConfig> = {
       { to: '/compte', label: 'Aperçu', icon: LayoutDashboard, end: true },
       { to: '/compte/reservations', label: 'Réservations', icon: CalendarDays },
       { to: '/compte/notifications', label: 'Notifications', icon: Bell },
+      { to: '/compte/avis', label: 'Avis', icon: Star },
       { to: '/compte/profil', label: 'Profil', icon: UserRound },
       { to: '/compte/securite', label: 'Sécurité', icon: ShieldCheck },
     ],
@@ -50,6 +52,7 @@ export const SPACES: Record<SpaceConfig['key'], SpaceConfig> = {
     nav: [
       { to: '/pro', label: 'Établissements', icon: Building2, end: true },
       { to: '/pro/reservations', label: 'Réservations', icon: CalendarCheck },
+      { to: '/pro/avis', label: 'Avis', icon: Star },
       { to: '/pro/check-in', label: 'Check-in', icon: QrCode },
     ],
   },

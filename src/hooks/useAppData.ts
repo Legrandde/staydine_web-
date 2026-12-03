@@ -12,7 +12,7 @@ import {
 import { fetchMe } from '../api/spaces';
 import { HOTELS_CATALOG, INITIAL_RESERVATIONS, RESTAURANTS_CATALOG } from '../data/catalog';
 import { readStorage, writeStorage } from '../lib/utils';
-import type { AuthUser, Hotel, Reservation, Restaurant, ReviewDraft, ReviewItem } from '../types';
+import type { AuthUser, Hotel, Reservation, Restaurant } from '../types';
 
 const KEYS = {
   token: 'staydine_web_token',
@@ -22,7 +22,6 @@ const KEYS = {
   reviews: 'staydine_web_reviews',
 };
 
-type SavedReviewsMap = Record<string, ReviewItem[]>;
 
 function readToken(): string | null {
   try {
@@ -87,51 +86,13 @@ export function useSession() {
   return { user, login, updateUser, logout, clearSession };
 }
 
-function mergeSavedReviews<T extends { id: string; rating: number; reviewCount: number; reviews: ReviewItem[] }>(
-  list: T[],
-  kind: 'hotel' | 'restaurant',
-  saved: SavedReviewsMap
-): T[] {
-  return list.map((v) => {
-    const extras = saved[`${kind}:${v.id}`];
-    if (!extras?.length) return v;
-    const existingIds = new Set(v.reviews.map((r) => r.id));
-    const uniqueExtras = extras.filter((r) => !existingIds.has(r.id));
-    if (!uniqueExtras.length) return v;
-    const totalCount = v.reviewCount + uniqueExtras.length;
-    const extrasSum = uniqueExtras.reduce((sum, r) => sum + r.rating, 0);
-    const rating = Math.round(((v.rating * v.reviewCount + extrasSum) / totalCount) * 10) / 10;
-    return { ...v, rating, reviewCount: totalCount, reviews: [...uniqueExtras, ...v.reviews] };
-  });
-}
+// Reviews are server-verified now (GET hotels/{id}/reviews): drop the old browser-only ones.
+writeStorage(KEYS.reviews, null);
 
-function appendReview<T extends { id: string; rating: number; reviewCount: number; reviews: ReviewItem[] }>(
-  list: T[],
-  kind: 'hotel' | 'restaurant',
-  venueId: string,
-  draft: ReviewDraft
-): T[] {
-  const entry: ReviewItem = { ...draft, id: `rv-${Date.now()}`, date: 'À l’instant' };
-  const saved = readStorage<SavedReviewsMap>(KEYS.reviews, {});
-  const key = `${kind}:${venueId}`;
-  writeStorage(KEYS.reviews, { ...saved, [key]: [entry, ...(saved[key] ?? [])] });
-
-  return list.map((v) => {
-    if (v.id !== venueId) return v;
-    const reviewCount = v.reviewCount + 1;
-    const rating = Math.round(((v.rating * v.reviewCount + draft.rating) / reviewCount) * 10) / 10;
-    return { ...v, rating, reviewCount, reviews: [entry, ...v.reviews] };
-  });
-}
-
-/** Catalog (API with local fallback), persisted favorites/reviews and server-synced reservations. */
+/** Catalog (API with local fallback), persisted favorites and server-synced reservations. */
 export function useAppData(isAuthenticated: boolean) {
-  const [hotels, setHotels] = useState<Hotel[]>(() =>
-    mergeSavedReviews(HOTELS_CATALOG, 'hotel', readStorage<SavedReviewsMap>(KEYS.reviews, {}))
-  );
-  const [restaurants, setRestaurants] = useState<Restaurant[]>(() =>
-    mergeSavedReviews(RESTAURANTS_CATALOG, 'restaurant', readStorage<SavedReviewsMap>(KEYS.reviews, {}))
-  );
+  const [hotels, setHotels] = useState<Hotel[]>(HOTELS_CATALOG);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>(RESTAURANTS_CATALOG);
   const [isOfflineDemo, setIsOfflineDemo] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(() =>
     readStorage(KEYS.favs, ['hotel-1', 'rest-1'])
@@ -149,9 +110,8 @@ export function useAppData(isAuthenticated: boolean) {
     let active = true;
     Promise.all([fetchHotels(), fetchRestaurants()]).then(([hRes, rRes]) => {
       if (!active) return;
-      const saved = readStorage<SavedReviewsMap>(KEYS.reviews, {});
-      setHotels(mergeSavedReviews(hRes.items, 'hotel', saved));
-      setRestaurants(mergeSavedReviews(rRes.items, 'restaurant', saved));
+      setHotels(hRes.items);
+      setRestaurants(rRes.items);
       setIsOfflineDemo(hRes.offline && rRes.offline);
     });
     return () => {
@@ -215,10 +175,6 @@ export function useAppData(isAuthenticated: boolean) {
     favorites,
     reservations,
     toggleFavorite,
-    addHotelReview: (id: string, draft: ReviewDraft) =>
-      setHotels((prev) => appendReview(prev, 'hotel', id, draft)),
-    addRestaurantReview: (id: string, draft: ReviewDraft) =>
-      setRestaurants((prev) => appendReview(prev, 'restaurant', id, draft)),
     addReservation: (res: Reservation) => setReservations((prev) => [res, ...prev]),
     patchReservations,
     /** Drops the previous account's bookings from this browser (logout). */

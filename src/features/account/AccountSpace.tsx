@@ -7,6 +7,7 @@ import { SPACES } from '../../config/spaces';
 import type { AuthUser, Reservation } from '../../types';
 import { AccountOverview, AccountProfilePage } from './AccountPages';
 import { NotificationsPage } from './NotificationsPage';
+import { MyReviewsPage } from '../reviews/MyReviewsPage';
 
 /** Client space, mounted on `/compte/*`. */
 export function AccountSpace({
@@ -34,6 +35,7 @@ export function AccountSpace({
             <Route index element={<AccountOverview user={user} reservations={reservations} notice={notice} />} />
             <Route path="reservations" element={bookings} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="avis" element={<MyReviewsPage />} />
             <Route
               path="profil"
               element={<AccountProfilePage user={user} onUserUpdate={onUserUpdate} onAccountDeleted={onAccountDeleted} />}

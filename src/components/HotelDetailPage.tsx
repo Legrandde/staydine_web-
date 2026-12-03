@@ -1,28 +1,25 @@
 ﻿import { ArrowRight, BedDouble, Compass, Users } from 'lucide-react';
 import { useState } from 'react';
 import { formatFCFA, memberPrice } from '../lib/utils';
-import type { Hotel, ReviewDraft } from '../types';
+import type { Hotel } from '../types';
 import { Button } from './ui';
 import { PriceStrike, PriceValue } from './VenueCards';
-import { DetailBlock, DetailPageFrame, ReviewsBlock } from './VenueDetail';
+import { VerifiedReviews } from '../features/reviews/VerifiedReviews';
+import { DetailBlock, DetailPageFrame } from './VenueDetail';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
 
 export function HotelDetailPage({
   hotel,
   isFavorite,
-  defaultAuthor,
   onBack,
   onViewRooms,
   onToggleFavorite,
-  onAddReview,
 }: {
   hotel: Hotel;
   isFavorite: boolean;
-  defaultAuthor?: string;
   onBack: () => void;
   onViewRooms: () => void;
   onToggleFavorite: (id: string) => void;
-  onAddReview: (hotelId: string, review: ReviewDraft) => void;
 }) {
   const [tourOpen, setTourOpen] = useState(false);
 
@@ -108,13 +105,7 @@ export function HotelDetailPage({
         </div>
       </DetailBlock>
 
-      <ReviewsBlock
-        title={`Avis des voyageurs (${hotel.reviewCount})`}
-        reviews={hotel.reviews}
-        placeholder="Partagez votre expérience..."
-        defaultAuthor={defaultAuthor}
-        onSubmit={(draft) => onAddReview(hotel.id, draft)}
-      />
+      <VerifiedReviews kind="hotel" venueId={hotel.id} title="Avis des voyageurs" />
 
       {tourOpen ? (
         <VirtualTourModal

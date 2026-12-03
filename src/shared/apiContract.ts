@@ -53,7 +53,16 @@ export const ENDPOINTS = {
   hostReservations: 'host/reservations',
   /** GET → { data, unread_count } · POST `${myNotifications}/${id}/read` · POST `${myNotifications}/read-all` */
   myNotifications: 'me/notifications',
+  /** GET → MyReviewsResponse · POST { booking_code, rating 1-5, comment? } (checked-in bookings only) */
+  myReviews: 'me/reviews',
+  /** GET → { data: HostReview[] } · POST `${hostReviews}/${id}/reply` { reply } */
+  hostReviews: 'host/reviews',
 } as const;
+
+/** `GET hotels/{id}/reviews` or `restaurants/{id}/reviews` → VenueReviewsResponse (public). */
+export function venueReviewsPath(kind: 'hotel' | 'restaurant', venueId: number | string): string {
+  return `${kind === 'hotel' ? ENDPOINTS.hotels : ENDPOINTS.restaurants}/${venueId}/reviews`;
+}
 
 /* ------------------------------------------------------------------ Accounts */
 
@@ -176,6 +185,45 @@ export interface NotificationsResponse {
   data: AppNotification[];
   unread_count: number;
 }
+
+/* ------------------------------------------------------------------ Verified reviews */
+
+/** Public review: always from a checked-in booking; the author is shown as "Awa D.". */
+export interface VenueReview {
+  id: number;
+  kind: 'hotel' | 'restaurant';
+  venue_id: number;
+  rating: number;
+  comment: string | null;
+  author: string;
+  created_at: string | null;
+  host_reply: string | null;
+  replied_at: string | null;
+  verified: true;
+}
+
+export interface VenueReviewsResponse {
+  summary: { average: number | null; count: number };
+  data: VenueReview[];
+}
+
+/** A checked-in booking the user has not reviewed yet. */
+export interface ReviewableBooking {
+  booking_code: string;
+  kind: 'hotel' | 'restaurant';
+  venue_name: string | null;
+  date: string;
+}
+
+export type OwnReview = VenueReview & { booking_code: string; venue_name: string | null; status: 'published' | 'hidden' };
+
+export interface MyReviewsResponse {
+  to_review: ReviewableBooking[];
+  data: OwnReview[];
+}
+
+/** Reviews of the host's venues (`GET host/reviews`). */
+export type HostReview = OwnReview;
 
 /* ------------------------------------------------------------------ Bookings & payments */
 
