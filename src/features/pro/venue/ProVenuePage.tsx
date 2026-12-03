@@ -10,17 +10,20 @@ import { HoursPanel } from './HoursPanel';
 import { MenuPanel } from './MenuPanel';
 import { PlanningPanel } from './PlanningPanel';
 import { RoomsPanel } from './RoomsPanel';
+import { TeamPanel } from './TeamPanel';
 
-type Tab = 'rooms' | 'planning' | 'menu' | 'hours';
+type Tab = 'rooms' | 'planning' | 'menu' | 'hours' | 'team';
 
 const TABS: Record<'hotels' | 'restaurants', { id: Tab; label: string }[]> = {
   hotels: [
     { id: 'rooms', label: 'Chambres' },
     { id: 'planning', label: 'Disponibilités' },
+    { id: 'team', label: 'Équipe' },
   ],
   restaurants: [
     { id: 'menu', label: 'Carte' },
     { id: 'hours', label: 'Horaires' },
+    { id: 'team', label: 'Équipe' },
   ],
 };
 
@@ -96,6 +99,7 @@ export function ProVenuePage() {
 
           {tab === 'rooms' ? <RoomsPanel hotelId={venue.id} rooms={venue.rooms ?? []} onChange={(rooms) => update({ rooms })} /> : null}
           {tab === 'planning' ? <PlanningPanel hotelId={venue.id} /> : null}
+          {tab === 'team' ? <TeamPanel type={type} venueId={venue.id} /> : null}
           {tab === 'menu' ? (
             <MenuPanel restaurantId={venue.id} items={venue.menu_items ?? []} onChange={(menu_items) => update({ menu_items })} />
           ) : null}

@@ -7,7 +7,7 @@ import { RequireRole } from '../../app/guards';
 import { SpaceLayout } from '../../components/space/SpaceLayout';
 import { Alert, Badge, Button } from '../../components/ui';
 import { SPACES } from '../../config/spaces';
-import { VENUE_STATUS_LABELS } from '../../shared/apiContract';
+import { VENUE_ACCESS_HINTS, VENUE_ACCESS_LABELS, VENUE_STATUS_LABELS } from '../../shared/apiContract';
 import type { AuthUser, HostVenue } from '../../types';
 import { ProReservationsPage } from './ProReservationsPage';
 import { HostReviewsPage } from '../reviews/HostReviewsPage';
@@ -62,6 +62,7 @@ function VenueCard({ venue }: { venue: ProVenue }) {
             {count > 1 ? 's' : ''}
           </Badge>
         ) : null}
+        {venue.my_role && venue.my_role !== 'owner' ? <Badge tone="outline">{VENUE_ACCESS_LABELS[venue.my_role]}</Badge> : null}
         {venue.status && venue.status !== 'published' ? (
           <Badge tone={venue.status === 'pending' ? 'warning' : 'danger'}>{VENUE_STATUS_LABELS[venue.status]}</Badge>
         ) : null}
@@ -69,12 +70,16 @@ function VenueCard({ venue }: { venue: ProVenue }) {
       <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-secondary">
         <MapPin size={14} aria-hidden="true" /> {venue.address}, {venue.city}
       </p>
-      <Link
-        to={`/pro/etablissements/${hotel ? 'hotels' : 'restaurants'}/${venue.id}`}
-        className="mt-3 inline-flex text-sm font-semibold text-espresso underline"
-      >
-        {hotel ? 'Gérer les chambres et disponibilités' : 'Gérer la carte et les horaires'}
-      </Link>
+      {venue.my_role === 'reception' ? (
+        <p className="mt-3 text-xs text-ink-secondary">Accès réception : {VENUE_ACCESS_HINTS.reception.toLowerCase()}.</p>
+      ) : (
+        <Link
+          to={`/pro/etablissements/${hotel ? 'hotels' : 'restaurants'}/${venue.id}`}
+          className="mt-3 inline-flex text-sm font-semibold text-espresso underline"
+        >
+          {hotel ? 'Gérer les chambres, les disponibilités et l’équipe' : 'Gérer la carte, les horaires et l’équipe'}
+        </Link>
+      )}
     </article>
   );
 }

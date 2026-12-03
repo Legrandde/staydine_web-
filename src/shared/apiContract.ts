@@ -89,7 +89,14 @@ export const ENDPOINTS = {
   myConversations: 'me/conversations',
   /** GET · GET `${id}` (marks read) · POST `${id}/messages` { body } (own venues) */
   hostConversations: 'host/conversations',
+  /** PATCH `${hostStaff}/${id}` { role: StaffRole } · DELETE `${hostStaff}/${id}` (owner only; list/add: venueStaffPath) */
+  hostStaff: 'host/staff',
 } as const;
+
+/** `GET` → { data: StaffMember[] } · `POST` StaffInput → { data: StaffMember } (venue owner and admins only). */
+export function venueStaffPath(type: 'hotels' | 'restaurants', venueId: number | string): string {
+  return `host/venues/${type}/${venueId}/staff`;
+}
 
 /** `GET hotels/{id}/reviews` or `restaurants/{id}/reviews` → VenueReviewsResponse (public). */
 export function venueReviewsPath(kind: 'hotel' | 'restaurant', venueId: number | string): string {
@@ -186,6 +193,8 @@ export interface HostVenue {
   tables_count?: number;
   /** Publication status (only `published` venues are public and bookable). */
   status?: VenueStatus;
+  /** The signed-in user's access on this venue (owner for admins). */
+  my_role?: VenueAccessRole;
 }
 
 export interface HostVenues {
@@ -857,4 +866,38 @@ export interface ConversationMessage {
 
 export interface ConversationDetail extends ConversationSummary {
   messages: ConversationMessage[];
+}
+
+// --- Venue team and access levels (roadmap step 8c) ---------------------------
+
+/** Access level on a venue: owner (or admin) · manager (all but the team) · reception (bookings, check-in, messages, claims). */
+export type VenueAccessRole = 'owner' | 'manager' | 'reception';
+export type StaffRole = Exclude<VenueAccessRole, 'owner'>;
+
+export const VENUE_ACCESS_LABELS: Record<VenueAccessRole, string> = {
+  owner: 'Propriétaire',
+  manager: 'Gérant',
+  reception: 'Réception',
+};
+
+export const VENUE_ACCESS_HINTS: Record<VenueAccessRole, string> = {
+  owner: 'Tout, y compris l’équipe',
+  manager: 'Catalogue, prix, horaires, chiffre d’affaires, avis, réservations',
+  reception: 'Réservations, check-in, messages et réclamations',
+};
+
+export interface StaffMember {
+  /** null for the owner row. */
+  id: number | null;
+  user_id: number;
+  name: string | null;
+  email: string | null;
+  role: VenueAccessRole;
+  added_at: string | null;
+}
+
+/** The person must already have a Staydine account with this e-mail. */
+export interface StaffInput {
+  email: string;
+  role: StaffRole;
 }

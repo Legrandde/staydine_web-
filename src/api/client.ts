@@ -49,6 +49,11 @@ export function isUnauthorized(error: unknown): boolean {
   return toApiError(error).kind === 'unauthorized';
 }
 
+/** 404: unknown resource, or one this account may not see (the API never answers 403 there). */
+export function isNotFound(error: unknown): boolean {
+  return toApiError(error).kind === 'not_found';
+}
+
 /** Returns the numeric GuestHub id, or null for local demo ids such as "hotel-1". */
 export function toApiId(id: string | number): number | null {
   return /^\d+$/.test(String(id)) ? Number(id) : null;
