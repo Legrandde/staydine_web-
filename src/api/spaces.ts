@@ -1,4 +1,11 @@
 import { api } from './client';
+import { ENDPOINTS } from '../shared/apiContract';
+import type {
+  ApiReservationStatus,
+  HostReservation,
+  HostReservationAction,
+  NotificationsResponse,
+} from '../shared/apiContract';
 import type { HostVenues, MeResponse } from '../types';
 
 /* Personal spaces API. The server decides the role and the spaces; never trust the local copy. */
@@ -21,4 +28,38 @@ export async function deleteAccount(password: string) {
 /** GET /host/venues — host/admin only (403 otherwise). */
 export async function fetchHostVenues() {
   return (await api.get<HostVenues>('host/venues')).data;
+}
+
+/* ------------------------------------------------------------------ Pro: bookings received */
+
+export interface HostReservationFilters {
+  status?: ApiReservationStatus;
+  from?: string;
+  to?: string;
+}
+
+/** GET /host/reservations — bookings of the host's venues (admins: all), soonest first. */
+export async function fetchHostReservations(filters: HostReservationFilters = {}) {
+  const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
+  return (await api.get<{ data: HostReservation[] }>(ENDPOINTS.hostReservations, { params })).data.data;
+}
+
+/** PATCH /host/reservations/{code} — confirm, cancel (reason required) or no_show. */
+export async function hostReservationAction(code: string, action: HostReservationAction, reason?: string) {
+  const body = { action, ...(reason ? { reason } : {}) };
+  return (await api.patch<{ data: HostReservation }>(`${ENDPOINTS.hostReservations}/${encodeURIComponent(code)}`, body)).data.data;
+}
+
+/* ------------------------------------------------------------------ Client: notification center */
+
+export async function fetchNotifications() {
+  return (await api.get<NotificationsResponse>(ENDPOINTS.myNotifications)).data;
+}
+
+export async function markNotificationRead(id: string) {
+  return (await api.post<{ unread_count: number }>(`${ENDPOINTS.myNotifications}/${encodeURIComponent(id)}/read`)).data;
+}
+
+export async function markAllNotificationsRead() {
+  return (await api.post<{ unread_count: number }>(`${ENDPOINTS.myNotifications}/read-all`)).data;
 }

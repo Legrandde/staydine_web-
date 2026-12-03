@@ -25,9 +25,9 @@ export function normalizeBaseUrl(url: string, isDev: boolean): string {
 export const ENDPOINTS = {
   login: 'login',
   register: 'register',
-  /** POST { credential, totp_code? } — Google ID token -> same responses as `login`. */
   /** One-time value for google.accounts.id.initialize({ nonce }); burnt at sign-in. */
   googleNonce: 'auth/google/nonce',
+  /** POST { credential, totp_code? } — Google ID token -> same responses as `login`. */
   googleOneTap: 'auth/google/one-tap',
   logout: 'logout',
   logoutAll: 'logout-all',
@@ -49,6 +49,10 @@ export const ENDPOINTS = {
   payments: 'payments',
   verifyPass: 'reservations/verify',
   hostVenues: 'host/venues',
+  /** GET ?status=&from=&to=&venue_type=&venue_id= · PATCH `${hostReservations}/${code}` { action, reason? } */
+  hostReservations: 'host/reservations',
+  /** GET → { data, unread_count } · POST `${myNotifications}/${id}/read` · POST `${myNotifications}/read-all` */
+  myNotifications: 'me/notifications',
 } as const;
 
 /* ------------------------------------------------------------------ Accounts */
@@ -121,6 +125,58 @@ export interface HostVenues {
   restaurants: HostVenue[];
 }
 
+/** Host action on a received booking (`PATCH host/reservations/{code}`); `cancel` needs a reason. */
+export type HostReservationAction = 'confirm' | 'cancel' | 'no_show';
+
+/** One booking received by the host's venues (`GET host/reservations` → `{ data: HostReservation[] }`). */
+export interface HostReservation {
+  id: number;
+  booking_code: string;
+  kind: 'hotel' | 'restaurant';
+  venue: { id: number | null; name: string | null };
+  /** "Deluxe n° 101" or "Table 4". */
+  unit: string;
+  /** Check-in date (stay) or reservation date (table), YYYY-MM-DD. */
+  starts_at: string;
+  ends_at: string | null;
+  /** HH:MM for tables, null for stays. */
+  time: string | null;
+  guests: number;
+  status: ApiReservationStatus;
+  status_reason: string | null;
+  status_changed_by: 'guest' | 'host' | null;
+  total_price: number | null;
+  payment_status: PaymentStatus | null;
+  /** Only what the reception needs: no e-mail. */
+  guest: { name: string | null; phone: string | null };
+}
+
+/* ------------------------------------------------------------------ Notifications */
+
+export type BookingNotificationEvent = 'created' | 'confirmed' | 'cancelled_by_host' | 'cancelled_by_guest' | 'no_show';
+
+/** One entry of the notification center (`GET me/notifications`). */
+export interface AppNotification {
+  id: string;
+  read_at: string | null;
+  created_at: string | null;
+  event: BookingNotificationEvent;
+  /** 'guest' = about your booking; 'host' = alert about a booking at your venue. */
+  audience: 'guest' | 'host';
+  booking_code: string;
+  kind: 'hotel' | 'restaurant';
+  venue_name: string;
+  when: string;
+  reason: string | null;
+  title: string;
+  message: string;
+}
+
+export interface NotificationsResponse {
+  data: AppNotification[];
+  unread_count: number;
+}
+
 /* ------------------------------------------------------------------ Bookings & payments */
 
 export type PaymentMethod = 'on_site' | 'wave' | 'orange_money' | 'card';
@@ -128,12 +184,14 @@ export type PaymentMethod = 'on_site' | 'wave' | 'orange_money' | 'card';
 export type OnlinePaymentMethod = Exclude<PaymentMethod, 'on_site'>;
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
 
-export type ApiReservationStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
+/** `no_show`: the host marked the guest absent (from the booking day on). */
+export type ApiReservationStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show';
 /** Status shown to guests on both clients. */
 export type ReservationStatus = 'upcoming' | 'completed' | 'cancelled';
 
 export function toReservationStatus(status?: ApiReservationStatus | null): ReservationStatus {
-  if (status === 'cancelled') return 'cancelled';
+  // A no-show is over and was not honoured: it must never look "upcoming" (no pay / cancel buttons).
+  if (status === 'cancelled' || status === 'no_show') return 'cancelled';
   if (status === 'completed') return 'completed';
   return 'upcoming';
 }

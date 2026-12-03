@@ -1,4 +1,14 @@
-import { Building2, CalendarDays, LayoutDashboard, QrCode, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  Building2,
+  CalendarCheck,
+  CalendarDays,
+  LayoutDashboard,
+  QrCode,
+  ShieldCheck,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
 import type { AuthUser, Space } from '../types';
 
 export interface SpaceNavItem {
@@ -27,6 +37,7 @@ export const SPACES: Record<SpaceConfig['key'], SpaceConfig> = {
     nav: [
       { to: '/compte', label: 'Aperçu', icon: LayoutDashboard, end: true },
       { to: '/compte/reservations', label: 'Réservations', icon: CalendarDays },
+      { to: '/compte/notifications', label: 'Notifications', icon: Bell },
       { to: '/compte/profil', label: 'Profil', icon: UserRound },
       { to: '/compte/securite', label: 'Sécurité', icon: ShieldCheck },
     ],
@@ -34,10 +45,11 @@ export const SPACES: Record<SpaceConfig['key'], SpaceConfig> = {
   pro: {
     key: 'pro',
     title: 'Espace Pro',
-    subtitle: 'Vos établissements et le check-in des pass QR.',
+    subtitle: 'Vos établissements, vos réservations et le check-in des pass QR.',
     home: '/pro',
     nav: [
       { to: '/pro', label: 'Établissements', icon: Building2, end: true },
+      { to: '/pro/reservations', label: 'Réservations', icon: CalendarCheck },
       { to: '/pro/check-in', label: 'Check-in', icon: QrCode },
     ],
   },
