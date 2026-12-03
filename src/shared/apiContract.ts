@@ -26,6 +26,8 @@ export const ENDPOINTS = {
   login: 'login',
   register: 'register',
   /** POST { credential, totp_code? } — Google ID token -> same responses as `login`. */
+  /** One-time value for google.accounts.id.initialize({ nonce }); burnt at sign-in. */
+  googleNonce: 'auth/google/nonce',
   googleOneTap: 'auth/google/one-tap',
   logout: 'logout',
   logoutAll: 'logout-all',
@@ -182,6 +184,8 @@ export interface ApiVerifyResponse {
   found: boolean;
   kind?: 'hotel' | 'restaurant';
   venue_name?: string | null;
+  /** Holder's initials ("M. N."): lets the host spot a pass shown by someone else. */
+  holder_initials?: string | null;
   message?: string;
   reservation?: ApiHotelReservation & ApiTableReservation;
 }

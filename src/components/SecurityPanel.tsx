@@ -77,6 +77,7 @@ export function SecurityPanel({
 }) {
   const { loading, error, run } = useAsyncAction();
   const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
   const [devOtp, setDevOtp] = useState(initialDevOtp);
   const [info, setInfo] = useState('');
   const [totpSetup, setTotpSetup] = useState<{ secret: string; otpauth: string } | null>(null);
@@ -211,12 +212,34 @@ export function SecurityPanel({
         ) : null}
 
         {user.totp_enabled ? (
-          <div className="flex gap-2">
-            <CodeInput value={code} onChange={setCode} placeholder="Code TOTP actuel" />
+          <div className="flex flex-col gap-2">
+            <p className="text-xs text-ink-secondary">
+              Pour désactiver la 2FA, saisissez votre code actuel et votre mot de passe. Vos autres sessions seront fermées.
+            </p>
+            <div className="flex gap-2">
+              <CodeInput value={code} onChange={setCode} placeholder="Code TOTP actuel" />
+              <Input
+                type="password"
+                autoComplete="current-password"
+                placeholder="Mot de passe"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
             <Button
               variant="danger"
-              disabled={loading}
-              onClick={() => updateWith(disableTotpApi, 'Double authentification 2FA désactivée.', 'Code TOTP invalide.')}
+              disabled={loading || !password}
+              onClick={() =>
+                updateWith(
+                  async (c) => {
+                    const updated = await disableTotpApi(c, password);
+                    setPassword('');
+                    return updated;
+                  },
+                  'Double authentification 2FA désactivée. Vos autres sessions ont été fermées.',
+                  'Code TOTP ou mot de passe invalide.'
+                )
+              }
             >
               Désactiver
             </Button>

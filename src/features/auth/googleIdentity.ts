@@ -7,6 +7,9 @@
 export const GOOGLE_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '';
 export const isGoogleSignInConfigured = GOOGLE_CLIENT_ID.trim() !== '';
 
+import { api } from '../../api/client';
+import { ENDPOINTS } from '../../shared/apiContract';
+
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
 interface GsiCredentialResponse {
@@ -34,6 +37,7 @@ interface GsiId {
     ux_mode?: 'popup' | 'redirect';
     itp_support?: boolean;
     use_fedcm_for_prompt?: boolean;
+    nonce?: string;
   }): void;
   prompt(): void;
   cancel(): void;
@@ -48,7 +52,9 @@ declare global {
 }
 
 let scriptPromise: Promise<GsiId> | null = null;
-let initialized = false;
+/** Nonce the current GIS configuration was initialized with (null = must (re)initialize). */
+let activeNonce: string | null = null;
+let noncePromise: Promise<string> | null = null;
 let credentialHandler: ((credential: string) => void) | null = null;
 
 function loadScript(): Promise<GsiId> {
@@ -75,12 +81,29 @@ export function setGoogleCredentialHandler(handler: ((credential: string) => voi
   credentialHandler = handler;
 }
 
-/** Loads GIS and initializes it once for the whole app. */
+/** One-time nonce from GuestHub: Google signs it into the ID token, GuestHub burns it at sign-in. */
+function fetchNonce(): Promise<string> {
+  noncePromise ??= api
+    .get<{ nonce: string }>(ENDPOINTS.googleNonce)
+    .then((r) => r.data.nonce)
+    .finally(() => {
+      noncePromise = null;
+    });
+  return noncePromise;
+}
+
+/** After a successful sign-in the nonce is spent: the next Google prompt needs a fresh one. */
+export function invalidateGoogleNonce() {
+  activeNonce = null;
+}
+
+/** Loads GIS and initializes it with a fresh server nonce (once per sign-in attempt). */
 export async function getGoogleIdentity(): Promise<GsiId> {
-  const id = await loadScript();
-  if (!initialized) {
+  const [id, nonce] = await Promise.all([loadScript(), activeNonce ? Promise.resolve(activeNonce) : fetchNonce()]);
+  if (activeNonce !== nonce) {
     id.initialize({
       client_id: GOOGLE_CLIENT_ID,
+      nonce,
       callback: ({ credential }) => credentialHandler?.(credential),
       auto_select: false,
       cancel_on_tap_outside: true,
@@ -89,7 +112,7 @@ export async function getGoogleIdentity(): Promise<GsiId> {
       itp_support: true,
       use_fedcm_for_prompt: true,
     });
-    initialized = true;
+    activeNonce = nonce;
   }
   return id;
 }

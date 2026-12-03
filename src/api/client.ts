@@ -198,8 +198,9 @@ export async function enableTotpApi(code: string) {
   return (await api.post<{ user: AuthUser }>('auth/totp/enable', { code })).data.user;
 }
 
-export async function disableTotpApi(code: string) {
-  return (await api.post<{ user: AuthUser }>('auth/totp/disable', { code })).data.user;
+/** Needs both factors: the current TOTP code and the account password. */
+export async function disableTotpApi(code: string, password: string) {
+  return (await api.post<{ user: AuthUser }>(ENDPOINTS.totpDisable, { code, password })).data.user;
 }
 
 /** Revokes every token of the account (lost or stolen device), this one included. */

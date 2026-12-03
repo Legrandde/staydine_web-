@@ -197,8 +197,18 @@ interface CheckResult {
   venue: string;
   message: string;
   tableName?: string;
-  orderLines?: string[];
+  /** Holder's initials from the server: compare with the person at the desk. */
+  holder?: string;
+  /** Server payment status (stays only). */
+  payment?: string;
   totalPrice?: number;
+}
+
+function paymentLabel(status: string | undefined): string {
+  if (status === 'completed') return 'Payé en ligne';
+  if (status === 'pending') return 'Paiement en attente';
+  if (status === 'failed') return 'Paiement échoué';
+  return 'À régler sur place';
 }
 
 interface BarcodeDetectorLike {
@@ -209,9 +219,9 @@ type BarcodeDetectorCtor = new (opts: { formats: string[] }) => BarcodeDetectorL
 
 /** Host/admin QR control: server-side verification + camera QR scanner with table & menu order readout. */
 export function ProScannerView({
-  reservations = [],
   onCheckedIn,
 }: {
+  /** @deprecated Ignored: the scanner only trusts the server (kept for existing callers). */
   reservations?: Reservation[];
   onCheckedIn: (code: string) => void;
 }) {
@@ -230,56 +240,51 @@ export function ProScannerView({
     setCameraOpen(false);
   }, []);
 
-  const verifyCode = useCallback(
-    async (rawInput: string) => {
-      const trimmed = rawInput.trim();
-      if (!trimmed) return;
-      const parts = trimmed.toUpperCase().startsWith('STAYDINE|') ? trimmed.split('|') : [];
-      const code = (parts[1] || trimmed).toUpperCase();
-      const qrTable = parts[7] || undefined;
-      const qrOrderLines = parts[8]
-        ? parts[8]
-            .split(';')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : undefined;
+  /**
+   * Only what GuestHub answers is shown (S4/C17): the QR content and the bookings stored on this
+   * device are never trusted, they could be forged. The QR only carries the booking reference.
+   */
+  const verifyCode = useCallback(async (rawInput: string) => {
+    const trimmed = rawInput.trim();
+    if (!trimmed) return;
+    const parts = trimmed.toUpperCase().startsWith('STAYDINE|') ? trimmed.split('|') : [];
+    const code = (parts[1] || trimmed).toUpperCase();
 
-      const matchedLocal = reservations.find((r) => r.code.toUpperCase() === code);
-      const localOrderLines = matchedLocal?.preOrderItems?.map(
-        (i) => `${i.quantity}x ${i.name} (${formatFCFA(i.price * i.quantity)})`
-      );
-      const tableName = qrTable || matchedLocal?.tableName || matchedLocal?.roomName;
-      const orderLines = localOrderLines?.length ? localOrderLines : qrOrderLines;
-
-      setLoading(true);
-      setError('');
-      setResult(null);
-      try {
-        const res = await verifyQrApi(code);
-        const status = String(res.reservation?.status ?? '');
-        const kind = res.kind === 'hotel' ? 'Séjour Hôtel' : 'Table Restaurant';
-        setResult({
-          valid: res.found && status !== 'cancelled' && status !== 'completed',
-          code,
-          venue: res.venue_name ? `${res.venue_name}, ${kind}` : kind,
-          tableName,
-          orderLines,
-          totalPrice: matchedLocal?.totalPrice,
-          message:
-            status === 'cancelled'
-              ? 'Réservation annulée'
-              : status === 'completed'
-                ? 'Déjà validée (Check-in effectué)'
-                : 'Pass authentique, Vérifié',
-        });
-      } catch (err) {
-        setError(extractError(err, 'Vérification impossible.'));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [reservations]
-  );
+    setLoading(true);
+    setError('');
+    setResult(null);
+    try {
+      const res = await verifyQrApi(code);
+      const r = res.reservation;
+      const status = String(r?.status ?? '');
+      const isHotel = res.kind === 'hotel';
+      const kind = isHotel ? 'Séjour Hôtel' : 'Table Restaurant';
+      const unit = isHotel
+        ? [r?.room?.type, r?.room?.room_number ? `n° ${r.room.room_number}` : ''].filter(Boolean).join(' ')
+        : r?.table?.table_number != null
+          ? `Table ${r.table.table_number}`
+          : '';
+      setResult({
+        valid: res.found && status !== 'cancelled' && status !== 'completed',
+        code,
+        venue: res.venue_name ? `${res.venue_name}, ${kind}` : kind,
+        tableName: unit || undefined,
+        holder: res.holder_initials ?? undefined,
+        payment: isHotel ? paymentLabel(r?.payment?.status) : undefined,
+        totalPrice: r?.total_price != null ? Number(r.total_price) : undefined,
+        message:
+          status === 'cancelled'
+            ? 'Réservation annulée'
+            : status === 'completed'
+              ? 'Déjà validée (Check-in effectué)'
+              : 'Pass authentique, Vérifié',
+      });
+    } catch (err) {
+      setError(extractError(err, 'Vérification impossible.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const startCamera = async () => {
     setError('');
@@ -401,29 +406,27 @@ export function ProScannerView({
           <div className="mt-3 text-base font-bold">
             {result.code}, {result.venue}
           </div>
-          {result.tableName ? (
-            <div className="mt-1.5 text-sm font-semibold text-ink-secondary">
-              Espace / Table : <span className="text-ink">{result.tableName}</span>
-            </div>
-          ) : null}
-          {result.orderLines?.length ? (
-            <div className="mt-3 rounded-lg border border-line bg-canvas p-3">
-              <div className="mb-1.5 text-xs font-bold text-ink">Commande client à préparer</div>
-              <ul className="flex flex-col gap-1 text-xs text-ink-secondary">
-                {result.orderLines.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-              {result.totalPrice ? (
-                <div className="mt-2 border-t border-line pt-1.5 text-xs font-bold text-ink">
-                  Total commande : {formatFCFA(result.totalPrice)}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          <dl className="mt-1.5 flex flex-col gap-1 text-sm font-semibold text-ink-secondary">
+            {result.holder ? (
+              <div>
+                Titulaire : <span className="text-ink">{result.holder}</span>
+              </div>
+            ) : null}
+            {result.tableName ? (
+              <div>
+                Espace / Table : <span className="text-ink">{result.tableName}</span>
+              </div>
+            ) : null}
+            {result.payment ? (
+              <div>
+                Paiement : <span className="text-ink">{result.payment}</span>
+                {result.totalPrice ? <span className="text-ink"> · {formatFCFA(result.totalPrice)}</span> : null}
+              </div>
+            ) : null}
+          </dl>
           {result.valid ? (
             <Button className="mt-3.5" disabled={loading} onClick={() => handleCheckIn(result.code)}>
-              {result.orderLines?.length ? 'Valider l’arrivée et lancer la commande' : 'Valider le check-in'}
+              Valider le check-in
             </Button>
           ) : null}
         </div>

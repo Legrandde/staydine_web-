@@ -3,7 +3,7 @@ import { extractError } from '../../api/client';
 import { googleOneTapApi } from '../../api/googleAuth';
 import { loginNeedsTotp } from '../../shared/apiContract';
 import type { AuthUser } from '../../types';
-import { setGoogleCredentialHandler } from './googleIdentity';
+import { invalidateGoogleNonce, setGoogleCredentialHandler } from './googleIdentity';
 
 export interface GoogleSignInState {
   /** A Google sign-in is waiting for the account's 2FA (TOTP) code. */
@@ -38,11 +38,16 @@ export function useGoogleSignIn(onSignedIn: (token: string, user: AuthUser) => v
         return;
       }
       setPendingCredential(null);
+      invalidateGoogleNonce();
       onSignedInRef.current(data.token, data.user);
     } catch (err) {
       setError(extractError(err, 'Connexion avec Google impossible.'));
-      // A wrong TOTP code keeps the dialog open; any other failure ends the attempt.
-      if (!totpCode) setPendingCredential(null);
+      // A wrong TOTP code keeps the dialog open; any other failure ends the attempt and the
+      // next Google prompt starts over with a fresh server nonce.
+      if (!totpCode) {
+        setPendingCredential(null);
+        invalidateGoogleNonce();
+      }
     } finally {
       setBusy(false);
     }

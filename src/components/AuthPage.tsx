@@ -10,8 +10,8 @@
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  disableTotpApi,
   enableTotpApi,
   loginApi,
   registerApi,
@@ -268,13 +268,6 @@ export function AuthPage({
       setInfo('Double authentification 2FA activée.');
     }, 'Code TOTP invalide.');
 
-  const handleDisableTotp = () =>
-    run(async () => {
-      onUserUpdate(await disableTotpApi(code.trim()));
-      setCode('');
-      setInfo('Double authentification 2FA désactivée.');
-    }, 'Code TOTP invalide.');
-
   const toggleMode = () => {
     const next = mode === 'login' ? 'register' : 'login';
     setMode(next);
@@ -456,17 +449,10 @@ export function AuthPage({
                   ) : null}
 
                   {user.totp_enabled ? (
-                    <div className="flex gap-2">
-                      <Input
-                        placeholder="Code TOTP actuel"
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                        maxLength={6}
-                      />
-                      <Button variant="danger" onClick={handleDisableTotp} disabled={loading}>
-                        Désactiver
-                      </Button>
-                    </div>
+                    // Disabling needs the TOTP code and the password: handled in one place only.
+                    <Link to="/compte/securite" className="text-sm font-semibold underline">
+                      Gérer ou désactiver la 2FA dans Sécurité
+                    </Link>
                   ) : null}
                 </div>
               </div>
