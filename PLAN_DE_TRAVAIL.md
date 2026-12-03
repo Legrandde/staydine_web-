@@ -147,9 +147,9 @@ Objectif : garantir la robustesse en production.
 Détail, existant et répartition API / apps : `Staydine/Staydine/ESPACES_PERSONNELS.md` §8.
 
 **Client**
-- [ ] Avis et notes après une réservation réellement effectuée (check-in fait)
+- [x] Avis et notes après une réservation réellement effectuée (check-in fait)
 - [ ] Historique des recherches et favoris synchronisés
-- [ ] Notifications de confirmation, modification et annulation (email, push, in-app)
+- [x] Notifications de confirmation, modification et annulation (email, push, in-app)
 - [ ] Contacter directement un établissement
 - [ ] Gestion des remboursements
 
@@ -157,7 +157,7 @@ Détail, existant et répartition API / apps : `Staydine/Staydine/ESPACES_PERSON
 - [ ] Tableau de bord : statistiques de réservation et chiffre d'affaires
 - [ ] Gestion des disponibilités des chambres en temps réel
 - [ ] Gestion des menus, prix et horaires
-- [ ] Gestion des réservations et annulations
+- [x] Gestion des réservations et annulations
 - [ ] Gestion des employés et des accès
 
 **Administration Staydine**
