@@ -6,6 +6,7 @@ import type { AuthUser } from '../../types';
 import { AdminUsersPage } from './AdminUsersPage';
 import { AdminVenuesPage } from './AdminVenuesPage';
 import { AdminCommissionsPage } from './AdminCommissionsPage';
+import { ClaimsPages } from '../claims/ClaimsPages';
 import { AdminPaymentsPage, AdminReservationsPage } from './AdminTransactionsPages';
 
 /** Admin space, mounted on `/admin/*` (role re-checked with GET /me; the API enforces role:admin). */
@@ -19,6 +20,7 @@ export function AdminSpace({ user, onUserUpdate }: { user: AuthUser | null; onUs
           <Route path="reservations" element={<AdminReservationsPage />} />
           <Route path="paiements" element={<AdminPaymentsPage />} />
           <Route path="commissions" element={<AdminCommissionsPage />} />
+          <Route path="reclamations/*" element={<ClaimsPages space="admin" base="/admin/reclamations" />} />
           <Route path="utilisateurs" element={<AdminUsersPage currentUserId={user?.id ?? 0} />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>

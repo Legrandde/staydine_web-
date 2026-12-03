@@ -9,6 +9,7 @@ import { AccountOverview, AccountProfilePage } from './AccountPages';
 import { NotificationsPage } from './NotificationsPage';
 import { MyReviewsPage } from '../reviews/MyReviewsPage';
 import { MyVenuesPage } from './MyVenuesPage';
+import { ClaimsPages } from '../claims/ClaimsPages';
 
 /** Client space, mounted on `/compte/*`. */
 export function AccountSpace({
@@ -38,6 +39,7 @@ export function AccountSpace({
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="avis" element={<MyReviewsPage />} />
             <Route path="etablissements" element={<MyVenuesPage />} />
+            <Route path="reclamations/*" element={<ClaimsPages space="guest" base="/compte/reclamations" reservations={reservations} />} />
             <Route
               path="profil"
               element={<AccountProfilePage user={user} onUserUpdate={onUserUpdate} onAccountDeleted={onAccountDeleted} />}

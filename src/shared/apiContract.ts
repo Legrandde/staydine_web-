@@ -75,6 +75,12 @@ export const ENDPOINTS = {
   adminRefunds: 'admin/refunds',
   /** GET `${refundQuote}/${bookingCode}` → RefundQuote (own bookings) */
   refundQuote: 'me/refund-quote',
+  /** GET · POST ClaimInput · GET `${id}` · POST `${id}/messages` { body } */
+  myClaims: 'me/claims',
+  /** GET · GET `${id}` · POST `${id}/messages` { body } (own venues) */
+  hostClaims: 'host/claims',
+  /** GET ?status= · GET `${id}` · POST `${id}/messages` · POST `${id}/decide` ClaimDecision */
+  adminClaims: 'admin/claims',
 } as const;
 
 /** `GET hotels/{id}/reviews` or `restaurants/{id}/reviews` → VenueReviewsResponse (public). */
@@ -228,6 +234,9 @@ export interface AppNotification {
   /** Venue events only. */
   venue_type?: 'hotels' | 'restaurants';
   venue_id?: number;
+  /** Refund and claim events. */
+  amount?: number;
+  claim_id?: number;
   venue_name: string;
   reason: string | null;
   title: string;
@@ -715,4 +724,64 @@ export interface AdminRefund {
   initiated_by: 'guest' | 'host' | 'admin';
   status: 'pending' | 'completed' | 'failed';
   processed_at: string | null;
+}
+
+/* ------------------------------------------------------------------ Claims (step 7b) */
+
+export type ClaimCategory = 'service' | 'billing' | 'safety' | 'other';
+export type ClaimStatus = 'open' | 'in_review' | 'resolved' | 'rejected';
+
+export const CLAIM_CATEGORY_LABELS: Record<ClaimCategory, string> = {
+  service: 'Service ou prestation',
+  billing: 'Facturation ou paiement',
+  safety: 'Sécurité ou hygiène',
+  other: 'Autre',
+};
+
+export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
+  open: 'Ouverte',
+  in_review: 'En cours d’examen',
+  resolved: 'Résolue',
+  rejected: 'Rejetée',
+};
+
+export interface ClaimInput {
+  booking_code: string;
+  category: ClaimCategory;
+  subject: string;
+  message: string;
+}
+
+export interface ClaimSummary {
+  id: number;
+  booking_code: string;
+  kind: 'hotel' | 'restaurant';
+  venue_name: string | null;
+  category: ClaimCategory;
+  subject: string;
+  status: ClaimStatus;
+  resolution: string | null;
+  refund_amount: number | null;
+  guest_name: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface ClaimMessageItem {
+  id: number;
+  author_role: 'guest' | 'host' | 'admin';
+  author_name: string | null;
+  body: string;
+  created_at: string | null;
+}
+
+export interface ClaimDetail extends ClaimSummary {
+  messages: ClaimMessageItem[];
+}
+
+/** Admin decision: `resolved` may refund the booking's online payment. */
+export interface ClaimDecision {
+  status: 'resolved' | 'rejected';
+  resolution: string;
+  refund_amount?: number;
 }

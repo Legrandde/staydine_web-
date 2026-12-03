@@ -12,6 +12,7 @@ import type { AuthUser, HostVenue } from '../../types';
 import { ProReservationsPage } from './ProReservationsPage';
 import { HostReviewsPage } from '../reviews/HostReviewsPage';
 import { ProVenuePage } from './venue/ProVenuePage';
+import { ClaimsPages } from '../claims/ClaimsPages';
 import { ProDashboardPage } from './dashboard/ProDashboardPage';
 
 type ProVenue = HostVenue & { kind: 'hotel' | 'restaurant' };
@@ -129,6 +130,7 @@ export function ProSpace({
           <Route path="etablissements" element={<ProVenuesPage />} />
           <Route path="reservations" element={<ProReservationsPage />} />
           <Route path="avis" element={<HostReviewsPage />} />
+          <Route path="reclamations/*" element={<ClaimsPages space="host" base="/pro/reclamations" />} />
           <Route path="etablissements/:type/:id" element={<ProVenuePage />} />
           <Route path="check-in" element={checkIn} />
           <Route path="*" element={<Navigate to="/pro" replace />} />

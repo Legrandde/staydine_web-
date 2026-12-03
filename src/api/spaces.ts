@@ -12,6 +12,11 @@ import type {
   ApiOpening,
   ApiReservationStatus,
   ApiRoom,
+  ClaimDecision,
+  ClaimDetail,
+  ClaimInput,
+  ClaimStatus,
+  ClaimSummary,
   CommissionStatement,
   HostDashboard,
   HostPlanning,
@@ -248,4 +253,29 @@ export async function fetchRefundQuote(bookingCode: string) {
 /** Admin: refund part or all of a payment (commission reversed pro rata). */
 export async function adminRefund(paymentId: number, amount: number, reason: string) {
   return (await api.post<{ data: AdminRefund }>(adminRefundPath(paymentId), { amount, reason })).data.data;
+}
+
+/* ------------------------------------------------------------------ Claims (guest, host, admin) */
+
+export type ClaimSpace = 'guest' | 'host' | 'admin';
+const CLAIM_BASE: Record<ClaimSpace, string> = { guest: ENDPOINTS.myClaims, host: ENDPOINTS.hostClaims, admin: ENDPOINTS.adminClaims };
+
+export async function fetchClaims(space: ClaimSpace, status?: ClaimStatus) {
+  return (await api.get<{ data: ClaimSummary[] }>(CLAIM_BASE[space], { params: { status } })).data.data;
+}
+
+export async function fetchClaim(space: ClaimSpace, id: number) {
+  return (await api.get<{ data: ClaimDetail }>(`${CLAIM_BASE[space]}/${id}`)).data.data;
+}
+
+export async function replyToClaim(space: ClaimSpace, id: number, body: string) {
+  return (await api.post<{ data: ClaimDetail }>(`${CLAIM_BASE[space]}/${id}/messages`, { body })).data.data;
+}
+
+export async function openClaim(input: ClaimInput) {
+  return (await api.post<{ data: ClaimDetail }>(ENDPOINTS.myClaims, input)).data.data;
+}
+
+export async function decideClaim(id: number, decision: ClaimDecision) {
+  return (await api.post<{ data: ClaimDetail }>(`${ENDPOINTS.adminClaims}/${id}/decide`, decision)).data.data;
 }
