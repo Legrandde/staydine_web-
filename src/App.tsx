@@ -12,6 +12,8 @@ import { QrPassModal } from './components/QrPassModal';
 import { RestaurantDetailPage } from './components/RestaurantDetailPage';
 import { Alert, Button, Container } from './components/ui';
 import { isOnlineMethod } from './api/payments';
+import { AccountSpace } from './features/account/AccountSpace';
+import { ProSpace } from './features/pro/ProSpace';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
 import { scrollToTop } from './lib/utils';
@@ -21,14 +23,14 @@ const VIEW_PATH: Record<ActiveView, string> = {
   discover: '/',
   hotels: '/hotels',
   restaurants: '/restaurants',
-  bookings: '/reservations',
-  scanner: '/pro',
+  bookings: '/compte/reservations',
+  scanner: '/pro/check-in',
 };
 
 function activeTabFromPath(pathname: string): ActiveView {
   if (pathname.startsWith('/hotels')) return 'hotels';
   if (pathname.startsWith('/restaurants')) return 'restaurants';
-  if (pathname.startsWith('/reservations')) return 'bookings';
+  if (pathname.startsWith('/compte/reservations')) return 'bookings';
   if (pathname.startsWith('/pro')) return 'scanner';
   return 'discover';
 }
@@ -167,7 +169,7 @@ export default function App() {
 
   const handleBooked = (res: Reservation) => {
     data.addReservation(res);
-    navigate('/reservations');
+    navigate('/compte/reservations');
     scrollToTop();
     setActiveTicketId(res.id);
     if (isOnlineMethod(res.paymentMethod)) payments.start(res);
@@ -177,6 +179,14 @@ export default function App() {
     await session.logout();
     data.resetReservations();
     setActiveTicketId(null);
+  };
+
+  /** Account erased server-side (tokens revoked): drop the local session and go home. */
+  const onAccountDeleted = () => {
+    session.clearSession();
+    data.resetReservations();
+    setActiveTicketId(null);
+    navigate('/', { replace: true });
   };
 
   const openAddEstablishment = () => {
@@ -204,8 +214,7 @@ export default function App() {
     location.pathname === '/connexion' ||
     location.pathname === '/inscription' ||
     location.pathname === '/inscription/hotel' ||
-    location.pathname === '/inscription/restaurant' ||
-    location.pathname === '/compte';
+    location.pathname === '/inscription/restaurant';
 
   if (location.pathname === '/ajouter-etablissement') {
     return (
@@ -392,32 +401,47 @@ export default function App() {
                 />
               }
             />
+            <Route path="/reservations" element={<Navigate to="/compte/reservations" replace />} />
             <Route
-              path="/reservations"
+              path="/compte/*"
               element={
-                <BookingsView
+                <AccountSpace
+                  user={user}
                   reservations={data.reservations}
-                  syncing={data.syncingBookings}
-                  cancelError={cancelError}
-                  onDismissCancelError={() => setCancelError('')}
-                  onCancel={(id) => {
-                    setCancelError('');
-                    data
-                      .cancelReservation(id)
-                      .catch((err: unknown) =>
-                        setCancelError(err instanceof Error ? err.message : 'Annulation impossible.')
-                      );
-                  }}
-                  onShowPass={showPass}
-                  paymentBusyId={payments.busyId}
-                  onPay={payments.start}
-                  onRefreshPayment={payments.refresh}
+                  onUserUpdate={session.updateUser}
+                  onAccountDeleted={onAccountDeleted}
+                  bookings={
+                    <BookingsView
+                      reservations={data.reservations}
+                      syncing={data.syncingBookings}
+                      cancelError={cancelError}
+                      onDismissCancelError={() => setCancelError('')}
+                      onCancel={(id) => {
+                        setCancelError('');
+                        data
+                          .cancelReservation(id)
+                          .catch((err: unknown) =>
+                            setCancelError(err instanceof Error ? err.message : 'Annulation impossible.')
+                          );
+                      }}
+                      onShowPass={showPass}
+                      paymentBusyId={payments.busyId}
+                      onPay={payments.start}
+                      onRefreshPayment={payments.refresh}
+                    />
+                  }
                 />
               }
             />
             <Route
-              path="/pro"
-              element={<ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />}
+              path="/pro/*"
+              element={
+                <ProSpace
+                  user={user}
+                  onUserUpdate={session.updateUser}
+                  checkIn={<ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />}
+                />
+              }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

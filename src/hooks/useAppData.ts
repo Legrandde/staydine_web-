@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { cancelBooking, fetchMyReservations } from '../api/bookings';
-import { extractError, fetchHotels, fetchRestaurants, logoutApi, setAuthToken } from '../api/client';
+import {
+  extractError,
+  fetchHotels,
+  fetchRestaurants,
+  isUnauthorized,
+  logoutApi,
+  setAuthToken,
+  setUnauthorizedHandler,
+} from '../api/client';
+import { fetchMe } from '../api/spaces';
 import { HOTELS_CATALOG, INITIAL_RESERVATIONS, RESTAURANTS_CATALOG } from '../data/catalog';
 import { readStorage, writeStorage } from '../lib/utils';
 import type { AuthUser, Hotel, Reservation, Restaurant, ReviewDraft, ReviewItem } from '../types';
@@ -39,19 +48,43 @@ export function useSession() {
     setUser(nextUser);
   };
 
-  const updateUser = (nextUser: AuthUser) => {
+  const updateUser = useCallback((nextUser: AuthUser) => {
     writeStorage(KEYS.user, nextUser);
     setUser(nextUser);
-  };
+  }, []);
 
-  const logout = async () => {
-    await logoutApi();
+  /** Drops the local session only (token already revoked or expired server-side). */
+  const clearSession = useCallback(() => {
+    setAuthToken(null);
     writeStorage(KEYS.token, null);
     writeStorage(KEYS.user, null);
     setUser(null);
+  }, []);
+
+  const logout = async () => {
+    await logoutApi();
+    clearSession();
   };
 
-  return { user, login, updateUser, logout };
+  // Revalidate a restored session once: fresh role / verification state, or sign out on 401.
+  useEffect(() => {
+    if (!readToken()) return;
+    let active = true;
+    fetchMe()
+      .then(({ user: fresh }) => active && updateUser(fresh))
+      .catch((err: unknown) => active && isUnauthorized(err) && clearSession());
+    return () => {
+      active = false;
+    };
+  }, [updateUser, clearSession]);
+
+  // Any 401 on an authenticated call (expired, revoked or logged-out-everywhere token) ends the session.
+  useEffect(() => {
+    setUnauthorizedHandler(clearSession);
+    return () => setUnauthorizedHandler(null);
+  }, [clearSession]);
+
+  return { user, login, updateUser, logout, clearSession };
 }
 
 function mergeSavedReviews<T extends { id: string; rating: number; reviewCount: number; reviews: ReviewItem[] }>(
