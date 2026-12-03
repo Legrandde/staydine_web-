@@ -55,7 +55,7 @@ export function ProVenuePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/pro" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-secondary hover:text-ink">
+      <Link to="/pro/etablissements" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-secondary hover:text-ink">
         <ArrowLeft size={15} /> Mes établissements
       </Link>
 

@@ -3,6 +3,7 @@ import {
   Building2,
   CalendarCheck,
   CalendarDays,
+  ChartColumn,
   LayoutDashboard,
   QrCode,
   ShieldCheck,
@@ -50,7 +51,8 @@ export const SPACES: Record<SpaceConfig['key'], SpaceConfig> = {
     subtitle: 'Vos établissements, vos réservations et le check-in des pass QR.',
     home: '/pro',
     nav: [
-      { to: '/pro', label: 'Établissements', icon: Building2, end: true },
+      { to: '/pro', label: 'Tableau de bord', icon: ChartColumn, end: true },
+      { to: '/pro/etablissements', label: 'Établissements', icon: Building2 },
       { to: '/pro/reservations', label: 'Réservations', icon: CalendarCheck },
       { to: '/pro/avis', label: 'Avis', icon: Star },
       { to: '/pro/check-in', label: 'Check-in', icon: QrCode },

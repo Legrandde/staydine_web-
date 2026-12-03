@@ -11,6 +11,7 @@ import type { AuthUser, HostVenue } from '../../types';
 import { ProReservationsPage } from './ProReservationsPage';
 import { HostReviewsPage } from '../reviews/HostReviewsPage';
 import { ProVenuePage } from './venue/ProVenuePage';
+import { ProDashboardPage } from './dashboard/ProDashboardPage';
 
 type ProVenue = HostVenue & { kind: 'hotel' | 'restaurant' };
 
@@ -120,7 +121,8 @@ export function ProSpace({
     <RequireRole user={user} roles={['host', 'admin']} onUserUpdate={onUserUpdate}>
       <SpaceLayout space={SPACES.pro} user={user}>
         <Routes>
-          <Route index element={<ProVenuesPage />} />
+          <Route index element={<ProDashboardPage />} />
+          <Route path="etablissements" element={<ProVenuesPage />} />
           <Route path="reservations" element={<ProReservationsPage />} />
           <Route path="avis" element={<HostReviewsPage />} />
           <Route path="etablissements/:type/:id" element={<ProVenuePage />} />

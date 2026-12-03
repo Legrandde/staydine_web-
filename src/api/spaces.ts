@@ -5,6 +5,7 @@ import type {
   ApiOpening,
   ApiReservationStatus,
   ApiRoom,
+  HostDashboard,
   HostPlanning,
   HostVenueDetail,
   OpeningDayInput,
@@ -151,4 +152,9 @@ export async function saveOpenings(restaurantId: number, days: OpeningDayInput[]
 /** Public real-time calendar of one room (booked or closed ranges). */
 export async function fetchRoomCalendar(roomId: number, from?: string, to?: string) {
   return (await api.get<RoomCalendar>(roomAvailabilityPath(roomId), { params: { from, to } })).data;
+}
+
+/** Pro dashboard: booking statistics and revenue of the host's venues (YYYY-MM-DD, `to` inclusive). */
+export async function fetchHostDashboard(from: string, to: string) {
+  return (await api.get<HostDashboard>(ENDPOINTS.hostDashboard, { params: { from, to } })).data;
 }

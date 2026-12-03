@@ -57,6 +57,8 @@ export const ENDPOINTS = {
   myReviews: 'me/reviews',
   /** GET → { data: HostReview[] } · POST `${hostReviews}/${id}/reply` { reply } */
   hostReviews: 'host/reviews',
+  /** GET ?from=&to= (YYYY-MM-DD, default: last 30 days) → HostDashboard */
+  hostDashboard: 'host/dashboard',
 } as const;
 
 /** `GET hotels/{id}/reviews` or `restaurants/{id}/reviews` → VenueReviewsResponse (public). */
@@ -515,4 +517,26 @@ export interface HostPlanning {
     bookings: (DateRange & { booking_code: string; status: ApiReservationStatus; guest_name: string | null })[];
     blocks: (DateRange & { id: number; reason: string | null })[];
   }[];
+}
+
+/* ------------------------------------------------------------------ Pro dashboard (step 4) */
+
+/** `GET host/dashboard` — statistics of the host's venues; amounts in FCFA. */
+export interface HostDashboard {
+  period: { from: string; to: string; days: number };
+  venues: { hotels: number; restaurants: number; rooms: number };
+  bookings: {
+    total: number;
+    stays: number;
+    tables: number;
+    by_status: Record<ApiReservationStatus, number>;
+    /** Percentage (0-100). */
+    cancellation_rate: number;
+  };
+  /** collected = completed payments (server-verified); expected = honoured stays of the period. */
+  revenue: { collected: number; expected: number; currency: 'XOF' };
+  occupancy: { room_nights: number; rate: number };
+  covers: number;
+  today: { arrivals: number; departures: number };
+  daily: { date: string; bookings: number; revenue: number }[];
 }
