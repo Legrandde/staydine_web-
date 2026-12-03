@@ -28,7 +28,8 @@ export function canPayOnline(res: Reservation): boolean {
     res.status === 'upcoming' &&
     Boolean(res.serverId) &&
     isOnlineMethod(paymentMethodOf(res)) &&
-    res.payment?.status !== 'completed'
+    res.payment?.status !== 'completed' &&
+    res.payment?.status !== 'refunded'
   );
 }
 

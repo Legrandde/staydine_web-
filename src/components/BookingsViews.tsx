@@ -208,6 +208,7 @@ function paymentLabel(status: string | undefined): string {
   if (status === 'completed') return 'Payé en ligne';
   if (status === 'pending') return 'Paiement en attente';
   if (status === 'failed') return 'Paiement échoué';
+  if (status === 'refunded') return 'Remboursé';
   return 'À régler sur place';
 }
 

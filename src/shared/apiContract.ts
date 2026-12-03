@@ -71,6 +71,10 @@ export const ENDPOINTS = {
   adminPayments: 'admin/payments',
   /** GET ?from=&to= (default: current month) → CommissionStatement · PATCH `admin/venues/${type}/${id}/commission` { rate | null } */
   adminCommissions: 'admin/commissions',
+  /** GET → { data: AdminRefund[] } · POST `admin/payments/${id}/refund` { amount, reason } */
+  adminRefunds: 'admin/refunds',
+  /** GET `${refundQuote}/${bookingCode}` → RefundQuote (own bookings) */
+  refundQuote: 'me/refund-quote',
 } as const;
 
 /** `GET hotels/{id}/reviews` or `restaurants/{id}/reviews` → VenueReviewsResponse (public). */
@@ -206,13 +210,15 @@ export interface HostReservation {
 export type BookingNotificationEvent = 'created' | 'confirmed' | 'cancelled_by_host' | 'cancelled_by_guest' | 'no_show';
 /** Moderation of a venue you proposed (step 5). */
 export type VenueNotificationEvent = 'venue_published' | 'venue_rejected' | 'venue_suspended';
+/** Refunds and claims (step 7). */
+export type MoneyNotificationEvent = 'refund_issued' | 'claim_message' | 'claim_resolved';
 
 /** One entry of the notification center (`GET me/notifications`). */
 export interface AppNotification {
   id: string;
   read_at: string | null;
   created_at: string | null;
-  event: BookingNotificationEvent | VenueNotificationEvent;
+  event: BookingNotificationEvent | VenueNotificationEvent | MoneyNotificationEvent;
   /** 'guest' = about your booking; 'host' = about your venue or a booking at your venue. */
   audience: 'guest' | 'host';
   /** Booking events only. */
@@ -277,7 +283,8 @@ export type HostReview = OwnReview;
 export type PaymentMethod = 'on_site' | 'wave' | 'orange_money' | 'card';
 /** Methods sent to `POST /payments` (on-site payment never reaches the API). */
 export type OnlinePaymentMethod = Exclude<PaymentMethod, 'on_site'>;
-export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
+/** `refunded` = fully refunded (a partial refund keeps `completed`, see `refunded_amount`). */
+export type PaymentStatus = 'pending' | 'completed' | 'refunded' | 'failed' | 'cancelled';
 
 /** `no_show`: the host marked the guest absent (from the booking day on). */
 export type ApiReservationStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show';
@@ -655,7 +662,9 @@ export interface AdminPayment {
   provider_reference: string | null;
   status: PaymentStatus;
   amount: number;
-  /** Frozen when the payment completed (null before). */
+  /** Sum of completed refunds. */
+  refunded: number;
+  /** Frozen when the payment completed (null before), net of refunds. */
   commission_rate: number | null;
   commission: number | null;
   payout: number | null;
@@ -665,7 +674,8 @@ export interface AdminPayment {
 
 export interface AdminPaymentsResponse {
   data: AdminPayment[];
-  totals: { count: number; collected: number; commission: number; payout: number };
+  /** collected is net of refunds. */
+  totals: { count: number; collected: number; refunded: number; commission: number; payout: number };
 }
 
 export interface CommissionStatement {
@@ -680,4 +690,29 @@ export interface CommissionStatement {
     commission: number;
     payout: number;
   }[];
+}
+
+/* ------------------------------------------------------------------ Refunds (step 7a) */
+
+export const adminRefundPath = (paymentId: number) => `admin/payments/${paymentId}/refund`;
+
+/** What cancelling now would refund (shown before the guest confirms). */
+export interface RefundQuote {
+  paid: number;
+  refundable: number;
+  free_cancellation_until: string | null;
+  policy: string;
+}
+
+export interface AdminRefund {
+  id: number;
+  payment_id: number;
+  booking_code: string | null;
+  amount: number;
+  commission_refund: number;
+  payout_refund: number;
+  reason: string;
+  initiated_by: 'guest' | 'host' | 'admin';
+  status: 'pending' | 'completed' | 'failed';
+  processed_at: string | null;
 }

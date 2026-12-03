@@ -1,7 +1,8 @@
 import { api } from './client';
-import { adminCommissionPath, ENDPOINTS, HOST_CATALOG, roomAvailabilityPath, venueReviewsPath } from '../shared/apiContract';
+import { adminCommissionPath, adminRefundPath, ENDPOINTS, HOST_CATALOG, roomAvailabilityPath, venueReviewsPath } from '../shared/apiContract';
 import type {
   AdminPaymentsResponse,
+  AdminRefund,
   AdminReservation,
   AdminUser,
   AdminUsersResponse,
@@ -23,6 +24,7 @@ import type {
   MyReviewsResponse,
   NotificationsResponse,
   OwnVenue,
+  RefundQuote,
   PaymentStatus,
   UserRole,
   VenueProposal,
@@ -236,4 +238,14 @@ export async function fetchCommissionStatement(from?: string, to?: string) {
 
 export async function setVenueCommission(type: 'hotels' | 'restaurants', id: number, rate: number | null) {
   return (await api.patch(adminCommissionPath(type, id), { rate })).data;
+}
+
+/** What cancelling one of my bookings now would refund (cancellation policy). */
+export async function fetchRefundQuote(bookingCode: string) {
+  return (await api.get<RefundQuote>(`${ENDPOINTS.refundQuote}/${encodeURIComponent(bookingCode)}`)).data;
+}
+
+/** Admin: refund part or all of a payment (commission reversed pro rata). */
+export async function adminRefund(paymentId: number, amount: number, reason: string) {
+  return (await api.post<{ data: AdminRefund }>(adminRefundPath(paymentId), { amount, reason })).data.data;
 }

@@ -21,7 +21,7 @@ const STATUS: Record<ApiReservationStatus, { label: string; tone: 'ok' | 'warnin
   no_show: { label: 'Non présenté', tone: 'danger' },
 };
 
-const PAYMENT: Record<string, string> = { completed: 'Payé', pending: 'Paiement en cours', failed: 'Paiement échoué' };
+const PAYMENT: Record<string, string> = { completed: 'Payé', pending: 'Paiement en cours', failed: 'Paiement échoué', refunded: 'Remboursé' };
 
 const today = () => new Date().toISOString().slice(0, 10);
 

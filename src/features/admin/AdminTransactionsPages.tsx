@@ -3,6 +3,7 @@ import { extractError } from '../../api/client';
 import { downloadAdminPaymentsCsv, fetchAdminPayments, fetchAdminReservations } from '../../api/spaces';
 import { Alert, Badge, Button, Field, Input, Select } from '../../components/ui';
 import { formatFCFA } from '../../lib/utils';
+import { RefundButton } from './RefundButton';
 import type { AdminPaymentsResponse, AdminReservation, ApiReservationStatus, PaymentStatus } from '../../shared/apiContract';
 
 const BOOKING_STATUS: Record<ApiReservationStatus, string> = {
@@ -15,6 +16,7 @@ const BOOKING_STATUS: Record<ApiReservationStatus, string> = {
 const PAYMENT_STATUS: Record<PaymentStatus, string> = {
   pending: 'En cours',
   completed: 'Payé',
+  refunded: 'Remboursé',
   failed: 'Échoué',
   cancelled: 'Abandonné',
 };
@@ -169,7 +171,7 @@ export function AdminPaymentsPage() {
       ) : (
         <>
           <p className="text-sm text-ink-secondary">
-            {res.totals.count} paiement(s) · encaissé {formatFCFA(res.totals.collected)} · commission {formatFCFA(res.totals.commission)} · à reverser {formatFCFA(res.totals.payout)}
+            {res.totals.count} paiement(s) · encaissé net {formatFCFA(res.totals.collected)} · remboursé {formatFCFA(res.totals.refunded)} · commission {formatFCFA(res.totals.commission)} · à reverser {formatFCFA(res.totals.payout)}
           </p>
           <div className="overflow-x-auto rounded-xl border border-line bg-surface">
             <table className="w-full min-w-[760px] text-left text-sm">
@@ -183,11 +185,12 @@ export function AdminPaymentsPage() {
                   <th className="px-3 py-2 text-right">Montant</th>
                   <th className="px-3 py-2 text-right">Commission</th>
                   <th className="px-3 py-2 text-right">À reverser</th>
+                  <th className="px-3 py-2"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {res.data.length === 0 ? (
-                  <tr><td colSpan={8} className="px-3 py-6 text-center text-ink-secondary">Aucun paiement.</td></tr>
+                  <tr><td colSpan={9} className="px-3 py-6 text-center text-ink-secondary">Aucun paiement.</td></tr>
                 ) : (
                   res.data.map((p) => (
                     <tr key={p.id} className="border-t border-line">
@@ -196,11 +199,15 @@ export function AdminPaymentsPage() {
                       <td className="px-3 py-2 text-ink">{p.venue ?? '—'}</td>
                       <td className="px-3 py-2 text-ink">{p.method}</td>
                       <td className="px-3 py-2"><Badge tone="outline">{PAYMENT_STATUS[p.status] ?? p.status}</Badge></td>
-                      <td className="px-3 py-2 text-right text-ink">{formatFCFA(p.amount)}</td>
+                      <td className="px-3 py-2 text-right text-ink">
+                        {formatFCFA(p.amount)}
+                        {p.refunded > 0 ? <span className="block text-xs text-ink-muted">remboursé {formatFCFA(p.refunded)}</span> : null}
+                      </td>
                       <td className="px-3 py-2 text-right text-ink">
                         {p.commission !== null ? `${formatFCFA(p.commission)} (${p.commission_rate} %)` : '—'}
                       </td>
                       <td className="px-3 py-2 text-right text-ink">{p.payout !== null ? formatFCFA(p.payout) : '—'}</td>
+                      <td className="px-3 py-2"><RefundButton payment={p} onDone={() => void load()} /></td>
                     </tr>
                   ))
                 )}
