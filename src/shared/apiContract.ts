@@ -85,6 +85,10 @@ export const ENDPOINTS = {
   myFavorites: 'me/favorites',
   /** GET · POST SearchInput · DELETE (clear all) · DELETE `${id}` → { data: RecentSearch[] } (10 most recent) */
   mySearches: 'me/searches',
+  /** GET → { data: ConversationSummary[] } · POST ContactInput → ConversationDetail · GET `${id}` (marks read) · POST `${id}/messages` { body } */
+  myConversations: 'me/conversations',
+  /** GET · GET `${id}` (marks read) · POST `${id}/messages` { body } (own venues) */
+  hostConversations: 'host/conversations',
 } as const;
 
 /** `GET hotels/{id}/reviews` or `restaurants/{id}/reviews` → VenueReviewsResponse (public). */
@@ -816,4 +820,41 @@ export interface RecentSearch {
   type: FavoriteType | null;
   city: string | null;
   searched_at: string | null;
+}
+
+// --- Direct contact with a venue (roadmap step 8b) ---------------------------
+
+/** Start a thread with a venue (or add to the existing one with that venue). */
+export interface ContactInput {
+  venue_type: FavoriteType;
+  venue_id: number;
+  subject: string;
+  message: string;
+}
+
+export interface ConversationSummary {
+  id: number;
+  venue_type: FavoriteType;
+  venue_id: number;
+  venue_name: string | null;
+  venue_phone: string | null;
+  subject: string;
+  /** Host side only. */
+  guest_name: string | null;
+  last_message_at: string | null;
+  /** A message from the other side not opened yet. */
+  unread: boolean;
+  created_at: string | null;
+}
+
+export interface ConversationMessage {
+  id: number;
+  author_role: 'guest' | 'host';
+  author_name: string | null;
+  body: string;
+  created_at: string | null;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  messages: ConversationMessage[];
 }

@@ -8,6 +8,7 @@ import { VerifiedReviews } from '../features/reviews/VerifiedReviews';
 import { DetailBlock, DetailPageFrame } from './VenueDetail';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
 import { favKey } from '../hooks/useFavorites';
+import { ContactVenueButton } from '../features/messages/ContactVenueButton';
 
 export function HotelDetailPage({
   hotel,
@@ -84,6 +85,7 @@ export function HotelDetailPage({
       isFavorite={isFavorite}
       onBack={onBack}
       onToggleFavorite={() => onToggleFavorite(favKey('hotel', hotel.id))}
+      actions={<ContactVenueButton type="hotel" id={hotel.id} name={hotel.name} />}
       sidebar={sidebar}
     >
       <DetailBlock title="À propos de l’établissement">

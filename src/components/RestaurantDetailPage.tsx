@@ -16,6 +16,7 @@ import {
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
 import { VerifiedReviews } from '../features/reviews/VerifiedReviews';
 import { favKey } from '../hooks/useFavorites';
+import { ContactVenueButton } from '../features/messages/ContactVenueButton';
 
 /** Real GuestHub menu & tables when available, demo fallback otherwise. */
 function useRestaurantRemote(restaurant: Restaurant): {
@@ -246,6 +247,7 @@ export function RestaurantDetailPage({
       isFavorite={isFavorite}
       onBack={onBack}
       onToggleFavorite={() => onToggleFavorite(favKey('restaurant', restaurant.id))}
+      actions={<ContactVenueButton type="restaurant" id={restaurant.id} name={restaurant.name} phone={restaurant.phone} />}
       sidebar={sidebar}
     >
       <DetailBlock title="À propos du restaurant">

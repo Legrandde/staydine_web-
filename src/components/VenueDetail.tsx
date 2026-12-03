@@ -17,6 +17,7 @@ export function DetailPageFrame({
   isFavorite,
   onBack,
   onToggleFavorite,
+  actions,
   sidebar,
   children,
 }: {
@@ -31,6 +32,8 @@ export function DetailPageFrame({
   isFavorite: boolean;
   onBack: () => void;
   onToggleFavorite: () => void;
+  /** Extra header actions (contact the venue…). */
+  actions?: ReactNode;
   sidebar: ReactNode;
   children: ReactNode;
 }) {
@@ -63,10 +66,13 @@ export function DetailPageFrame({
           </div>
           <RatingBadge className="mt-2" rating={rating} count={reviewCount} suffix="avis vérifiés" />
         </div>
-        <Button variant="linen" onClick={onToggleFavorite}>
-          <FavoriteHeart active={isFavorite} />
-          {isFavorite ? 'Enregistré' : 'Enregistrer'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {actions}
+          <Button variant="linen" onClick={onToggleFavorite}>
+            <FavoriteHeart active={isFavorite} />
+            {isFavorite ? 'Enregistré' : 'Enregistrer'}
+          </Button>
+        </div>
       </div>
 
       {/* 1 Large Left + 3 Stacked Right Editorial Photo Mosaic */}

@@ -1,6 +1,15 @@
 import { api } from './client';
 import { ENDPOINTS } from '../shared/apiContract';
-import type { FavoriteRef, FavoriteType, RecentSearch, SavedFavorite, SearchInput } from '../shared/apiContract';
+import type {
+  ContactInput,
+  ConversationDetail,
+  ConversationSummary,
+  FavoriteRef,
+  FavoriteType,
+  RecentSearch,
+  SavedFavorite,
+  SearchInput,
+} from '../shared/apiContract';
 
 /** Favorites and recent searches of the signed-in account (shared with the mobile app). */
 export async function fetchFavorites() {
@@ -34,4 +43,30 @@ export async function deleteSearch(id: number) {
 
 export async function clearSearches() {
   await api.delete(ENDPOINTS.mySearches);
+}
+
+// --- Direct contact with a venue -------------------------------------------
+
+export type ConversationSpace = 'guest' | 'host';
+const CONVERSATION_BASE: Record<ConversationSpace, string> = {
+  guest: ENDPOINTS.myConversations,
+  host: ENDPOINTS.hostConversations,
+};
+
+export async function fetchConversations(space: ConversationSpace) {
+  return (await api.get<{ data: ConversationSummary[] }>(CONVERSATION_BASE[space])).data.data;
+}
+
+/** Opens the thread and marks it read for this side. */
+export async function fetchConversation(space: ConversationSpace, id: number) {
+  return (await api.get<{ data: ConversationDetail }>(`${CONVERSATION_BASE[space]}/${id}`)).data.data;
+}
+
+export async function replyToConversation(space: ConversationSpace, id: number, body: string) {
+  return (await api.post<{ data: ConversationDetail }>(`${CONVERSATION_BASE[space]}/${id}/messages`, { body })).data.data;
+}
+
+/** First message to a venue (or a new message in the existing thread with it). */
+export async function contactVenue(input: ContactInput) {
+  return (await api.post<{ data: ConversationDetail }>(ENDPOINTS.myConversations, input)).data.data;
 }
