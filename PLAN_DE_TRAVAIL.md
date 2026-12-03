@@ -148,9 +148,9 @@ Détail, existant et répartition API / apps : `Staydine/Staydine/ESPACES_PERSON
 
 **Client**
 - [x] Avis et notes après une réservation réellement effectuée (check-in fait)
-- [ ] Historique des recherches et favoris synchronisés
+- [x] Historique des recherches et favoris synchronisés
 - [x] Notifications de confirmation, modification et annulation (email, push, in-app)
-- [ ] Contacter directement un établissement
+- [x] Contacter directement un établissement
 - [x] Gestion des remboursements
 
 **Hôtelier et restaurateur**
@@ -158,7 +158,7 @@ Détail, existant et répartition API / apps : `Staydine/Staydine/ESPACES_PERSON
 - [x] Gestion des disponibilités des chambres en temps réel
 - [x] Gestion des menus, prix et horaires
 - [x] Gestion des réservations et annulations
-- [ ] Gestion des employés et des accès
+- [x] Gestion des employés et des accès
 
 **Administration Staydine**
 - [x] Validation des établissements avant publication
