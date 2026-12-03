@@ -163,6 +163,6 @@ Détail, existant et répartition API / apps : `Staydine/Staydine/ESPACES_PERSON
 **Administration Staydine**
 - [x] Validation des établissements avant publication
 - [x] Gestion des utilisateurs et professionnels
-- [ ] Gestion des commissions
-- [ ] Suivi des réservations et transactions
+- [x] Gestion des commissions
+- [x] Suivi des réservations et transactions
 - [ ] Gestion des litiges et réclamations
