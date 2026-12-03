@@ -151,7 +151,7 @@ Détail, existant et répartition API / apps : `Staydine/Staydine/ESPACES_PERSON
 - [ ] Historique des recherches et favoris synchronisés
 - [x] Notifications de confirmation, modification et annulation (email, push, in-app)
 - [ ] Contacter directement un établissement
-- [ ] Gestion des remboursements
+- [x] Gestion des remboursements
 
 **Hôtelier et restaurateur**
 - [x] Tableau de bord : statistiques de réservation et chiffre d’affaires
@@ -165,4 +165,4 @@ Détail, existant et répartition API / apps : `Staydine/Staydine/ESPACES_PERSON
 - [x] Gestion des utilisateurs et professionnels
 - [x] Gestion des commissions
 - [x] Suivi des réservations et transactions
-- [ ] Gestion des litiges et réclamations
+- [x] Gestion des litiges et réclamations
