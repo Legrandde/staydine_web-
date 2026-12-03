@@ -1,6 +1,10 @@
 import { api } from './client';
 import { ENDPOINTS, HOST_CATALOG, roomAvailabilityPath, venueReviewsPath } from '../shared/apiContract';
 import type {
+  AdminUser,
+  AdminUsersResponse,
+  AdminVenue,
+  AdminVenueAction,
   ApiMenuItem,
   ApiOpening,
   ApiReservationStatus,
@@ -15,6 +19,10 @@ import type {
   HostReview,
   MyReviewsResponse,
   NotificationsResponse,
+  OwnVenue,
+  UserRole,
+  VenueProposal,
+  VenueStatus,
   VenueReview,
   VenueReviewsResponse,
 } from '../shared/apiContract';
@@ -157,4 +165,42 @@ export async function fetchRoomCalendar(roomId: number, from?: string, to?: stri
 /** Pro dashboard: booking statistics and revenue of the host's venues (YYYY-MM-DD, `to` inclusive). */
 export async function fetchHostDashboard(from: string, to: string) {
   return (await api.get<HostDashboard>(ENDPOINTS.hostDashboard, { params: { from, to } })).data;
+}
+
+/* ------------------------------------------------------------------ Venues I propose (validated by Staydine) */
+
+export async function fetchMyVenues() {
+  return (await api.get<{ data: OwnVenue[] }>(ENDPOINTS.myVenues)).data.data;
+}
+
+export async function proposeVenue(proposal: VenueProposal) {
+  return (await api.post<{ data: OwnVenue }>(ENDPOINTS.myVenues, proposal)).data.data;
+}
+
+/* ------------------------------------------------------------------ Admin space */
+
+export async function fetchAdminVenues(status?: VenueStatus) {
+  return (await api.get<{ data: AdminVenue[] }>(ENDPOINTS.adminVenues, { params: { status } })).data.data;
+}
+
+export async function adminVenueAction(type: 'hotels' | 'restaurants', id: number, action: AdminVenueAction, reason?: string) {
+  const body = reason ? { reason } : {};
+  return (await api.post<{ data: AdminVenue }>(`${ENDPOINTS.adminVenues}/${type}/${id}/${action}`, body)).data.data;
+}
+
+export async function fetchAdminUsers(params: { q?: string; role?: UserRole; suspended?: boolean; page?: number }) {
+  const query = { ...params, suspended: params.suspended === undefined ? undefined : params.suspended ? 1 : 0 };
+  return (await api.get<AdminUsersResponse>(ENDPOINTS.adminUsers, { params: query })).data;
+}
+
+export async function adminSetRole(id: number, role: UserRole) {
+  return (await api.patch<{ data: AdminUser }>(`${ENDPOINTS.adminUsers}/${id}`, { role })).data.data;
+}
+
+export async function adminSuspend(id: number, reason: string) {
+  return (await api.post<{ data: AdminUser }>(`${ENDPOINTS.adminUsers}/${id}/suspend`, { reason })).data.data;
+}
+
+export async function adminReactivate(id: number) {
+  return (await api.post<{ data: AdminUser }>(`${ENDPOINTS.adminUsers}/${id}/reactivate`)).data.data;
 }

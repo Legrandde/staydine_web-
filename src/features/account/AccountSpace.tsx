@@ -8,6 +8,7 @@ import type { AuthUser, Reservation } from '../../types';
 import { AccountOverview, AccountProfilePage } from './AccountPages';
 import { NotificationsPage } from './NotificationsPage';
 import { MyReviewsPage } from '../reviews/MyReviewsPage';
+import { MyVenuesPage } from './MyVenuesPage';
 
 /** Client space, mounted on `/compte/*`. */
 export function AccountSpace({
@@ -36,6 +37,7 @@ export function AccountSpace({
             <Route path="reservations" element={bookings} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="avis" element={<MyReviewsPage />} />
+            <Route path="etablissements" element={<MyVenuesPage />} />
             <Route
               path="profil"
               element={<AccountProfilePage user={user} onUserUpdate={onUserUpdate} onAccountDeleted={onAccountDeleted} />}

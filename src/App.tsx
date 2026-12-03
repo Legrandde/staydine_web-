@@ -17,6 +17,7 @@ import { GoogleOneTap, GoogleSignInButton, GoogleSignInFeedback } from './featur
 import { useGoogleSignIn } from './features/auth/useGoogleSignIn';
 import { disableGoogleAutoSelect, isGoogleSignInConfigured } from './features/auth/googleIdentity';
 import { ProSpace } from './features/pro/ProSpace';
+import { AdminSpace } from './features/admin/AdminSpace';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
 import { scrollToTop } from './lib/utils';
@@ -450,6 +451,7 @@ export default function App() {
                 />
               }
             />
+            <Route path="/admin/*" element={<AdminSpace user={user} onUserUpdate={session.updateUser} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Container>

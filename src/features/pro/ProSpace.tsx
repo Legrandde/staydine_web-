@@ -7,6 +7,7 @@ import { RequireRole } from '../../app/guards';
 import { SpaceLayout } from '../../components/space/SpaceLayout';
 import { Alert, Badge, Button } from '../../components/ui';
 import { SPACES } from '../../config/spaces';
+import { VENUE_STATUS_LABELS } from '../../shared/apiContract';
 import type { AuthUser, HostVenue } from '../../types';
 import { ProReservationsPage } from './ProReservationsPage';
 import { HostReviewsPage } from '../reviews/HostReviewsPage';
@@ -58,6 +59,9 @@ function VenueCard({ venue }: { venue: ProVenue }) {
             {count} {hotel ? 'chambre' : 'table'}
             {count > 1 ? 's' : ''}
           </Badge>
+        ) : null}
+        {venue.status && venue.status !== 'published' ? (
+          <Badge tone={venue.status === 'pending' ? 'warning' : 'danger'}>{VENUE_STATUS_LABELS[venue.status]}</Badge>
         ) : null}
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-secondary">

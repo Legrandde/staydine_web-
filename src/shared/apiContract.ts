@@ -59,6 +59,12 @@ export const ENDPOINTS = {
   hostReviews: 'host/reviews',
   /** GET ?from=&to= (YYYY-MM-DD, default: last 30 days) → HostDashboard */
   hostDashboard: 'host/dashboard',
+  /** GET → { data: OwnVenue[] } · POST VenueProposal (verified e-mail; pending until validated) */
+  myVenues: 'me/venues',
+  /** GET ?status= → { data: AdminVenue[] } · POST `${adminVenues}/${type}/${id}/${action}` { reason? } */
+  adminVenues: 'admin/venues',
+  /** GET ?q=&role=&suspended=&page= · PATCH `${adminUsers}/${id}` { role } · POST …/suspend { reason } · POST …/reactivate */
+  adminUsers: 'admin/users',
 } as const;
 
 /** `GET hotels/{id}/reviews` or `restaurants/{id}/reviews` → VenueReviewsResponse (public). */
@@ -154,6 +160,8 @@ export interface HostVenue {
   phone?: string | null;
   rooms_count?: number;
   tables_count?: number;
+  /** Publication status (only `published` venues are public and bookable). */
+  status?: VenueStatus;
 }
 
 export interface HostVenues {
@@ -190,19 +198,25 @@ export interface HostReservation {
 /* ------------------------------------------------------------------ Notifications */
 
 export type BookingNotificationEvent = 'created' | 'confirmed' | 'cancelled_by_host' | 'cancelled_by_guest' | 'no_show';
+/** Moderation of a venue you proposed (step 5). */
+export type VenueNotificationEvent = 'venue_published' | 'venue_rejected' | 'venue_suspended';
 
 /** One entry of the notification center (`GET me/notifications`). */
 export interface AppNotification {
   id: string;
   read_at: string | null;
   created_at: string | null;
-  event: BookingNotificationEvent;
-  /** 'guest' = about your booking; 'host' = alert about a booking at your venue. */
+  event: BookingNotificationEvent | VenueNotificationEvent;
+  /** 'guest' = about your booking; 'host' = about your venue or a booking at your venue. */
   audience: 'guest' | 'host';
-  booking_code: string;
-  kind: 'hotel' | 'restaurant';
+  /** Booking events only. */
+  booking_code?: string;
+  kind?: 'hotel' | 'restaurant';
+  when?: string;
+  /** Venue events only. */
+  venue_type?: 'hotels' | 'restaurants';
+  venue_id?: number;
   venue_name: string;
-  when: string;
   reason: string | null;
   title: string;
   message: string;
@@ -540,3 +554,64 @@ export interface HostDashboard {
   today: { arrivals: number; departures: number };
   daily: { date: string; bookings: number; revenue: number }[];
 }
+
+/* ------------------------------------------------------------------ Administration (step 5) */
+
+/** pending → published | rejected; published ⇄ suspended. Only published venues are public. */
+export type VenueStatus = 'pending' | 'published' | 'rejected' | 'suspended';
+export type AdminVenueAction = 'approve' | 'reject' | 'suspend' | 'republish';
+
+export interface VenueProposal {
+  type: 'hotels' | 'restaurants';
+  name: string;
+  address: string;
+  city: string;
+  country?: string;
+  phone?: string;
+  description?: string;
+}
+
+/** A venue I own or proposed, with its moderation status. */
+export interface OwnVenue {
+  id: number;
+  type: 'hotels' | 'restaurants';
+  name: string;
+  address: string;
+  city: string;
+  phone: string | null;
+  status: VenueStatus;
+  /** Reason given by Staydine when rejected or suspended. */
+  status_reason: string | null;
+  reviewed_at: string | null;
+  created_at: string | null;
+}
+
+export interface AdminVenue extends OwnVenue {
+  owner: { id: number; name: string; email: string; role: UserRole } | null;
+}
+
+export interface AdminUser {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: UserRole;
+  email_verified: boolean;
+  totp_enabled: boolean;
+  suspended_at: string | null;
+  suspension_reason: string | null;
+  created_at: string | null;
+  counts: { hotels: number | null; restaurants: number | null; stays: number | null; tables: number | null };
+}
+
+export interface AdminUsersResponse {
+  data: AdminUser[];
+  meta: { page: number; last_page: number; total: number };
+}
+
+export const VENUE_STATUS_LABELS: Record<VenueStatus, string> = {
+  pending: 'En attente de validation',
+  published: 'Publié',
+  rejected: 'Refusé',
+  suspended: 'Suspendu',
+};

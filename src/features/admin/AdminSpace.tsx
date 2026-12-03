@@ -1,0 +1,23 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { RequireRole } from '../../app/guards';
+import { SpaceLayout } from '../../components/space/SpaceLayout';
+import { SPACES } from '../../config/spaces';
+import type { AuthUser } from '../../types';
+import { AdminUsersPage } from './AdminUsersPage';
+import { AdminVenuesPage } from './AdminVenuesPage';
+
+/** Admin space, mounted on `/admin/*` (role re-checked with GET /me; the API enforces role:admin). */
+export function AdminSpace({ user, onUserUpdate }: { user: AuthUser | null; onUserUpdate: (user: AuthUser) => void }) {
+  return (
+    <RequireRole user={user} roles={['admin']} onUserUpdate={onUserUpdate}>
+      <SpaceLayout space={SPACES.admin} user={user}>
+        <Routes>
+          <Route index element={<AdminVenuesPage defaultStatus="pending" />} />
+          <Route path="etablissements" element={<AdminVenuesPage />} />
+          <Route path="utilisateurs" element={<AdminUsersPage currentUserId={user?.id ?? 0} />} />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
+      </SpaceLayout>
+    </RequireRole>
+  );
+}

@@ -4,11 +4,14 @@ import {
   CalendarCheck,
   CalendarDays,
   ChartColumn,
+  ClipboardCheck,
   LayoutDashboard,
   QrCode,
   ShieldCheck,
+  Store,
   Star,
   UserRound,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import type { AuthUser, Space } from '../types';
@@ -22,7 +25,7 @@ export interface SpaceNavItem {
 }
 
 export interface SpaceConfig {
-  key: Exclude<Space, 'admin'>;
+  key: Space;
   title: string;
   subtitle: string;
   home: string;
@@ -30,7 +33,7 @@ export interface SpaceConfig {
 }
 
 /** Navigation of each personal space, config-driven (see ESPACES_PERSONNELS.md). */
-export const SPACES: Record<SpaceConfig['key'], SpaceConfig> = {
+export const SPACES: Record<Space, SpaceConfig> = {
   account: {
     key: 'account',
     title: 'Mon espace',
@@ -41,6 +44,7 @@ export const SPACES: Record<SpaceConfig['key'], SpaceConfig> = {
       { to: '/compte/reservations', label: 'Réservations', icon: CalendarDays },
       { to: '/compte/notifications', label: 'Notifications', icon: Bell },
       { to: '/compte/avis', label: 'Avis', icon: Star },
+      { to: '/compte/etablissements', label: 'Mes établissements', icon: Store },
       { to: '/compte/profil', label: 'Profil', icon: UserRound },
       { to: '/compte/securite', label: 'Sécurité', icon: ShieldCheck },
     ],
@@ -58,11 +62,23 @@ export const SPACES: Record<SpaceConfig['key'], SpaceConfig> = {
       { to: '/pro/check-in', label: 'Check-in', icon: QrCode },
     ],
   },
+  admin: {
+    key: 'admin',
+    title: 'Administration',
+    subtitle: 'Validation des établissements, utilisateurs et professionnels.',
+    home: '/admin',
+    nav: [
+      { to: '/admin', label: 'À valider', icon: ClipboardCheck, end: true },
+      { to: '/admin/etablissements', label: 'Établissements', icon: Building2 },
+      { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: Users },
+    ],
+  },
 };
 
-/** Spaces shown in the switcher. Display only: the Pro space re-checks the role with the server. */
+/** Spaces shown in the switcher. Display only: each space re-checks the role with the server. */
 export function availableSpaces(user: AuthUser | null): SpaceConfig[] {
   if (!user) return [];
-  const isHost = user.role === 'host' || user.role === 'admin';
-  return isHost ? [SPACES.account, SPACES.pro] : [SPACES.account];
+  if (user.role === 'admin') return [SPACES.account, SPACES.pro, SPACES.admin];
+  if (user.role === 'host') return [SPACES.account, SPACES.pro];
+  return [SPACES.account];
 }
