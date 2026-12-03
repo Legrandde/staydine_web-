@@ -1,12 +1,25 @@
-import { api, extractError, fetchRestaurantDetail, hasAuthToken, isUnauthorized, toApiId } from './client';
-import type { Hotel, PaymentMethod, PaymentStatus, Reservation, Restaurant, RestaurantTable } from '../types';
+import { api, extractError, fetchRestaurantDetail, hasAuthToken, toApiError, toApiId } from './client';
+import { ENDPOINTS, toReservationStatus } from '../shared/apiContract';
+import type { ApiHotelReservation, ApiTableReservation } from '../shared/apiContract';
+import type { Hotel, Reservation, Restaurant, RestaurantTable } from '../types';
 
-/** Booking failure with a user-facing French message. `needsAuth` asks the UI to open login. */
+/**
+ * Booking failure with a user-facing French message.
+ * `needsAuth` asks the UI to open login; `needsEmailVerification` to open the email OTP step.
+ */
 export class BookingError extends Error {
   readonly needsAuth: boolean;
-  constructor(message: string, needsAuth = false) {
+  readonly needsEmailVerification: boolean;
+  constructor(message: string, needsAuth = false, needsEmailVerification = false) {
     super(message);
     this.needsAuth = needsAuth;
+    this.needsEmailVerification = needsEmailVerification;
+  }
+
+  /** Maps any API failure through the shared error model. */
+  static from(err: unknown, fallback: string): BookingError {
+    const apiError = toApiError(err, fallback);
+    return new BookingError(apiError.message, apiError.kind === 'unauthorized', apiError.kind === 'email_unverified');
   }
 }
 
@@ -35,7 +48,7 @@ async function post<T>(url: string, body: object, fallback: string): Promise<T> 
   try {
     return (await api.post<T>(url, body)).data;
   } catch (err) {
-    throw new BookingError(extractError(err, fallback), isUnauthorized(err));
+    throw BookingError.from(err, fallback);
   }
 }
 
@@ -72,7 +85,7 @@ export async function bookHotelRoom(input: {
 
   return toResult(
     await post<ServerReservation>(
-      'hotel-reservations',
+      ENDPOINTS.hotelReservations,
       { room_id: roomId, check_in_date: input.checkIn, check_out_date: input.checkOut, guests: input.guests },
       'Réservation de la chambre impossible.'
     )
@@ -115,7 +128,7 @@ export async function bookTable(input: {
 
   const result = toResult(
     await post<ServerReservation>(
-      'table-reservations',
+      ENDPOINTS.tableReservations,
       {
         table_id: table.id,
         reservation_date: input.date,
@@ -129,7 +142,7 @@ export async function bookTable(input: {
 
   if (orderItems.length) {
     try {
-      const order = (await api.post<{ total_price?: number | string }>('orders', {
+      const order = (await api.post<{ total_price?: number | string }>(ENDPOINTS.orders, {
         restaurant_id: restaurantId,
         items: orderItems,
       })).data;
@@ -144,21 +157,12 @@ export async function bookTable(input: {
 /** PUT {hotel|table}-reservations/{id} { status: 'cancelled' } (guests may only cancel). */
 export async function cancelBooking(kind: 'hotel' | 'restaurant', serverId: number): Promise<void> {
   requireAuth();
-  const resource = kind === 'hotel' ? 'hotel-reservations' : 'table-reservations';
+  const resource = kind === 'hotel' ? ENDPOINTS.hotelReservations : ENDPOINTS.tableReservations;
   try {
     await api.put(`${resource}/${serverId}`, { status: 'cancelled' });
   } catch (err) {
-    throw new BookingError(extractError(err, 'Impossible d’annuler la réservation.'), isUnauthorized(err));
+    throw BookingError.from(err, 'Impossible d’annuler la réservation.');
   }
-}
-
-type RawRecord = Record<string, unknown>;
-
-function mapServerStatus(raw: unknown): Reservation['status'] {
-  const s = String(raw ?? 'pending');
-  if (s === 'cancelled') return 'cancelled';
-  if (s === 'completed') return 'completed';
-  return 'upcoming';
 }
 
 function diffNights(checkIn: string, checkOut: string): number {
@@ -176,19 +180,19 @@ export async function fetchMyReservations(
   if (!hasAuthToken()) return [];
 
   const [hotelRes, tableRes] = await Promise.all([
-    api.get<RawRecord[]>('hotel-reservations').then((r) => (Array.isArray(r.data) ? r.data : [])),
-    api.get<RawRecord[]>('table-reservations').then((r) => (Array.isArray(r.data) ? r.data : [])),
+    api.get<ApiHotelReservation[]>(ENDPOINTS.hotelReservations).then((r) => (Array.isArray(r.data) ? r.data : [])),
+    api.get<ApiTableReservation[]>(ENDPOINTS.tableReservations).then((r) => (Array.isArray(r.data) ? r.data : [])),
   ]);
 
   const mappedHotels: Reservation[] = hotelRes.map((row) => {
-    const room = (row.room as RawRecord | undefined) ?? {};
+    const room = row.room ?? {};
     const hotelId = String(room.hotel_id ?? '');
     const hotel = hotels.find((h) => h.id === hotelId) ?? hotels[0];
     const checkIn = String(row.check_in_date ?? '').slice(0, 10);
     const checkOut = String(row.check_out_date ?? '').slice(0, 10);
     const nights = diffNights(checkIn, checkOut);
-    const paymentRow = row.payment as RawRecord | undefined;
-    const payMethod = (paymentRow?.payment_method as PaymentMethod | undefined) ?? 'on_site';
+    const paymentRow = row.payment ?? undefined;
+    const payMethod = paymentRow?.payment_method ?? 'on_site';
 
     return {
       id: `htl-${String(row.id)}`,
@@ -203,23 +207,23 @@ export async function fetchMyReservations(
       timeOrNights: `${nights} nuit${nights > 1 ? 's' : ''}`,
       guests: Number(row.guests) || 2,
       totalPrice: row.total_price != null ? Number(row.total_price) : undefined,
-      roomName: room.type ? String(room.type) : undefined,
+      roomName: room.type || undefined,
       paymentMethod: payMethod,
       payment: paymentRow
         ? {
-            id: Number(paymentRow.id),
+            id: paymentRow.id,
             method: payMethod,
-            status: String(paymentRow.status ?? 'pending') as PaymentStatus,
-            checkoutUrl: paymentRow.checkout_url ? String(paymentRow.checkout_url) : undefined,
+            status: paymentRow.status,
+            checkoutUrl: paymentRow.checkout_url || undefined,
           }
         : undefined,
-      status: mapServerStatus(row.status),
+      status: toReservationStatus(row.status),
       createdAt: String(row.created_at ?? new Date().toISOString()),
     };
   });
 
   const mappedTables: Reservation[] = tableRes.map((row) => {
-    const table = (row.table as RawRecord | undefined) ?? {};
+    const table = row.table ?? {};
     const restId = String(table.restaurant_id ?? '');
     const rest = restaurants.find((r) => r.id === restId) ?? restaurants[0];
     const date = String(row.reservation_date ?? '').slice(0, 10);
@@ -237,7 +241,7 @@ export async function fetchMyReservations(
       dateLabel: date || 'À confirmer',
       timeOrNights: time,
       guests: Number(row.number_of_people) || 2,
-      status: mapServerStatus(row.status),
+      status: toReservationStatus(row.status),
       createdAt: String(row.created_at ?? new Date().toISOString()),
     };
   });

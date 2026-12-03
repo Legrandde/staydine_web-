@@ -1,21 +1,12 @@
-import { api, extractError, isUnauthorized } from './client';
+import { api } from './client';
 import { BookingError } from './bookings';
+import { ENDPOINTS } from '../shared/apiContract';
+import type { ApiPayment, OnlinePaymentMethod } from '../shared/apiContract';
 import type { PaymentMethod, PaymentStatus, Reservation } from '../types';
 
-export type OnlinePaymentMethod = Exclude<PaymentMethod, 'on_site'>;
-
-/** GuestHub `POST /payments` and `GET /payments/{id}` payload. */
-export interface PaymentDTO {
-  id: number;
-  status: PaymentStatus;
-  amount: number | string;
-  payment_method: OnlinePaymentMethod;
-  booking_code: string;
-  provider?: string | null;
-  provider_reference?: string | null;
-  checkout_url?: string | null;
-  paid_at?: string | null;
-}
+export type { OnlinePaymentMethod } from '../shared/apiContract';
+/** GuestHub `POST /payments` and `GET /payments/{id}` payload (shared contract). */
+export type PaymentDTO = ApiPayment;
 
 export const FINAL_PAYMENT_STATUSES: PaymentStatus[] = ['completed', 'failed', 'cancelled'];
 
@@ -42,15 +33,15 @@ export function canPayOnline(res: Reservation): boolean {
 }
 
 /**
- * Where the provider sends the payer back. GuestHub only honours prefixes listed in
- * `PAYMENT_ALLOWED_RETURN_PREFIXES` (http://localhost by default): add the site URL in production.
+ * Where the provider sends the payer back. GuestHub only honours origins it allows: in
+ * production set FRONTEND_URL (or PAYMENT_ALLOWED_RETURN_PREFIXES) to this site's origin.
  */
 export function paymentReturnUrl(): string {
   return `${window.location.origin}/?payment=return`;
 }
 
 function fail(err: unknown, fallback: string): never {
-  throw new BookingError(extractError(err, fallback), isUnauthorized(err));
+  throw BookingError.from(err, fallback);
 }
 
 /** Creates a pending payment for a booking (amount computed server side). 422 if already paid. */
@@ -60,7 +51,7 @@ export async function startPayment(
   returnUrl: string = paymentReturnUrl()
 ): Promise<PaymentDTO> {
   try {
-    const { data } = await api.post<PaymentDTO>('payments', {
+    const { data } = await api.post<PaymentDTO>(ENDPOINTS.payments, {
       booking_code: bookingCode,
       payment_method: method,
       return_url: returnUrl,
@@ -74,7 +65,7 @@ export async function startPayment(
 /** Current payment state: always re-fetch instead of trusting the return query string. */
 export async function getPayment(id: number): Promise<PaymentDTO> {
   try {
-    return (await api.get<PaymentDTO>(`payments/${id}`)).data;
+    return (await api.get<PaymentDTO>(`${ENDPOINTS.payments}/${id}`)).data;
   } catch (err) {
     return fail(err, 'Statut du paiement indisponible.');
   }

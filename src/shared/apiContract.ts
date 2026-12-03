@@ -1,0 +1,287 @@
+// GENERATED from GuestHub/clients/contract/apiContract.ts — do not edit here.
+// Change the GuestHub file, then run `node scripts/sync-client-contract.mjs` in GuestHub.
+
+/**
+ * Staydine API contract: the single source of truth shared by the mobile app (Expo) and the
+ * web app (Vite). It describes what GuestHub sends and expects, plus the common client rules
+ * (base URL, timeout, error model). Domain view-models (images, labels…) stay in each app.
+ *
+ * Pure TypeScript, no runtime dependency: it must compile under both apps' tsconfig
+ * (web: verbatimModuleSyntax + erasableSyntaxOnly — no enums, no parameter properties).
+ */
+
+/* ------------------------------------------------------------------ Client rules */
+
+/** Same timeout on every client (ms). */
+export const API_TIMEOUT_MS = 15_000;
+
+/** Trailing slash for axios `baseURL`; plain http is upgraded to https outside development. */
+export function normalizeBaseUrl(url: string, isDev: boolean): string {
+  const withSlash = `${url.replace(/\/+$/, '')}/`;
+  return isDev ? withSlash : withSlash.replace(/^http:\/\//, 'https://');
+}
+
+/** Relative paths (the base URL already ends with `/api/`). */
+export const ENDPOINTS = {
+  login: 'login',
+  register: 'register',
+  logout: 'logout',
+  logoutAll: 'logout-all',
+  me: 'me',
+  accountExport: 'account/export',
+  account: 'account',
+  otpSend: 'auth/otp/send',
+  otpVerify: 'auth/otp/verify',
+  totpSetup: 'auth/totp/setup',
+  totpEnable: 'auth/totp/enable',
+  totpDisable: 'auth/totp/disable',
+  pushToken: 'push-token',
+  hotels: 'hotels',
+  rooms: 'rooms',
+  restaurants: 'restaurants',
+  hotelReservations: 'hotel-reservations',
+  tableReservations: 'table-reservations',
+  orders: 'orders',
+  payments: 'payments',
+  verifyPass: 'reservations/verify',
+  hostVenues: 'host/venues',
+} as const;
+
+/* ------------------------------------------------------------------ Accounts */
+
+export type UserRole = 'guest' | 'host' | 'admin';
+
+/** Personal spaces: client, Pro (host/admin) and admin (web only). */
+export type Space = 'account' | 'pro' | 'admin';
+
+export interface ApiUser {
+  id: number;
+  name: string;
+  email: string;
+  email_verified_at?: string | null;
+  totp_enabled?: boolean;
+  role?: UserRole;
+  phone?: string | null;
+  avatar?: string | null;
+}
+
+/** `POST /register` (201) and `POST /login` (200). */
+export interface AuthResponse {
+  token: string;
+  user: ApiUser;
+  requires_email_verification?: boolean;
+  /** Local/testing environments only. */
+  dev_otp?: string;
+}
+
+/** `POST /login` answers 202 `{ requires_totp: true }` when a TOTP code is needed. */
+export type LoginResponse = AuthResponse | { requires_totp: true; message?: string };
+
+export function loginNeedsTotp(data: LoginResponse): data is { requires_totp: true; message?: string } {
+  return 'requires_totp' in data && data.requires_totp === true;
+}
+
+/** `GET /me` and `PATCH /me` (PATCH accepts only `name` and `phone`). */
+export interface MeResponse {
+  user: ApiUser;
+  spaces: Space[];
+}
+
+/** `GET /account/export` (data-subject access right). */
+export interface AccountExport {
+  exported_at: string;
+  profile: ApiUser & { created_at?: string; updated_at?: string };
+  push_token_saved: boolean;
+  hotel_reservations: ApiHotelReservation[];
+  table_reservations: ApiTableReservation[];
+  orders: unknown[];
+  payments: ApiPayment[];
+  active_sessions: { id: number; name: string; last_used_at: string | null; created_at: string }[];
+}
+
+/* ------------------------------------------------------------------ Pro space */
+
+/** `GET /host/venues`: venues the signed-in host operates (admins: all). */
+export interface HostVenue {
+  id: number;
+  name: string;
+  address: string;
+  city: string;
+  phone?: string | null;
+  rooms_count?: number;
+  tables_count?: number;
+}
+
+export interface HostVenues {
+  hotels: HostVenue[];
+  restaurants: HostVenue[];
+}
+
+/* ------------------------------------------------------------------ Bookings & payments */
+
+export type PaymentMethod = 'on_site' | 'wave' | 'orange_money' | 'card';
+/** Methods sent to `POST /payments` (on-site payment never reaches the API). */
+export type OnlinePaymentMethod = Exclude<PaymentMethod, 'on_site'>;
+export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
+
+export type ApiReservationStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
+/** Status shown to guests on both clients. */
+export type ReservationStatus = 'upcoming' | 'completed' | 'cancelled';
+
+export function toReservationStatus(status?: ApiReservationStatus | null): ReservationStatus {
+  if (status === 'cancelled') return 'cancelled';
+  if (status === 'completed') return 'completed';
+  return 'upcoming';
+}
+
+export interface ApiPayment {
+  /** Server ids are numbers. */
+  id: number;
+  status: PaymentStatus;
+  amount?: number | string;
+  payment_method: OnlinePaymentMethod;
+  booking_code?: string;
+  provider?: string | null;
+  provider_reference?: string | null;
+  /** Provider page the payer must open (GuestHub sandbox page in development). */
+  checkout_url?: string | null;
+  paid_at?: string | null;
+}
+
+export interface ApiHotelReservation {
+  id: number;
+  booking_code?: string | null;
+  room_id?: number;
+  check_in_date?: string;
+  check_out_date?: string;
+  guests?: number;
+  total_price?: number | string;
+  status?: ApiReservationStatus;
+  created_at?: string;
+  room?: { id?: number; hotel_id?: number; type?: string; room_number?: string };
+  /** Latest non-cancelled payment attempt (server source of truth). */
+  payment?: Pick<ApiPayment, 'id' | 'status' | 'payment_method' | 'checkout_url'> | null;
+}
+
+export interface ApiTableReservation {
+  id: number;
+  booking_code?: string | null;
+  table_id?: number;
+  reservation_date?: string;
+  reservation_time?: string;
+  number_of_people?: number;
+  status?: ApiReservationStatus;
+  created_at?: string;
+  table?: { id?: number; restaurant_id?: number; table_number?: number; capacity?: number };
+}
+
+/** `POST /reservations/verify` (host/admin). */
+export interface ApiVerifyResponse {
+  found: boolean;
+  kind?: 'hotel' | 'restaurant';
+  venue_name?: string | null;
+  message?: string;
+  reservation?: ApiHotelReservation & ApiTableReservation;
+}
+
+/* ------------------------------------------------------------------ Errors */
+
+/**
+ * One error model for both clients. Screens branch on `kind`, never on raw status codes:
+ *  - network          server unreachable / timeout
+ *  - unauthorized     401: token missing, revoked or expired → sign out
+ *  - email_unverified 403 with `requires_email_verification` → open the email OTP step
+ *  - forbidden        403: role or ownership refused
+ *  - not_found        404
+ *  - conflict         409: e.g. 2FA already active, pass already validated
+ *  - validation       422: `fieldErrors` holds Laravel's messages
+ *  - rate_limited     429
+ *  - server           5xx and anything else
+ */
+export type ApiErrorKind =
+  | 'network'
+  | 'unauthorized'
+  | 'email_unverified'
+  | 'forbidden'
+  | 'not_found'
+  | 'conflict'
+  | 'validation'
+  | 'rate_limited'
+  | 'server';
+
+export class ApiError extends Error {
+  readonly kind: ApiErrorKind;
+  readonly status: number | null;
+  readonly fieldErrors: Record<string, string[]>;
+
+  constructor(kind: ApiErrorKind, message: string, status: number | null, fieldErrors: Record<string, string[]> = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.kind = kind;
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+interface LaravelErrorBody {
+  message?: string;
+  errors?: Record<string, string[]>;
+  requires_email_verification?: boolean;
+}
+
+interface HttpLikeError {
+  isAxiosError?: boolean;
+  response?: { status: number; data?: unknown };
+}
+
+const DEFAULT_MESSAGES: Record<ApiErrorKind, string> = {
+  network: 'Serveur injoignable. Vérifiez votre connexion internet.',
+  unauthorized: 'Session expirée : reconnectez-vous pour continuer.',
+  email_unverified: 'Vérifiez votre adresse email avant de réserver.',
+  forbidden: 'Action réservée à un autre type de compte.',
+  not_found: 'Élément introuvable.',
+  conflict: 'Cette action a déjà été effectuée.',
+  validation: 'Certaines informations sont invalides.',
+  rate_limited: 'Trop de tentatives. Patientez une minute.',
+  server: 'Une erreur est survenue. Réessayez dans un instant.',
+};
+
+function kindFor(status: number, body: LaravelErrorBody | undefined): ApiErrorKind {
+  if (status === 401) return 'unauthorized';
+  if (status === 403) return body?.requires_email_verification ? 'email_unverified' : 'forbidden';
+  if (status === 404) return 'not_found';
+  if (status === 409) return 'conflict';
+  if (status === 422) return 'validation';
+  if (status === 429) return 'rate_limited';
+  return 'server';
+}
+
+/** Turns anything thrown by axios (or by app code) into an `ApiError` with a French message. */
+export function toApiError(error: unknown, fallback?: string): ApiError {
+  if (error instanceof ApiError) return error;
+
+  const http = error as HttpLikeError | null;
+  if (!http || typeof http !== 'object' || http.isAxiosError !== true) {
+    const message = error instanceof Error && error.message ? error.message : fallback ?? DEFAULT_MESSAGES.server;
+    return new ApiError('server', message, null);
+  }
+  if (!http.response) return new ApiError('network', DEFAULT_MESSAGES.network, null);
+
+  const { status } = http.response;
+  const body = (http.response.data ?? undefined) as LaravelErrorBody | undefined;
+  const kind = kindFor(status, body);
+  const fieldErrors = body?.errors ?? {};
+  const firstField = Object.values(fieldErrors)[0]?.[0];
+  // Laravel's generic 401 text is English; keep ours for that one.
+  const serverMessage = body?.message && body.message !== 'Unauthenticated.' ? body.message : undefined;
+  const message =
+    kind === 'unauthorized' || kind === 'network'
+      ? DEFAULT_MESSAGES[kind]
+      : firstField || serverMessage || fallback || DEFAULT_MESSAGES[kind];
+
+  return new ApiError(kind, message, status, fieldErrors);
+}
+
+export function isApiErrorKind(error: unknown, kind: ApiErrorKind): boolean {
+  return error instanceof ApiError && error.kind === kind;
+}

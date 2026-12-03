@@ -1,14 +1,35 @@
-﻿import axios from 'axios';
+import axios from 'axios';
 import { HOTELS_CATALOG, RESTAURANTS_CATALOG } from '../data/catalog';
+import { API_TIMEOUT_MS, ENDPOINTS, normalizeBaseUrl, toApiError } from '../shared/apiContract';
+import type { AccountExport, ApiVerifyResponse } from '../shared/apiContract';
 import type { AuthUser, Hotel, MenuItem, Restaurant, RestaurantTable, RoomType } from '../types';
 
-const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace(/\/+$/, '') + '/';
+export { ApiError, isApiErrorKind, toApiError } from '../shared/apiContract';
+export type { ApiErrorKind } from '../shared/apiContract';
+
+const BASE_URL = normalizeBaseUrl(import.meta.env.VITE_API_URL || 'http://localhost:8000/api', import.meta.env.DEV);
 
 export const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 8000,
+  timeout: API_TIMEOUT_MS,
   headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
 });
+
+let onUnauthorized: (() => void) | null = null;
+
+/** Registered by the session hook so an expired or revoked token signs the user out everywhere. */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isLogout = String(error?.config?.url ?? '').startsWith(ENDPOINTS.logout);
+    if (error?.response?.status === 401 && hasAuthToken() && !isLogout) onUnauthorized?.();
+    return Promise.reject(error);
+  }
+);
 
 export function setAuthToken(token: string | null) {
   if (token) api.defaults.headers.common.Authorization = `Bearer ${token}`;
@@ -19,23 +40,13 @@ export function hasAuthToken(): boolean {
   return Boolean(api.defaults.headers.common.Authorization);
 }
 
-/** Laravel-aware error message: first validation error, then `message`, then a fallback. */
+/** User-facing French message from the shared error model (same rules as the mobile app). */
 export function extractError(error: unknown, fallback: string): string {
-  if (!axios.isAxiosError(error)) return error instanceof Error ? error.message : fallback;
-  if (!error.response) return 'Serveur GuestHub injoignable. Vérifiez votre connexion.';
-  const { status } = error.response;
-  const data = error.response.data as { message?: string; errors?: Record<string, string[]> } | undefined;
-  if (status === 429) return data?.message || 'Trop de tentatives. Patientez 1 minute.';
-  if (status === 401 && (!data?.message || data.message === 'Unauthenticated.')) {
-    return 'Session expirée ou absente : connectez-vous pour continuer.';
-  }
-  const first = data?.errors ? Object.values(data.errors)[0] : undefined;
-  if (Array.isArray(first) && first[0]) return first[0];
-  return data?.message || fallback;
+  return toApiError(error, fallback).message;
 }
 
 export function isUnauthorized(error: unknown): boolean {
-  return axios.isAxiosError(error) && error.response?.status === 401;
+  return toApiError(error).kind === 'unauthorized';
 }
 
 /** Returns the numeric GuestHub id, or null for local demo ids such as "hotel-1". */
@@ -191,11 +202,18 @@ export async function disableTotpApi(code: string) {
   return (await api.post<{ user: AuthUser }>('auth/totp/disable', { code })).data.user;
 }
 
+/** Revokes every token of the account (lost or stolen device), this one included. */
+export async function logoutAllApi() {
+  return (await api.post<{ message: string }>(ENDPOINTS.logoutAll)).data;
+}
+
+/** Everything GuestHub stores about the account (data-subject access right). */
+export async function exportAccountApi() {
+  return (await api.get<AccountExport>(ENDPOINTS.accountExport)).data;
+}
+
 /** Host/admin only: the server answers 403 for regular client accounts. */
 export async function verifyQrApi(code: string, checkIn = false) {
-  const res = await api.post<{ found: boolean; kind?: string; venue_name?: string; reservation?: Raw }>(
-    'reservations/verify',
-    { code, check_in: checkIn }
-  );
+  const res = await api.post<ApiVerifyResponse>(ENDPOINTS.verifyPass, { code, check_in: checkIn });
   return res.data;
 }

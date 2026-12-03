@@ -1,8 +1,22 @@
+import type { PaymentMethod, PaymentStatus, ReservationStatus } from './shared/apiContract';
+
+/*
+ * API shapes come from the shared contract (generated from GuestHub, identical on mobile).
+ * Names are kept so existing imports from '../types' keep working.
+ */
+export type {
+  ApiUser as AuthUser,
+  HostVenue,
+  HostVenues,
+  MeResponse,
+  PaymentMethod,
+  PaymentStatus,
+  ReservationStatus,
+  Space,
+  UserRole,
+} from './shared/apiContract';
+
 export type VenueKind = 'hotel' | 'restaurant';
-export type PaymentMethod = 'on_site' | 'wave' | 'orange_money' | 'card';
-export type ReservationStatus = 'upcoming' | 'completed' | 'cancelled';
-/** GuestHub payment status (the server is the source of truth). */
-export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
 
 export interface ReservationPayment {
   /** GuestHub payment id (absent when the payment could not be created). */
@@ -12,14 +26,6 @@ export interface ReservationPayment {
   error?: string;
   /** Provider checkout page, kept while pending so the payer can reopen it. */
   checkoutUrl?: string;
-}
-
-export interface AuthUser {
-  id: number;
-  name: string;
-  email: string;
-  email_verified_at?: string | null;
-  totp_enabled?: boolean;
 }
 
 export interface RoomType {
