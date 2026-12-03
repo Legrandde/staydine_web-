@@ -1,7 +1,14 @@
 import { api } from './client';
-import { ENDPOINTS, venueReviewsPath } from '../shared/apiContract';
+import { ENDPOINTS, HOST_CATALOG, roomAvailabilityPath, venueReviewsPath } from '../shared/apiContract';
 import type {
+  ApiMenuItem,
+  ApiOpening,
   ApiReservationStatus,
+  ApiRoom,
+  HostPlanning,
+  HostVenueDetail,
+  OpeningDayInput,
+  RoomCalendar,
   HostReservation,
   HostReservationAction,
   HostReview,
@@ -92,4 +99,56 @@ export async function fetchHostReviews() {
 
 export async function replyToReview(id: number, reply: string) {
   return (await api.post<{ data: VenueReview }>(`${ENDPOINTS.hostReviews}/${id}/reply`, { reply })).data.data;
+}
+
+/* ------------------------------------------------------------------ Pro: catalog management (own venues) */
+
+export async function fetchHostVenueDetail(type: 'hotels' | 'restaurants', id: number) {
+  return (await api.get<HostVenueDetail>(HOST_CATALOG.venue(type, id))).data;
+}
+
+type RoomInput = { room_number?: string; type?: string; capacity?: number; price?: number; status?: 'available' | 'maintenance' };
+
+export async function createRoom(hotelId: number, room: Required<Omit<RoomInput, 'status'>>) {
+  return (await api.post<{ data: ApiRoom }>(HOST_CATALOG.rooms(hotelId), room)).data.data;
+}
+
+export async function updateRoom(roomId: number, patch: RoomInput) {
+  return (await api.patch<{ data: ApiRoom }>(HOST_CATALOG.room(roomId), patch)).data.data;
+}
+
+export async function fetchPlanning(hotelId: number, from?: string, to?: string) {
+  return (await api.get<HostPlanning>(HOST_CATALOG.planning(hotelId), { params: { from, to } })).data;
+}
+
+export async function createRoomBlock(roomId: number, startsOn: string, endsOn: string, reason?: string) {
+  const body = { starts_on: startsOn, ends_on: endsOn, ...(reason ? { reason } : {}) };
+  return (await api.post(HOST_CATALOG.roomBlocks(roomId), body)).data;
+}
+
+export async function deleteRoomBlock(blockId: number) {
+  return (await api.delete(HOST_CATALOG.roomBlock(blockId))).data;
+}
+
+type MenuInput = { name?: string; description?: string | null; price?: number; available?: boolean };
+
+export async function createMenuItem(restaurantId: number, item: MenuInput & { name: string; price: number }) {
+  return (await api.post<{ data: ApiMenuItem }>(HOST_CATALOG.menuItems(restaurantId), item)).data.data;
+}
+
+export async function updateMenuItem(itemId: number, patch: MenuInput) {
+  return (await api.patch<{ data: ApiMenuItem }>(HOST_CATALOG.menuItem(itemId), patch)).data.data;
+}
+
+export async function deleteMenuItem(itemId: number) {
+  return (await api.delete(HOST_CATALOG.menuItem(itemId))).data;
+}
+
+export async function saveOpenings(restaurantId: number, days: OpeningDayInput[]) {
+  return (await api.put<{ data: ApiOpening[] }>(HOST_CATALOG.openings(restaurantId), { days })).data.data;
+}
+
+/** Public real-time calendar of one room (booked or closed ranges). */
+export async function fetchRoomCalendar(roomId: number, from?: string, to?: string) {
+  return (await api.get<RoomCalendar>(roomAvailabilityPath(roomId), { params: { from, to } })).data;
 }

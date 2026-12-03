@@ -1,6 +1,6 @@
 import { BedDouble, MapPin, UtensilsCrossed } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { extractError } from '../../api/client';
 import { fetchHostVenues } from '../../api/spaces';
 import { RequireRole } from '../../app/guards';
@@ -10,6 +10,7 @@ import { SPACES } from '../../config/spaces';
 import type { AuthUser, HostVenue } from '../../types';
 import { ProReservationsPage } from './ProReservationsPage';
 import { HostReviewsPage } from '../reviews/HostReviewsPage';
+import { ProVenuePage } from './venue/ProVenuePage';
 
 type ProVenue = HostVenue & { kind: 'hotel' | 'restaurant' };
 
@@ -61,6 +62,12 @@ function VenueCard({ venue }: { venue: ProVenue }) {
       <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-secondary">
         <MapPin size={14} aria-hidden="true" /> {venue.address}, {venue.city}
       </p>
+      <Link
+        to={`/pro/etablissements/${hotel ? 'hotels' : 'restaurants'}/${venue.id}`}
+        className="mt-3 inline-flex text-sm font-semibold text-espresso underline"
+      >
+        {hotel ? 'Gérer les chambres et disponibilités' : 'Gérer la carte et les horaires'}
+      </Link>
     </article>
   );
 }
@@ -116,6 +123,7 @@ export function ProSpace({
           <Route index element={<ProVenuesPage />} />
           <Route path="reservations" element={<ProReservationsPage />} />
           <Route path="avis" element={<HostReviewsPage />} />
+          <Route path="etablissements/:type/:id" element={<ProVenuePage />} />
           <Route path="check-in" element={checkIn} />
           <Route path="*" element={<Navigate to="/pro" replace />} />
         </Routes>

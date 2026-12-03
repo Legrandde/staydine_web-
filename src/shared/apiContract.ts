@@ -64,6 +64,31 @@ export function venueReviewsPath(kind: 'hotel' | 'restaurant', venueId: number |
   return `${kind === 'hotel' ? ENDPOINTS.hotels : ENDPOINTS.restaurants}/${venueId}/reviews`;
 }
 
+/** Host catalog management (own venues only, 404 otherwise). */
+export const HOST_CATALOG = {
+  /** GET → HostVenueDetail */
+  venue: (type: 'hotels' | 'restaurants', id: number) => `host/venues/${type}/${id}`,
+  /** POST { room_number, type, capacity, price, status? } */
+  rooms: (hotelId: number) => `host/hotels/${hotelId}/rooms`,
+  /** PATCH { type?, capacity?, price?, status?: 'available' | 'maintenance' } */
+  room: (roomId: number) => `host/rooms/${roomId}`,
+  /** GET ?from=&to= → HostPlanning */
+  planning: (hotelId: number) => `host/hotels/${hotelId}/availability`,
+  /** POST { starts_on, ends_on (exclusive), reason? } */
+  roomBlocks: (roomId: number) => `host/rooms/${roomId}/blocks`,
+  /** DELETE */
+  roomBlock: (blockId: number) => `host/room-blocks/${blockId}`,
+  /** POST { name, price, description?, available? } */
+  menuItems: (restaurantId: number) => `host/restaurants/${restaurantId}/menu-items`,
+  /** PATCH (fields above) · DELETE (refused 422 once the dish was ordered) */
+  menuItem: (itemId: number) => `host/menu-items/${itemId}`,
+  /** PUT { days: OpeningDayInput[] × 7 } */
+  openings: (restaurantId: number) => `host/restaurants/${restaurantId}/openings`,
+} as const;
+
+/** `GET rooms/{id}/availability?from=&to=` → RoomCalendar (public, no guest data). */
+export const roomAvailabilityPath = (roomId: number | string) => `${ENDPOINTS.rooms}/${roomId}/availability`;
+
 /* ------------------------------------------------------------------ Accounts */
 
 export type UserRole = 'guest' | 'host' | 'admin';
@@ -396,4 +421,98 @@ export function toApiError(error: unknown, fallback?: string): ApiError {
 
 export function isApiErrorKind(error: unknown, kind: ApiErrorKind): boolean {
   return error instanceof ApiError && error.kind === kind;
+}
+
+/* ------------------------------------------------------------------ Catalog management (step 3) */
+
+export type OpeningDayKey = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+
+/** Week order and French labels (the API stores English keys). */
+export const OPENING_DAYS: { key: OpeningDayKey; label: string }[] = [
+  { key: 'monday', label: 'Lundi' },
+  { key: 'tuesday', label: 'Mardi' },
+  { key: 'wednesday', label: 'Mercredi' },
+  { key: 'thursday', label: 'Jeudi' },
+  { key: 'friday', label: 'Vendredi' },
+  { key: 'saturday', label: 'Samedi' },
+  { key: 'sunday', label: 'Dimanche' },
+];
+
+/** "12:00:00" → "12:00". */
+export const hhmm = (time?: string | null) => (time ? time.slice(0, 5) : '');
+
+export interface ApiOpening {
+  id: number;
+  day: OpeningDayKey;
+  open_time: string | null;
+  close_time: string | null;
+  is_closed: boolean;
+}
+
+export interface OpeningDayInput {
+  day: OpeningDayKey;
+  is_closed: boolean;
+  open_time?: string;
+  close_time?: string;
+}
+
+export interface ApiRoom {
+  id: number;
+  hotel_id: number;
+  room_number: string;
+  type: string;
+  capacity: number;
+  price: string | number;
+  status: 'available' | 'reserved' | 'maintenance';
+}
+
+export interface ApiMenuItem {
+  id: number;
+  restaurant_id: number;
+  name: string;
+  description: string | null;
+  price: string | number;
+  available: boolean;
+  menu_categorie_id: number | null;
+}
+
+/** `GET host/venues/{type}/{id}` */
+export interface HostVenueDetail {
+  type: 'hotels' | 'restaurants';
+  venue: HostVenue & {
+    rooms?: ApiRoom[];
+    tables?: { id: number; table_number: number; capacity: number }[];
+    menu_items?: ApiMenuItem[];
+    opening?: ApiOpening[];
+  };
+}
+
+export interface DateRange {
+  from: string;
+  /** Exclusive (like a check-out date). */
+  to: string;
+}
+
+/** `GET rooms/{id}/availability` */
+export interface RoomCalendar {
+  room_id: number;
+  from: string;
+  to: string;
+  unavailable: DateRange[];
+}
+
+/** `GET host/hotels/{id}/availability` */
+export interface HostPlanning {
+  from: string;
+  to: string;
+  rooms: {
+    id: number;
+    room_number: string;
+    type: string;
+    capacity: number;
+    price: number;
+    status: ApiRoom['status'];
+    bookings: (DateRange & { booking_code: string; status: ApiReservationStatus; guest_name: string | null })[];
+    blocks: (DateRange & { id: number; reason: string | null })[];
+  }[];
 }

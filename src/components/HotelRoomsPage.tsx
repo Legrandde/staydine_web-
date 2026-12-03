@@ -8,6 +8,7 @@ import { Button, Chip, Field, Input } from './ui';
 import { PriceStrike, PriceValue } from './VenueCards';
 import { BookingFeedback, BookingHint, PriceBox, PriceLine } from './VenueDetail';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
+import { RoomAvailabilityNotice } from '../features/booking/RoomAvailabilityNotice';
 
 const PAYMENT_OPTIONS: { id: PaymentMethod; label: string }[] = [
   { id: 'on_site', label: 'Sur place' },
@@ -334,6 +335,7 @@ export function HotelRoomsPage({
                 </PriceLine>
               </PriceBox>
 
+              <RoomAvailabilityNotice roomId={roomId} checkIn={checkIn} checkOut={addDaysISO(checkIn, nights)} />
               <BookingFeedback error={error} needsAuth={needsAuth} needsEmailVerification={needsEmail} onLogin={onRequireAuth} />
 
               <Button size="lg" block onClick={handleBook} disabled={submitting}>
