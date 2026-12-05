@@ -15,6 +15,7 @@ Feuille de route technique et produit pour amener **Staydine Web** (`Vite 8 + Re
 - [x] **Pass QR & Espace Pro** : génération de QR code scannable (`qrcode`), téléchargement PNG (`staydine-<code>.png`), vérification et validation check-in (`POST /api/reservations/verify`).
 - [x] **Sécurité & authentification** : client API `axios@^1.21.1` connecté à GuestHub, connexion/inscription Sanctum, Email OTP (6 chiffres), 2FA TOTP (QR code + activation/désactivation), gestion des erreurs `429` (rate-limiting).
 - [x] **Qualité** : build TypeScript/Vite et ESLint à **0 erreur**.
+- [x] Photos du catalogue servies par GuestHub : hôtels, chambres, restaurants et plats (`image`), image locale par défaut sinon.
 
 ---
 

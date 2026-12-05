@@ -72,7 +72,13 @@ function mapRoom(raw: Raw): RoomType {
     sizeSqm: 0,
     pricePerNight: Number(raw.price) || 0,
     breakfastIncluded: false,
+    image: imageOf(raw),
   };
+}
+
+/** Photo URL sent by GuestHub (hotels, rooms, restaurants, dishes), if any. */
+function imageOf(raw: Raw): string | undefined {
+  return typeof raw.image === 'string' && raw.image ? raw.image : undefined;
 }
 
 const DEFAULT_HOTEL_IMAGE = '/images/hero-hotel.jpg';
@@ -98,7 +104,7 @@ export async function fetchHotels(): Promise<{ items: Hotel[]; offline: boolean 
         rating: Number(raw.rating) || 0,
         reviewCount: Number(raw.reviews_count ?? raw.review_count) || 0,
         category: String(raw.category || 'Hôtel'),
-        image: typeof raw.image === 'string' && raw.image ? raw.image : DEFAULT_HOTEL_IMAGE,
+        image: imageOf(raw) ?? DEFAULT_HOTEL_IMAGE,
         amenities: Array.isArray(raw.amenities) ? (raw.amenities as string[]) : [],
         rooms,
         reviews: [],
@@ -117,7 +123,7 @@ export async function fetchRestaurants(): Promise<{ items: Restaurant[]; offline
     const items: Restaurant[] = res.data.map((raw) => {
       const city = String(raw.city || '');
       const address = String(raw.address || '');
-      const image = typeof raw.image === 'string' && raw.image ? raw.image : DEFAULT_RESTAURANT_IMAGE;
+      const image = imageOf(raw) ?? DEFAULT_RESTAURANT_IMAGE;
       const rawMenu = ((raw.menu_items ?? raw.menuItems) as Raw[] | undefined) ?? [];
       const menu: MenuItem[] = rawMenu
         .filter((m) => m.available !== false && m.available !== 0)
@@ -127,7 +133,7 @@ export async function fetchRestaurants(): Promise<{ items: Restaurant[]; offline
           name: String(m.name || 'Plat'),
           description: String(m.description || ''),
           price: Number(m.price) || 0,
-          image,
+          image: imageOf(m) ?? image,
         }));
       const avg = menu.length
         ? Math.round(menu.reduce((sum, m) => sum + m.price, 0) / menu.length)
@@ -182,7 +188,7 @@ export async function fetchRestaurantDetail(
         name: String(m.name || 'Plat'),
         description: String(m.description || ''),
         price: Number(m.price) || 0,
-        image: fallbackImage,
+        image: imageOf(m) ?? fallbackImage,
       })),
   };
 }
