@@ -57,7 +57,7 @@ export function VerifiedReviews({ kind, venueId, title }: { kind: 'hotel' | 'res
       </p>
 
       {apiId === null || (data && data.data.length === 0) ? (
-        <p className="rounded-xl border border-dashed border-line bg-surface p-6 text-center text-sm text-ink-secondary">
+        <p className="rounded border border-dashed border-line bg-surface p-6 text-center text-sm text-ink-secondary">
           Pas encore d’avis. Les avis apparaissent après les premiers séjours.
         </p>
       ) : state === 'error' ? (
@@ -67,7 +67,7 @@ export function VerifiedReviews({ kind, venueId, title }: { kind: 'hotel' | 'res
       ) : (
         <div className="flex flex-col gap-3.5">
           {data.data.map((r) => (
-            <article key={r.id} className="rounded-2xl border border-line bg-surface p-5">
+            <article key={r.id} className="rounded border border-line bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-ink">{r.author}</span>
                 <span className="inline-flex items-center gap-2 text-xs text-ink-secondary">
@@ -76,7 +76,7 @@ export function VerifiedReviews({ kind, venueId, title }: { kind: 'hotel' | 'res
               </div>
               {r.comment ? <p className="mt-2 text-[15px] leading-relaxed text-ink">{r.comment}</p> : null}
               {r.host_reply ? (
-                <div className="mt-3 rounded-lg bg-linen p-3 text-sm text-ink-secondary">
+                <div className="mt-3 rounded bg-linen p-3 text-sm text-ink-secondary">
                   <span className="mb-1 inline-flex items-center gap-1.5 font-semibold text-ink">
                     <MessageSquareReply size={14} aria-hidden="true" /> Réponse de l’établissement
                   </span>

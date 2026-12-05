@@ -38,7 +38,7 @@ function ClaimsList({ space, base }: { space: ClaimSpace; base: string }) {
     <ul className="flex flex-col gap-2">
       {items.map((c) => (
         <li key={c.id}>
-          <Link to={`${base}/${c.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-4 hover:bg-linen">
+          <Link to={`${base}/${c.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-surface p-4 hover:bg-linen">
             <span>
               <span className="block font-semibold text-ink">
                 #{c.id} · {c.subject}
@@ -78,7 +78,7 @@ function NewClaimForm({ reservations }: { reservations: Reservation[] }) {
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="rounded-xl border border-line bg-surface p-5">
+    <form onSubmit={(e) => void submit(e)} className="rounded border border-line bg-surface p-5">
       <h2 className="mb-3 text-base font-bold text-ink">Ouvrir une réclamation</h2>
       <div className="grid gap-x-3 sm:grid-cols-2">
         <Field label="Réservation">
@@ -105,7 +105,7 @@ function NewClaimForm({ reservations }: { reservations: Reservation[] }) {
           maxLength={3000}
           required
           minLength={10}
-          className="w-full rounded-md border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
+          className="w-full rounded border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
         />
       </Field>
       {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
@@ -138,7 +138,7 @@ function DecisionForm({ claim, onChange }: { claim: ClaimDetail; onChange: (c: C
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="rounded-xl border border-dashed border-line bg-surface p-4">
+    <form onSubmit={(e) => void submit(e)} className="rounded border border-dashed border-line bg-surface p-4">
       <p className="mb-3 font-semibold text-ink">Décision de Staydine</p>
       <div className="grid gap-x-3 sm:grid-cols-2">
         <Field label="Issue">

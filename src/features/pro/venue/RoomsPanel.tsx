@@ -27,7 +27,7 @@ function RoomRow({ room, onSaved }: { room: ApiRoom; onSaved: (room: ApiRoom) =>
   const dirty = Number(price) !== Number(room.price) || Number(capacity) !== room.capacity;
 
   return (
-    <article className="rounded-xl border border-line bg-surface p-4">
+    <article className="rounded border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-ink">
           {room.type} · n° {room.room_number}
@@ -77,7 +77,7 @@ function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: Ap
   };
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-dashed border-line bg-surface p-4">
+    <form onSubmit={submit} className="rounded border border-dashed border-line bg-surface p-4">
       <p className="mb-3 font-semibold text-ink">Ajouter une chambre</p>
       <div className="grid gap-x-3 sm:grid-cols-4">
         <Field label="Numéro"><Input value={form.room_number} onChange={(e) => set('room_number')(e.target.value)} required maxLength={20} /></Field>

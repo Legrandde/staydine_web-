@@ -81,7 +81,7 @@ export function AdminUsersPage({ currentUserId }: { currentUserId: number }) {
             {res.data.map((u) => {
               const self = u.id === currentUserId;
               return (
-                <article key={u.id} className="rounded-xl border border-line bg-surface p-4">
+                <article key={u.id} className="rounded border border-line bg-surface p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold text-ink">{u.name}</p>

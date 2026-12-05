@@ -85,7 +85,7 @@ export function Button({
     <button
       type={type}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55',
+        'inline-flex items-center justify-center gap-2 rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55',
         BUTTON_VARIANTS[variant],
         BUTTON_SIZES[size ?? DEFAULT_SIZE[variant]],
         block && 'w-full',
@@ -112,7 +112,7 @@ export function IconButton({
     <button
       type="button"
       className={cx(
-        'grid shrink-0 place-items-center rounded-full',
+        'grid shrink-0 place-items-center rounded',
         small ? 'size-[30px]' : 'size-8',
         ICON_TONES[tone],
         className
@@ -131,7 +131,7 @@ export function Chip({
     <button
       type="button"
       className={cx(
-        'rounded-md border px-[13px] py-[7px] text-[13px] font-semibold',
+        'rounded border px-[13px] py-[7px] text-[13px] font-semibold',
         active ? 'border-espresso bg-espresso text-white' : 'border-line bg-surface text-ink-secondary',
         className
       )}
@@ -148,7 +148,7 @@ export function SlotButton({
     <button
       type="button"
       className={cx(
-        'rounded-md px-[11px] py-1.5 text-xs font-semibold transition-colors hover:bg-espresso hover:text-white',
+        'rounded px-[11px] py-1.5 text-xs font-semibold transition-colors hover:bg-espresso hover:text-white',
         active ? 'bg-espresso text-white' : 'bg-linen text-espresso'
       )}
       {...props}
@@ -172,7 +172,7 @@ export function Badge({ tone = 'ok', children }: { tone?: Tone; children: ReactN
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-[5px] rounded-md px-[9px] py-1 text-xs font-semibold',
+        'inline-flex items-center gap-[5px] rounded px-[9px] py-1 text-xs font-semibold',
         TONES[tone]
       )}
     >
@@ -194,7 +194,7 @@ export function Alert({
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cx(
-        'flex w-full items-center gap-[5px] rounded-lg px-3.5 py-2.5 text-xs font-semibold',
+        'flex w-full items-center gap-[5px] rounded px-3.5 py-2.5 text-xs font-semibold',
         TONES[tone],
         className
       )}
@@ -218,7 +218,7 @@ export function RatingBadge({
   const { score10, text } = scoreLabel(rating);
   return (
     <div className={cx('flex items-center gap-2 text-xs', className ?? 'mt-1')}>
-      <span className="rounded-md rounded-bl-none bg-accent px-1.5 py-[3px] font-bold text-ink">
+      <span className="rounded rounded-bl-none bg-accent px-1.5 py-[3px] font-bold text-ink">
         {score10}
       </span>
       <span className="font-bold text-ink">{text}</span>
@@ -232,7 +232,7 @@ export function RatingBadge({
 /* ----------------------------------- Forms ---------------------------------- */
 
 const FIELD =
-  'w-full rounded-md border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft';
+  'w-full rounded border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft';
 
 /** Labelled form row. `group` renders a plain container (for chip/slot pickers). */
 export function Field({ label, group, children }: { label: string; group?: boolean; children: ReactNode }) {
@@ -277,7 +277,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cx(
-          'no-scrollbar max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-modal',
+          'no-scrollbar max-h-[90vh] w-full overflow-y-auto rounded border border-line bg-surface p-6 shadow-modal',
           className
         )}
         onClick={(e) => e.stopPropagation()}
@@ -392,9 +392,9 @@ export function Stepper({
         </span>
         <span className="text-ink">{steps[safeCurrent]}</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-linen">
+      <div className="h-1.5 w-full overflow-hidden rounded bg-linen">
         <div
-          className="h-full rounded-full bg-espresso transition-all duration-300"
+          className="h-full rounded bg-espresso transition-all duration-300"
           style={{ width: `${pct}%` }}
         />
       </div>

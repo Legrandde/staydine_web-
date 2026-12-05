@@ -48,7 +48,7 @@ export function ContactVenueButton({ type, id, name, phone }: { type: FavoriteTy
       {phone ? (
         <a
           href={`tel:${phone.replace(/\s/g, '')}`}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-ink hover:bg-linen"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded px-3 text-sm font-semibold text-ink hover:bg-linen"
           aria-label={`Appeler ${name}`}
         >
           <Phone size={15} /> {phone}
@@ -67,7 +67,7 @@ export function ContactVenueButton({ type, id, name, phone }: { type: FavoriteTy
                 rows={4}
                 maxLength={3000}
                 required
-                className="w-full rounded-md border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
+                className="w-full rounded border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
               />
             </Field>
             {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}

@@ -57,7 +57,7 @@ export function ClaimThread({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-xl border border-line bg-surface p-4">
+      <div className="rounded border border-line bg-surface p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="font-semibold text-ink">
@@ -71,7 +71,7 @@ export function ClaimThread({
           <Badge tone={CLAIM_TONE[claim.status]}>{CLAIM_STATUS_LABELS[claim.status]}</Badge>
         </div>
         {claim.resolution ? (
-          <p className="mt-3 rounded-lg bg-linen p-3 text-sm text-ink">
+          <p className="mt-3 rounded bg-linen p-3 text-sm text-ink">
             <span className="font-semibold">Décision de Staydine : </span>
             {claim.resolution}
             {claim.refund_amount ? ` Remboursement : ${formatFCFA(claim.refund_amount)}.` : ''}
@@ -81,7 +81,7 @@ export function ClaimThread({
 
       <ol className="flex flex-col gap-2" aria-label="Échanges">
         {claim.messages.map((m) => (
-          <li key={m.id} className={cx('max-w-[85%] rounded-xl border p-3', m.author_role === mine ? 'self-end border-espresso/20 bg-linen' : 'self-start border-line bg-surface')}>
+          <li key={m.id} className={cx('max-w-[85%] rounded border p-3', m.author_role === mine ? 'self-end border-espresso/20 bg-linen' : 'self-start border-line bg-surface')}>
             <p className="text-xs font-semibold text-ink-secondary">
               {m.author_name ?? ROLE_LABEL[m.author_role]} · {ROLE_LABEL[m.author_role]} · {when(m.created_at)}
             </p>
@@ -102,7 +102,7 @@ export function ClaimThread({
             maxLength={3000}
             aria-label="Votre message"
             placeholder="Votre message…"
-            className="w-full rounded-md border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
+            className="w-full rounded border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
           />
           <div>
             <Button type="submit" size="sm" variant="secondary" disabled={busy || body.trim().length < 2}>

@@ -24,7 +24,7 @@ function SenegalFlag() {
       width="18"
       height="12"
       viewBox="0 0 18 12"
-      className="shrink-0 rounded-[2px]"
+      className="shrink-0 rounded"
       aria-label="Sénégal"
     >
       <rect width="6" height="12" fill="#00853F" />
@@ -110,7 +110,7 @@ export function SiteHeader({
 
           {/* Desktop actions */}
           <div className="hidden items-center gap-2 md:flex">
-            <span className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold text-linen/85">
+            <span className="inline-flex items-center gap-2 rounded px-3 py-2 text-[13px] font-semibold text-linen/85">
               <SenegalFlag />
               <span>FCFA</span>
             </span>
@@ -167,7 +167,7 @@ export function SiteHeader({
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-              className="grid size-10 place-items-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20"
+              className="grid size-10 place-items-center rounded bg-white/10 text-white transition-colors hover:bg-white/20"
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -199,7 +199,7 @@ export function SiteHeader({
                   onClick={() => handleMobileAction(() => onNavigate(item.id))}
                   aria-current={activeTab === item.id ? 'page' : undefined}
                   className={cx(
-                    'flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm font-semibold transition-colors',
+                    'flex items-center gap-3 rounded px-3.5 py-2.5 text-left text-sm font-semibold transition-colors',
                     activeTab === item.id
                       ? 'bg-white/15 text-white'
                       : 'text-linen/80 hover:bg-white/10 hover:text-white'
@@ -215,7 +215,7 @@ export function SiteHeader({
               <button
                 type="button"
                 onClick={() => handleMobileAction(onPartner)}
-                className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm font-semibold text-linen/90 hover:bg-white/10 hover:text-white"
+                className="flex items-center gap-3 rounded px-3.5 py-2.5 text-left text-sm font-semibold text-linen/90 hover:bg-white/10 hover:text-white"
               >
                 <Building2 size={16} />
                 <span>Ajouter votre établissement</span>
@@ -311,7 +311,7 @@ export function SiteFooter({
           </div>
 
           {subscribed ? (
-            <div className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold text-white">
+            <div className="inline-flex items-center gap-2 rounded bg-white/10 px-4 py-3 text-sm font-semibold text-white">
               <CheckCircle2 size={16} /> Inscription confirmée pour {newsletterEmail}
             </div>
           ) : (
@@ -328,11 +328,11 @@ export function SiteFooter({
                 placeholder="Votre adresse email"
                 value={newsletterEmail}
                 onChange={(e) => setNewsletterEmail(e.target.value)}
-                className="h-11 flex-1 rounded-lg border border-white/15 bg-white/8 px-4 text-sm text-white outline-none placeholder:text-linen/50 focus:border-linen"
+                className="h-11 flex-1 rounded border border-white/15 bg-white/8 px-4 text-sm text-white outline-none placeholder:text-linen/50 focus:border-linen"
               />
               <button
                 type="submit"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-linen px-5 text-sm font-bold text-espresso transition-colors hover:bg-white"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded bg-linen px-5 text-sm font-bold text-espresso transition-colors hover:bg-white"
               >
                 S’inscrire <ArrowRight size={15} />
               </button>

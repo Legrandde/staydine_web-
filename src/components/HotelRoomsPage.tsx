@@ -155,7 +155,7 @@ export function HotelRoomsPage({
               <article
                 key={r.id}
                 className={cx(
-                  'overflow-hidden rounded-2xl transition-colors',
+                  'overflow-hidden rounded transition-colors',
                   isSelected
                     ? 'border-2 border-espresso bg-linen/60'
                     : 'border border-line bg-surface hover:border-line-strong'
@@ -168,7 +168,7 @@ export function HotelRoomsPage({
                     <button
                       type="button"
                       onClick={() => setTourKey(`room:${hotel.id}:${r.id}`)}
-                      className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-espresso/90 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-espresso"
+                      className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded bg-espresso/90 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-espresso"
                     >
                       <Compass size={13} /> Visite 360°
                     </button>
@@ -256,7 +256,7 @@ export function HotelRoomsPage({
                           key={`${r.id}-g-${idx}`}
                           src={src}
                           alt={`${r.name} vue ${idx + 1}`}
-                          className="h-24 w-full rounded-lg object-cover sm:h-28"
+                          className="h-24 w-full rounded object-cover sm:h-28"
                         />
                       ))}
                     </div>
@@ -270,7 +270,7 @@ export function HotelRoomsPage({
         {/* Sticky Reservation Sidebar */}
         {room ? (
           <aside className="lg:sticky lg:top-[126px]">
-            <div className="rounded-2xl border border-line-strong bg-surface p-[22px]">
+            <div className="rounded border border-line-strong bg-surface p-[22px]">
               <div className="mb-3.5">
                 <div className="text-[11px] text-ink-muted">Chambre sélectionnée</div>
                 <div className="text-base font-bold text-ink">{room.name}</div>

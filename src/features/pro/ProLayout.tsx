@@ -97,7 +97,7 @@ export function ProLayout({
           onClick={onNavigate}
           className="mb-7 flex items-center gap-3 px-2"
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#2F80ED] text-white shadow-[0_6px_16px_rgba(47,128,237,0.28)]">
+          <span className="grid size-9 shrink-0 place-items-center rounded bg-[#2F80ED] text-white shadow-[0_6px_16px_rgba(47,128,237,0.28)]">
             <Store size={19} />
           </span>
           <div className="min-w-0">
@@ -105,7 +105,7 @@ export function ProLayout({
               <span className="text-[17px] font-extrabold tracking-[-0.025em] text-[#0F172A]">
                 Staydine
               </span>
-              <span className="rounded-md bg-[#EBF3FE] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#2F80ED] uppercase">
+              <span className="rounded bg-[#EBF3FE] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#2F80ED] uppercase">
                 Pro
               </span>
             </div>
@@ -129,7 +129,7 @@ export function ProLayout({
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cx(
-                        'group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all',
+                        'group relative flex items-center justify-between rounded px-3 py-2.5 text-[13.5px] font-semibold transition-all',
                         isActive
                           ? 'bg-[#F1F6FE] text-[#2F80ED]'
                           : 'text-[#64748B] hover:bg-[#F7F9FC] hover:text-[#0F172A]'
@@ -139,7 +139,7 @@ export function ProLayout({
                     {({ isActive }) => (
                       <>
                         {isActive ? (
-                          <span className="absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#2F80ED]" />
+                          <span className="absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r bg-[#2F80ED]" />
                         ) : null}
                         <span className="flex items-center gap-3">
                           <Icon
@@ -164,7 +164,7 @@ export function ProLayout({
           <Link
             to="/admin"
             onClick={onNavigate}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#0F172A]"
+            className="flex items-center gap-3 rounded px-3 py-2 text-[13px] font-semibold text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#0F172A]"
           >
             <ShieldCheck size={16} className="text-[#94A3B8]" />
             <span>Backoffice Admin</span>
@@ -173,7 +173,7 @@ export function ProLayout({
         <Link
           to="/compte"
           onClick={onNavigate}
-          className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#0F172A]"
+          className="flex items-center gap-3 rounded px-3 py-2 text-[13px] font-semibold text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#0F172A]"
         >
           <UserCircle2 size={16} className="text-[#94A3B8]" />
           <span>Mon compte client</span>
@@ -181,7 +181,7 @@ export function ProLayout({
         <Link
           to="/"
           onClick={onNavigate}
-          className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#0F172A]"
+          className="flex items-center gap-3 rounded px-3 py-2 text-[13px] font-semibold text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#0F172A]"
         >
           <ArrowLeft size={16} className="text-[#94A3B8]" />
           <span>Retour au site</span>
@@ -192,7 +192,7 @@ export function ProLayout({
             onNavigate?.();
             onLogout();
           }}
-          className="mt-1 flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#EF4444] transition-colors hover:bg-[#FEE2E2]/70"
+          className="mt-1 flex items-center gap-3 rounded px-3 py-2 text-[13px] font-semibold text-[#EF4444] transition-colors hover:bg-[#FEE2E2]/70"
         >
           <LogOut size={16} />
           <span>Déconnexion</span>
@@ -252,7 +252,7 @@ export function ProLayout({
               type="button"
               onClick={() => setMobileOpen((o) => !o)}
               aria-label="Ouvrir la navigation"
-              className="grid size-9 shrink-0 place-items-center rounded-xl border border-[#E8EEF5] bg-[#F7F9FC] text-[#0F172A] lg:hidden"
+              className="grid size-9 shrink-0 place-items-center rounded border border-[#E8EEF5] bg-[#F7F9FC] text-[#0F172A] lg:hidden"
             >
               {mobileOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -267,13 +267,13 @@ export function ProLayout({
           <div className="flex items-center gap-3">
             <Link
               to="/pro/check-in"
-              className="hidden items-center gap-2 rounded-xl bg-[#2F80ED] px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_12px_rgba(47,128,237,0.25)] transition-colors hover:bg-[#1D6FE0] sm:inline-flex"
+              className="hidden items-center gap-2 rounded bg-[#2F80ED] px-3.5 py-2 text-xs font-bold text-white shadow-[0_4px_12px_rgba(47,128,237,0.25)] transition-colors hover:bg-[#1D6FE0] sm:inline-flex"
             >
               <QrCode size={15} /> Scanner un Pass QR
             </Link>
             <Link
               to="/compte"
-              className="flex items-center gap-2.5 rounded-2xl border border-[#E8EEF5] bg-[#F7F9FC] py-1.5 pr-3.5 pl-1.5 transition-colors hover:border-[#2F80ED]/40"
+              className="flex items-center gap-2.5 rounded border border-[#E8EEF5] bg-[#F7F9FC] py-1.5 pr-3.5 pl-1.5 transition-colors hover:border-[#2F80ED]/40"
             >
               <img
                 src="/images/avatar.jpg"

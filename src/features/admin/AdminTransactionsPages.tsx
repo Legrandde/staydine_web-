@@ -79,7 +79,7 @@ export function AdminReservationsPage() {
       {!items ? (
         <p className="text-sm text-ink-secondary">Chargement…</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+        <div className="overflow-x-auto rounded border border-line bg-surface">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="bg-linen text-xs text-ink-secondary">
               <tr>
@@ -173,7 +173,7 @@ export function AdminPaymentsPage() {
           <p className="text-sm text-ink-secondary">
             {res.totals.count} paiement(s) · encaissé net {formatFCFA(res.totals.collected)} · remboursé {formatFCFA(res.totals.refunded)} · commission {formatFCFA(res.totals.commission)} · à reverser {formatFCFA(res.totals.payout)}
           </p>
-          <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+          <div className="overflow-x-auto rounded border border-line bg-surface">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-linen text-xs text-ink-secondary">
                 <tr>

@@ -271,7 +271,7 @@ export function RestaurantDetailPage({
                   disabled={tooSmall}
                   onClick={() => setSelectedTableId(isSelected ? null : t.id)}
                   className={cx(
-                    'flex items-center justify-between gap-3 rounded-xl p-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                    'flex items-center justify-between gap-3 rounded p-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                     isSelected ? 'border-2 border-espresso bg-linen/60' : 'border border-line bg-surface hover:border-line-strong'
                   )}
                 >
@@ -302,14 +302,14 @@ export function RestaurantDetailPage({
               <div
                 key={item.id}
                 className={cx(
-                  'flex items-center justify-between gap-3.5 rounded-xl border bg-surface p-3 transition-colors',
+                  'flex items-center justify-between gap-3.5 rounded border bg-surface p-3 transition-colors',
                   qty > 0 ? 'border-espresso bg-linen/50' : 'border-line'
                 )}
               >
                 <img
                   src={item.image}
                   alt={item.name}
-                  className="size-16 shrink-0 rounded-lg object-cover sm:size-[72px]"
+                  className="size-16 shrink-0 rounded object-cover sm:size-[72px]"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">

@@ -22,7 +22,7 @@ const LEADS_KEY = 'staydine_web_partner_leads';
 const STEPS = ['Catégorie', 'Identité', 'Lieu & Tarifs', 'Contact'];
 
 const inputCls =
-  'h-12 w-full rounded-xl border border-transparent bg-linen px-4 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-espresso focus:bg-surface';
+  'h-12 w-full rounded border border-transparent bg-linen px-4 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-espresso focus:bg-surface';
 
 export function AddEstablishmentPage({
   onBack,
@@ -117,7 +117,7 @@ export function AddEstablishmentPage({
     <div className="min-h-screen bg-surface p-4 sm:p-6 lg:p-8">
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-[1160px] grid-cols-1 items-stretch gap-8 lg:grid-cols-2">
         {/* Left Visual Card */}
-        <div className="relative hidden flex-col justify-between overflow-hidden rounded-[28px] bg-espresso text-white lg:flex">
+        <div className="relative hidden flex-col justify-between overflow-hidden rounded bg-espresso text-white lg:flex">
           <img
             src={isHotel ? '/images/hero-hotel.jpg' : '/images/restaut2.jpg'}
             alt={isHotel ? 'Hôtel partenaire Staydine' : 'Restaurant partenaire Staydine'}
@@ -159,7 +159,7 @@ export function AddEstablishmentPage({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-semibold text-ink-secondary transition-colors hover:bg-linen hover:text-ink"
+              className="inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-[13px] font-semibold text-ink-secondary transition-colors hover:bg-linen hover:text-ink"
             >
               <ArrowLeft size={15} /> Retour à Staydine
             </button>
@@ -193,7 +193,7 @@ export function AddEstablishmentPage({
             ) : null}
 
             {submitted ? (
-              <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
+              <div className="flex flex-col gap-4 rounded border border-line bg-surface p-5">
                 <Alert>
                   <CheckCircle2 size={16} className="shrink-0" />
                   <span>
@@ -208,13 +208,13 @@ export function AddEstablishmentPage({
                   <button
                     type="button"
                     onClick={() => onCreateAccount(submitted.type)}
-                    className="h-11 w-full rounded-xl bg-espresso text-sm font-bold text-white hover:bg-espresso-hover"
+                    className="h-11 w-full rounded bg-espresso text-sm font-bold text-white hover:bg-espresso-hover"
                   >
                     Créer mon compte {submitted.type === 'hotel' ? 'hôtelier' : 'restaurateur'}
                   </button>
                   <a
                     href={mailtoHref}
-                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface text-sm font-semibold text-ink hover:bg-canvas"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded border border-line bg-surface text-sm font-semibold text-ink hover:bg-canvas"
                   >
                     <Mail size={15} /> Envoyer le dossier par email
                   </a>
@@ -262,19 +262,19 @@ export function AddEstablishmentPage({
                           aria-checked={active}
                           onClick={() => setType(card.id)}
                           className={cx(
-                            'flex flex-col items-start gap-3 rounded-2xl border-2 p-5 text-left transition-colors',
+                            'flex flex-col items-start gap-3 rounded border-2 p-5 text-left transition-colors',
                             active
                               ? 'border-espresso bg-linen/70'
                               : 'border-line bg-surface hover:border-line-strong'
                           )}
                         >
                           <div className="flex w-full items-center justify-between">
-                            <span className="grid size-10 place-items-center rounded-xl bg-surface text-espresso">
+                            <span className="grid size-10 place-items-center rounded bg-surface text-espresso">
                               {card.icon}
                             </span>
                             <span
                               className={cx(
-                                'grid size-5 place-items-center rounded-full border-2 transition-colors',
+                                'grid size-5 place-items-center rounded border-2 transition-colors',
                                 active ? 'border-espresso bg-espresso' : 'border-line-strong bg-surface'
                               )}
                             >
@@ -349,7 +349,7 @@ export function AddEstablishmentPage({
                     />
                     <textarea
                       rows={3}
-                      className="w-full rounded-xl border border-transparent bg-linen px-4 py-3 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-espresso focus:bg-surface"
+                      className="w-full rounded border border-transparent bg-linen px-4 py-3 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-espresso focus:bg-surface"
                       placeholder={
                         isHotel
                           ? 'Décrivez brièvement vos chambres, vue mer, piscine...'
@@ -364,7 +364,7 @@ export function AddEstablishmentPage({
                 {/* Step 3: Contact & Summary */}
                 {step === 3 ? (
                   <>
-                    <div className="rounded-xl bg-canvas p-3.5 text-xs text-ink-secondary">
+                    <div className="rounded bg-canvas p-3.5 text-xs text-ink-secondary">
                       <div className="font-bold text-ink">
                         {name}, {isHotel ? 'Hôtel' : 'Restaurant'}
                       </div>
@@ -399,14 +399,14 @@ export function AddEstablishmentPage({
                         setError('');
                         setStep((s) => Math.max(0, s - 1));
                       }}
-                      className="h-12 flex-1 rounded-xl bg-linen text-sm font-semibold text-ink hover:bg-linen-hover"
+                      className="h-12 flex-1 rounded bg-linen text-sm font-semibold text-ink hover:bg-linen-hover"
                     >
                       Précédent
                     </button>
                   ) : null}
                   <button
                     type="submit"
-                    className="inline-flex h-12 flex-[1.6] items-center justify-center gap-2 rounded-xl bg-espresso text-sm font-bold text-white transition-colors hover:bg-espresso-hover"
+                    className="inline-flex h-12 flex-[1.6] items-center justify-center gap-2 rounded bg-espresso text-sm font-bold text-white transition-colors hover:bg-espresso-hover"
                   >
                     {step === 0 ? (
                       <>

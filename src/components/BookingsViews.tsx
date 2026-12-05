@@ -86,7 +86,7 @@ export function BookingsView({
       ) : null}
 
       {visible.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-canvas p-10 text-center text-sm text-ink-secondary">
+        <div className="rounded border border-line bg-canvas p-10 text-center text-sm text-ink-secondary">
           Aucune réservation dans cette catégorie.
         </div>
       ) : (
@@ -94,7 +94,7 @@ export function BookingsView({
           {visible.map((item) => (
             <article
               key={item.id}
-              className="overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-line-strong"
+              className="overflow-hidden rounded border border-line bg-surface transition-colors hover:border-line-strong"
             >
               <div className="flex flex-col lg:flex-row">
                 {/* Venue Photo */}
@@ -104,7 +104,7 @@ export function BookingsView({
                     alt={item.venueName}
                     className="size-full object-cover"
                   />
-                  <span className="absolute top-3 left-3 rounded-md bg-espresso/90 px-2.5 py-1 text-[11px] font-bold text-white">
+                  <span className="absolute top-3 left-3 rounded bg-espresso/90 px-2.5 py-1 text-[11px] font-bold text-white">
                     {item.kind === 'hotel' ? 'Hôtel' : 'Restaurant'}
                   </span>
                 </div>
@@ -145,7 +145,7 @@ export function BookingsView({
                     </div>
 
                     {item.preOrderItems?.length ? (
-                      <div className="mt-3 rounded-lg bg-canvas px-3 py-2 text-xs text-ink-secondary">
+                      <div className="mt-3 rounded bg-canvas px-3 py-2 text-xs text-ink-secondary">
                         <strong className="text-ink">Menu inclus :</strong>{' '}
                         {item.preOrderItems.map((p) => `${p.quantity} × ${p.name}`).join(', ')}
                       </div>
@@ -375,7 +375,7 @@ export function ProScannerView({
 
       <div className="mb-4">
         {cameraOpen ? (
-          <div className="overflow-hidden rounded-xl border border-line bg-espresso">
+          <div className="overflow-hidden rounded border border-line bg-espresso">
             <video ref={videoRef} className="h-[260px] w-full object-cover" muted playsInline />
             <div className="flex items-center justify-between px-4 py-2.5 text-xs text-white">
               <span>Placez le Pass QR devant la caméra…</span>
@@ -409,7 +409,7 @@ export function ProScannerView({
       ) : null}
 
       {result ? (
-        <div className="mt-5 rounded-xl border border-line bg-surface p-[18px]">
+        <div className="mt-5 rounded border border-line bg-surface p-[18px]">
           <Badge tone={result.valid || result.message === 'Check-in validé' ? 'ok' : 'danger'}>
             <CheckCircle2 size={14} /> {result.message}
           </Badge>

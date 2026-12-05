@@ -96,7 +96,7 @@ const ACTOR_META: Record<
 };
 
 const inputCls =
-  'h-12 w-full rounded-xl border border-transparent bg-linen px-4 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-espresso focus:bg-surface';
+  'h-12 w-full rounded border border-transparent bg-linen px-4 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-espresso focus:bg-surface';
 
 export function AuthPage({
   initialMode = 'login',
@@ -284,7 +284,7 @@ export function AuthPage({
     <div className="min-h-screen bg-surface p-4 sm:p-6 lg:p-8">
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-[1160px] grid-cols-1 items-stretch gap-8 lg:grid-cols-2">
         {/* LEFT EDITORIAL VISUAL CARD */}
-        <div className="relative hidden flex-col justify-between overflow-hidden rounded-[28px] bg-espresso text-white lg:flex">
+        <div className="relative hidden flex-col justify-between overflow-hidden rounded bg-espresso text-white lg:flex">
           <img
             src={activeMeta.image}
             alt={activeMeta.label}
@@ -324,7 +324,7 @@ export function AuthPage({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-semibold text-ink-secondary transition-colors hover:bg-linen hover:text-ink"
+              className="inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-[13px] font-semibold text-ink-secondary transition-colors hover:bg-linen hover:text-ink"
             >
               <ArrowLeft size={15} /> Retour à Staydine
             </button>
@@ -381,7 +381,7 @@ export function AuthPage({
             {/* Logged-in Account Security Panel */}
             {user && step === 'form' ? (
               <div className="flex flex-col gap-4">
-                <div className="rounded-xl border border-line bg-surface p-4">
+                <div className="rounded border border-line bg-surface p-4">
                   <div className="mb-2.5 flex items-center justify-between">
                     <span className="flex items-center gap-2 text-sm font-bold">
                       <Mail size={16} /> Vérification Email (OTP)
@@ -411,7 +411,7 @@ export function AuthPage({
                   ) : null}
                 </div>
 
-                <div className="rounded-xl border border-line bg-surface p-4">
+                <div className="rounded border border-line bg-surface p-4">
                   <div className="mb-2.5 flex items-center justify-between">
                     <span className="flex items-center gap-2 text-sm font-bold">
                       <ShieldCheck size={16} /> Double authentification (2FA)
@@ -433,7 +433,7 @@ export function AuthPage({
                         Scannez ce QR code avec Google Authenticator ou Authy :
                       </p>
                       {totpQrUrl ? <img src={totpQrUrl} alt="TOTP QR" width={170} height={170} /> : null}
-                      <code className="rounded-md bg-linen px-2.5 py-1.5 text-xs">{totpSetup.secret}</code>
+                      <code className="rounded bg-linen px-2.5 py-1.5 text-xs">{totpSetup.secret}</code>
                       <div className="flex w-full gap-2">
                         <Input
                           placeholder="Code 6 chiffres"
@@ -459,7 +459,7 @@ export function AuthPage({
             ) : step === 'totp' ? (
               <form onSubmit={handleTotpLogin} className="flex flex-col gap-4">
                 <input
-                  className="h-12 w-full rounded-xl border border-transparent bg-linen px-4 text-center text-base font-semibold tracking-[0.25em] text-ink outline-none focus:border-espresso focus:bg-surface"
+                  className="h-12 w-full rounded border border-transparent bg-linen px-4 text-center text-base font-semibold tracking-[0.25em] text-ink outline-none focus:border-espresso focus:bg-surface"
                   placeholder="000 000"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
@@ -469,7 +469,7 @@ export function AuthPage({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="h-12 w-full rounded-xl bg-espresso text-sm font-bold text-white transition-colors hover:bg-espresso-hover disabled:opacity-55"
+                  className="h-12 w-full rounded bg-espresso text-sm font-bold text-white transition-colors hover:bg-espresso-hover disabled:opacity-55"
                 >
                   {loading ? 'Vérification...' : 'Valider la connexion 2FA'}
                 </button>
@@ -482,7 +482,7 @@ export function AuthPage({
                   </div>
                 ) : null}
                 <input
-                  className="h-12 w-full rounded-xl border border-transparent bg-linen px-4 text-center text-base font-semibold tracking-[0.25em] text-ink outline-none focus:border-espresso focus:bg-surface"
+                  className="h-12 w-full rounded border border-transparent bg-linen px-4 text-center text-base font-semibold tracking-[0.25em] text-ink outline-none focus:border-espresso focus:bg-surface"
                   placeholder="000 000"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
@@ -493,14 +493,14 @@ export function AuthPage({
                   <button
                     type="button"
                     onClick={onBack}
-                    className="h-12 flex-1 rounded-xl bg-linen text-sm font-semibold text-ink hover:bg-linen-hover"
+                    className="h-12 flex-1 rounded bg-linen text-sm font-semibold text-ink hover:bg-linen-hover"
                   >
                     Plus tard
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="h-12 flex-1 rounded-xl bg-espresso text-sm font-bold text-white hover:bg-espresso-hover disabled:opacity-55"
+                    className="h-12 flex-1 rounded bg-espresso text-sm font-bold text-white hover:bg-espresso-hover disabled:opacity-55"
                   >
                     Vérifier
                   </button>
@@ -555,7 +555,7 @@ export function AuthPage({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-1 h-12 w-full rounded-xl bg-espresso text-sm font-bold text-white transition-colors hover:bg-espresso-hover disabled:opacity-55"
+                  className="mt-1 h-12 w-full rounded bg-espresso text-sm font-bold text-white transition-colors hover:bg-espresso-hover disabled:opacity-55"
                 >
                   {loading ? 'Chargement...' : 'Se connecter'}
                 </button>
@@ -703,7 +703,7 @@ export function AuthPage({
                         setError('');
                         setRegStep((s) => Math.max(0, s - 1));
                       }}
-                      className="h-12 flex-1 rounded-xl bg-linen text-sm font-semibold text-ink hover:bg-linen-hover"
+                      className="h-12 flex-1 rounded bg-linen text-sm font-semibold text-ink hover:bg-linen-hover"
                     >
                       Précédent
                     </button>
@@ -711,7 +711,7 @@ export function AuthPage({
                   <button
                     type="submit"
                     disabled={loading}
-                    className="inline-flex h-12 flex-[1.5] items-center justify-center gap-2 rounded-xl bg-espresso text-sm font-bold text-white transition-colors hover:bg-espresso-hover disabled:opacity-55"
+                    className="inline-flex h-12 flex-[1.5] items-center justify-center gap-2 rounded bg-espresso text-sm font-bold text-white transition-colors hover:bg-espresso-hover disabled:opacity-55"
                   >
                     {regStep < lastFormStep ? (
                       <>

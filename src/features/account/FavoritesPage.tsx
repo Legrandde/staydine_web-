@@ -64,7 +64,7 @@ export function FavoritesPage({
         {searches.length === 0 ? (
           <p className="text-sm text-ink-secondary">Vos recherches apparaîtront ici.</p>
         ) : (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className="divide-y divide-line rounded border border-line bg-surface">
             {searches.map((s) => (
               <li key={s.id} className="flex items-center gap-2 px-4 py-2.5">
                 <button type="button" className="flex flex-1 items-center gap-2 text-left text-sm text-ink hover:underline" onClick={() => onPickSearch(s)}>

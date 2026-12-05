@@ -33,7 +33,7 @@ function ReplyForm({ review, onSaved }: { review: HostReview; onSaved: (reply: s
         rows={2}
         aria-label="Votre réponse publique"
         placeholder="Votre réponse, visible par tous…"
-        className="w-full rounded-md border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
+        className="w-full rounded border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
       />
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <div>
@@ -76,7 +76,7 @@ export function HostReviewsPage() {
   if (!items) return <p className="text-sm text-ink-secondary">Chargement des avis…</p>;
   if (items.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-line bg-surface p-8 text-center">
+      <div className="rounded border border-dashed border-line bg-surface p-8 text-center">
         <p className="font-semibold text-ink">Aucun avis pour l’instant</p>
         <p className="mt-1 text-sm text-ink-secondary">Vos clients pourront noter leur visite après le check-in.</p>
       </div>
@@ -86,7 +86,7 @@ export function HostReviewsPage() {
   return (
     <div className="flex flex-col gap-3">
       {items.map((r) => (
-        <article key={r.id} className="rounded-xl border border-line bg-surface p-4">
+        <article key={r.id} className="rounded border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-semibold text-ink">
               {r.author} · {r.venue_name}

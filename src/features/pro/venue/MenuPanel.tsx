@@ -22,7 +22,7 @@ function MenuRow({ item, onSaved, onDeleted }: { item: ApiMenuItem; onSaved: (i:
   };
 
   return (
-    <article className="rounded-xl border border-line bg-surface p-4">
+    <article className="rounded border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-semibold text-ink">{item.name}</p>
@@ -103,7 +103,7 @@ export function MenuPanel({ restaurantId, items, onChange }: { restaurantId: num
           onDeleted={() => onChange(items.filter((i) => i.id !== item.id))}
         />
       ))}
-      <form onSubmit={add} className="rounded-xl border border-dashed border-line bg-surface p-4">
+      <form onSubmit={add} className="rounded border border-dashed border-line bg-surface p-4">
         <p className="mb-3 font-semibold text-ink">Ajouter un plat</p>
         <div className="grid gap-x-3 sm:grid-cols-[2fr_3fr_1fr]">
           <Field label="Nom"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required maxLength={120} /></Field>

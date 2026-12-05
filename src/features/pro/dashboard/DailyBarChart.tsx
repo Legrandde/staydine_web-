@@ -38,7 +38,7 @@ export function DailyBarChart({
   const active = hover !== null ? points[hover] : null;
 
   return (
-    <figure className="rounded-xl border border-line bg-surface p-4">
+    <figure className="rounded border border-line bg-surface p-4">
       <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-sm font-semibold text-ink">{title}</span>
         <span className="text-xs text-ink-secondary">

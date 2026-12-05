@@ -41,7 +41,7 @@ export function HotelDetailPage({
         <div className="mt-1 text-xs font-semibold text-success">Remise membre -15 % incluse</div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-linen p-3.5 text-xs">
+      <div className="grid grid-cols-2 gap-2.5 rounded bg-linen p-3.5 text-xs">
         <div>
           <div className="text-ink-muted">Chambres</div>
           <div className="mt-0.5 flex items-center gap-1.5 font-bold text-ink">
@@ -93,7 +93,7 @@ export function HotelDetailPage({
       </DetailBlock>
 
       <DetailBlock title="Chambres et suites">
-        <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-line bg-canvas p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 rounded border border-line bg-canvas p-5 sm:flex-row sm:items-center">
           <div>
             <div className="text-base font-bold text-ink">
               {hotel.rooms.length} catégorie{hotel.rooms.length > 1 ? 's' : ''} de chambres disponibles

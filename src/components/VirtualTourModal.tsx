@@ -148,13 +148,13 @@ export function VirtualTourModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="no-scrollbar max-h-[92vh] w-full max-w-[920px] overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-modal sm:p-6"
+        className="no-scrollbar max-h-[92vh] w-full max-w-[920px] overflow-y-auto rounded border border-line bg-surface p-5 shadow-modal sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-lg bg-espresso text-white">
+            <span className="grid size-9 place-items-center rounded bg-espresso text-white">
               <Compass size={18} />
             </span>
             <div>
@@ -180,7 +180,7 @@ export function VirtualTourModal({
               type="button"
               onClick={onClose}
               aria-label="Fermer"
-              className="grid size-9 place-items-center rounded-full bg-linen text-ink hover:bg-linen-hover"
+              className="grid size-9 place-items-center rounded bg-linen text-ink hover:bg-linen-hover"
             >
               <X size={18} />
             </button>
@@ -193,7 +193,7 @@ export function VirtualTourModal({
 
         {/* Add Virtual Tour Panel */}
         {adding ? (
-          <div className="mb-4 rounded-xl border border-line bg-canvas p-4">
+          <div className="mb-4 rounded border border-line bg-canvas p-4">
             <div className="mb-2 text-sm font-bold text-ink">
               Ajouter ou remplacer la visite virtuelle de « {currentScene?.label} »
             </div>
@@ -223,7 +223,7 @@ export function VirtualTourModal({
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-secondary">
               <span>Ou importez une photo panoramique 360° depuis votre appareil :</span>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-espresso px-3 py-1.5 font-semibold text-white hover:bg-espresso-hover">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-espresso px-3 py-1.5 font-semibold text-white hover:bg-espresso-hover">
                 <Upload size={13} /> Importer un panorama
                 <input type="file" accept="image/*" className="hidden" onChange={handleFileUpload} />
               </label>
@@ -232,7 +232,7 @@ export function VirtualTourModal({
         ) : null}
 
         {/* Interactive Viewer Stage */}
-        <div className="relative overflow-hidden rounded-xl border border-line bg-espresso">
+        <div className="relative overflow-hidden rounded border border-line bg-espresso">
           {embedUrl ? (
             <iframe
               src={embedUrl}
@@ -264,7 +264,7 @@ export function VirtualTourModal({
               />
 
               {/* Subtle 360 instruction & controls */}
-              <div className="pointer-events-none absolute top-3 left-3 rounded-md bg-espresso/80 px-3 py-1.5 text-xs font-semibold text-white">
+              <div className="pointer-events-none absolute top-3 left-3 rounded bg-espresso/80 px-3 py-1.5 text-xs font-semibold text-white">
                 Glissez pour explorer à 360°
               </div>
 
@@ -276,7 +276,7 @@ export function VirtualTourModal({
                     setAutoPan((v) => !v);
                   }}
                   aria-label={autoPan ? 'Mettre en pause' : 'Rotation automatique'}
-                  className="grid size-9 place-items-center rounded-lg bg-espresso/85 text-white hover:bg-espresso"
+                  className="grid size-9 place-items-center rounded bg-espresso/85 text-white hover:bg-espresso"
                 >
                   {autoPan ? <Pause size={15} /> : <Play size={15} />}
                 </button>
@@ -287,7 +287,7 @@ export function VirtualTourModal({
                     setZoom((z) => Math.max(1, Number((z - 0.15).toFixed(2))));
                   }}
                   aria-label="Dézoomer"
-                  className="grid size-9 place-items-center rounded-lg bg-espresso/85 text-white hover:bg-espresso"
+                  className="grid size-9 place-items-center rounded bg-espresso/85 text-white hover:bg-espresso"
                 >
                   <ZoomOut size={15} />
                 </button>
@@ -298,7 +298,7 @@ export function VirtualTourModal({
                     setZoom((z) => Math.min(2.1, Number((z + 0.15).toFixed(2))));
                   }}
                   aria-label="Zoomer"
-                  className="grid size-9 place-items-center rounded-lg bg-espresso/85 text-white hover:bg-espresso"
+                  className="grid size-9 place-items-center rounded bg-espresso/85 text-white hover:bg-espresso"
                 >
                   <ZoomIn size={15} />
                 </button>
@@ -325,7 +325,7 @@ export function VirtualTourModal({
                       setPanX(50);
                       setAddSuccess('');
                     }}
-                    className={`flex shrink-0 items-center gap-2.5 rounded-lg border p-1.5 pr-3 text-left transition-colors ${
+                    className={`flex shrink-0 items-center gap-2.5 rounded border p-1.5 pr-3 text-left transition-colors ${
                       isActive
                         ? 'border-espresso bg-linen'
                         : 'border-line bg-surface hover:border-line-strong'
@@ -334,7 +334,7 @@ export function VirtualTourModal({
                     <img
                       src={scene.image}
                       alt={scene.label}
-                      className="h-11 w-14 rounded-md object-cover"
+                      className="h-11 w-14 rounded object-cover"
                     />
                     <span className="max-w-[140px] truncate text-xs font-bold text-ink">
                       {scene.label}

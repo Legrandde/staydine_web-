@@ -29,7 +29,7 @@ function SecurityBox({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-line p-4">
+    <div className="rounded border border-line p-4">
       <div className="mb-2.5 flex items-center justify-between">
         <div className="flex items-center gap-2 text-[15px] font-bold">
           {icon} {title}
@@ -190,7 +190,7 @@ export function SecurityPanel({
               Scannez ce QR code avec Google Authenticator ou Authy :
             </p>
             {totpQrUrl ? <img src={totpQrUrl} alt="TOTP QR" width={180} height={180} /> : null}
-            <code className="rounded-md bg-linen px-2.5 py-1.5 text-xs">{totpSetup.secret}</code>
+            <code className="rounded bg-linen px-2.5 py-1.5 text-xs">{totpSetup.secret}</code>
             <div className="flex w-full gap-2">
               <CodeInput value={code} onChange={setCode} />
               <Button

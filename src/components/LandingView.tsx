@@ -41,7 +41,7 @@ function SenegalFlagBadge() {
       width="20"
       height="14"
       viewBox="0 0 18 12"
-      className="shrink-0 rounded-[2px] shadow-xs"
+      className="shrink-0 rounded shadow-xs"
       aria-label="Sénégal"
     >
       <rect width="6" height="12" fill="#00853F" />
@@ -77,7 +77,7 @@ const searchInput = 'w-full border-none bg-transparent text-sm font-medium text-
 
 function SearchCell({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <label className="flex min-h-12 items-center gap-2.5 rounded-lg bg-canvas px-3 py-2 text-ink-secondary">
+    <label className="flex min-h-12 items-center gap-2.5 rounded bg-canvas px-3 py-2 text-ink-secondary">
       {icon}
       {children}
     </label>
@@ -112,13 +112,13 @@ function HeroSearch({ onSearchSubmit }: Pick<Props, 'onSearchSubmit'>) {
 
   return (
     <div className="mt-[30px] w-full text-left">
-      <div className="inline-flex overflow-hidden rounded-t-lg bg-espresso/75" role="tablist">
+      <div className="inline-flex overflow-hidden rounded-t bg-espresso/75" role="tablist">
         {tab('hotels', <BedDouble size={15} />, 'Hôtels', '2')}
         {tab('restaurants', <UtensilsCrossed size={15} />, 'Restaurants', '20:00')}
       </div>
 
       <form
-        className="grid grid-cols-1 gap-1.5 rounded-xl rounded-tl-none bg-surface p-2 shadow-bar sm:grid-cols-2 lg:grid-cols-[1.45fr_1fr_0.95fr_0.85fr_auto]"
+        className="grid grid-cols-1 gap-1.5 rounded rounded-tl-none bg-surface p-2 shadow-bar sm:grid-cols-2 lg:grid-cols-[1.45fr_1fr_0.95fr_0.85fr_auto]"
         onSubmit={(e) => {
           e.preventDefault();
           onSearchSubmit({ mode, destination: destination.trim() });
@@ -164,7 +164,7 @@ function HeroSearch({ onSearchSubmit }: Pick<Props, 'onSearchSubmit'>) {
         </SearchCell>
         <button
           type="submit"
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-accent px-6 text-sm font-bold text-ink transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:col-span-2 lg:col-span-1"
+          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded bg-accent px-6 text-sm font-bold text-ink transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:col-span-2 lg:col-span-1"
         >
           <Search size={16} /> Rechercher
         </button>
@@ -214,7 +214,7 @@ export function LandingView(props: Props) {
             <div
               key={offer.mode}
               className={cx(
-                'flex items-center justify-between gap-4 rounded-xl border border-line px-5 py-[18px]',
+                'flex items-center justify-between gap-4 rounded border border-line px-5 py-[18px]',
                 offer.linen ? 'bg-linen' : 'bg-surface'
               )}
             >
@@ -225,7 +225,7 @@ export function LandingView(props: Props) {
                   {offer.cta}
                 </Button>
               </div>
-              <img src={offer.image} alt={offer.title} className="size-[108px] shrink-0 rounded-lg object-cover" />
+              <img src={offer.image} alt={offer.title} className="size-[108px] shrink-0 rounded object-cover" />
             </div>
           ))}
         </div>
@@ -243,7 +243,7 @@ export function LandingView(props: Props) {
               type="button"
               onClick={() => onSearchSubmit({ mode: 'hotels', destination: region.query })}
               className={cx(
-                'group relative overflow-hidden rounded-xl bg-espresso text-left',
+                'group relative overflow-hidden rounded bg-espresso text-left',
                 region.large ? 'h-[230px] sm:h-[260px] lg:col-span-3' : 'h-[210px] sm:h-[225px] lg:col-span-2'
               )}
             >

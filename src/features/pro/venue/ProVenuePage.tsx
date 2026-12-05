@@ -88,7 +88,7 @@ export function ProVenuePage() {
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
                 className={cx(
-                  'rounded-md px-3 py-1.5 text-sm font-semibold',
+                  'rounded px-3 py-1.5 text-sm font-semibold',
                   tab === t.id ? 'bg-espresso text-white' : 'bg-linen text-ink-secondary hover:text-ink'
                 )}
               >

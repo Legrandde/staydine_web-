@@ -8,7 +8,7 @@ import { Alert, Badge, Button, Modal } from './ui';
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-linen p-3">
+    <div className="rounded bg-linen p-3">
       <div className="text-[11px] text-ink-muted">{label}</div>
       <div className="text-sm font-semibold">{value}</div>
     </div>
@@ -84,7 +84,7 @@ export function QrPassModal({
           </Badge>
           <PaymentBadge reservation={reservation} />
         </div>
-        <div className="inline-block rounded-xl border border-line bg-surface p-3.5">
+        <div className="inline-block rounded border border-line bg-surface p-3.5">
           {qrUrl ? <img src={qrUrl} alt={reservation.code} width={210} height={210} /> : null}
         </div>
         <div>
@@ -114,7 +114,7 @@ export function QrPassModal({
       </div>
 
       {!isHotel && (reservation.tableName || reservation.preOrderItems?.length) ? (
-        <div className="mb-4 rounded-xl border border-line bg-canvas p-3.5 text-sm">
+        <div className="mb-4 rounded border border-line bg-canvas p-3.5 text-sm">
           {reservation.tableName ? (
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-ink-muted">Table réservée</span>

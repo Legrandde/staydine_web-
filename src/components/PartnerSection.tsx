@@ -4,7 +4,7 @@ import { Button } from './ui';
 /** Genius-style member conversion block (visitors only). */
 export function MemberBanner({ onOpenAuth }: { onOpenAuth: () => void }) {
   return (
-    <section className="mt-11 flex flex-wrap items-center justify-between gap-6 rounded-xl border border-line bg-linen px-8 py-7">
+    <section className="mt-11 flex flex-wrap items-center justify-between gap-6 rounded border border-line bg-linen px-8 py-7">
       <div className="max-w-[620px]">
         <h2 className="text-[22px] font-extrabold">Connectez-vous, économisez 15 % dès aujourd’hui</h2>
         <p className="mt-1.5 text-sm text-ink-secondary">
@@ -29,7 +29,7 @@ export function PartnerSection({ onAddEstablishment }: { onAddEstablishment: () 
   return (
     <section
       id="partenaires"
-      className="relative mt-11 overflow-hidden rounded-2xl bg-espresso text-white"
+      className="relative mt-11 overflow-hidden rounded bg-espresso text-white"
     >
       <img
         src="/images/partner-hospitality.jpg"

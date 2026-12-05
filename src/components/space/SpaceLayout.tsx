@@ -9,7 +9,7 @@ function SpaceSwitcher({ user, current }: { user: AuthUser | null; current: Spac
   const spaces = availableSpaces(user);
   if (spaces.length < 2) return null;
   return (
-    <div className="inline-flex rounded-lg bg-linen p-1" role="tablist" aria-label="Changer d’espace">
+    <div className="inline-flex rounded bg-linen p-1" role="tablist" aria-label="Changer d’espace">
       {spaces.map((space) => (
         <NavLink
           key={space.key}
@@ -17,7 +17,7 @@ function SpaceSwitcher({ user, current }: { user: AuthUser | null; current: Spac
           role="tab"
           aria-selected={space.key === current}
           className={cx(
-            'rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors',
+            'rounded px-3 py-1.5 text-[13px] font-semibold transition-colors',
             space.key === current ? 'bg-espresso text-white' : 'text-ink-secondary hover:text-ink'
           )}
         >
@@ -56,7 +56,7 @@ export function SpaceLayout({ space, user, children }: { space: SpaceConfig; use
               className={({ isActive }) =>
                 cx(
                   'inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2.5 text-sm font-semibold transition-colors',
-                  'border-b-2 lg:rounded-md lg:border-b-0',
+                  'border-b-2 lg:rounded lg:border-b-0',
                   isActive
                     ? 'border-espresso text-ink lg:bg-linen'
                     : 'border-transparent text-ink-secondary hover:text-ink lg:hover:bg-linen/60'

@@ -134,8 +134,8 @@ export function ListingView({
 
   return (
     <>
-      <div className="mt-[22px] flex flex-wrap items-center gap-2.5 rounded-lg border border-line bg-canvas p-2.5">
-        <label className="flex h-[42px] min-w-[220px] flex-1 items-center gap-2.5 rounded-md border border-line bg-surface px-3 text-ink-muted">
+      <div className="mt-[22px] flex flex-wrap items-center gap-2.5 rounded border border-line bg-canvas p-2.5">
+        <label className="flex h-[42px] min-w-[220px] flex-1 items-center gap-2.5 rounded border border-line bg-surface px-3 text-ink-muted">
           <Search size={17} />
           <input
             className="flex-1 border-none bg-transparent text-sm text-ink outline-none"
@@ -146,7 +146,7 @@ export function ListingView({
         </label>
 
         {/* Region select */}
-        <label className="flex h-[42px] items-center gap-2 rounded-md border border-line bg-surface px-3 text-ink-muted">
+        <label className="flex h-[42px] items-center gap-2 rounded border border-line bg-surface px-3 text-ink-muted">
           <MapPin size={15} />
           <select
             aria-label="Filtrer par région"
@@ -168,7 +168,7 @@ export function ListingView({
 
         {/* City / neighborhood select for selected region */}
         {activeRegion ? (
-          <label className="flex h-[42px] items-center rounded-md border border-line bg-surface px-3">
+          <label className="flex h-[42px] items-center rounded border border-line bg-surface px-3">
             <select
               aria-label="Filtrer par ville ou quartier"
               value={cityFilter}
@@ -207,7 +207,7 @@ export function ListingView({
               }
             />
             {isEmpty ? (
-              <div className="rounded-xl border border-line bg-canvas p-8 text-center">
+              <div className="rounded border border-line bg-canvas p-8 text-center">
                 <p className="text-sm text-ink-secondary">
                   Aucun hôtel trouvé pour cette sélection.
                 </p>
@@ -241,7 +241,7 @@ export function ListingView({
               }
             />
             {isEmpty ? (
-              <div className="rounded-xl border border-line bg-canvas p-8 text-center">
+              <div className="rounded border border-line bg-canvas p-8 text-center">
                 <p className="text-sm text-ink-secondary">
                   Aucun restaurant trouvé pour cette sélection.
                 </p>
