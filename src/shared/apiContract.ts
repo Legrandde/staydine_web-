@@ -527,9 +527,11 @@ export function toApiError(error: unknown, fallback?: string): ApiError {
   const firstField = Object.values(fieldErrors)[0]?.[0];
   // Laravel's generic 401 text is English; keep ours for that one.
   const serverMessage = body?.message && body.message !== 'Unauthenticated.' ? body.message : undefined;
+  // A 401 with its own message (wrong email or password at sign-in) shows that message;
+  // the generic "Unauthenticated." of an expired token shows "Session expirée".
   const message =
-    kind === 'unauthorized' || kind === 'network'
-      ? DEFAULT_MESSAGES[kind]
+    kind === 'unauthorized'
+      ? serverMessage || DEFAULT_MESSAGES.unauthorized
       : firstField || serverMessage || fallback || DEFAULT_MESSAGES[kind];
 
   return new ApiError(kind, message, status, fieldErrors);
