@@ -10,7 +10,6 @@ import {
   setUnauthorizedHandler,
 } from '../api/client';
 import { fetchMe } from '../api/spaces';
-import { HOTELS_CATALOG, INITIAL_RESERVATIONS, RESTAURANTS_CATALOG } from '../data/catalog';
 import { readStorage, writeStorage } from '../lib/utils';
 import type { AuthUser, Hotel, Reservation, Restaurant } from '../types';
 
@@ -91,13 +90,14 @@ writeStorage(KEYS.reviews, null);
 // Untyped favorites (ids shared by hotels and restaurants) are replaced by useFavorites.
 writeStorage(KEYS.favs, null);
 
-/** Catalog (API with local fallback) and server-synced reservations. */
+/** Catalog (API-only, no hardcoded mock data) and server-synced reservations. */
 export function useAppData(isAuthenticated: boolean) {
-  const [hotels, setHotels] = useState<Hotel[]>(HOTELS_CATALOG);
-  const [restaurants, setRestaurants] = useState<Restaurant[]>(RESTAURANTS_CATALOG);
-  const [isOfflineDemo, setIsOfflineDemo] = useState(false);
+  const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [isOffline, setIsOffline] = useState(false);
   const [reservations, setReservations] = useState<Reservation[]>(() =>
-    readStorage(KEYS.reservations, INITIAL_RESERVATIONS)
+    // Only bookings known to GuestHub are kept (cache shown until the server list arrives).
+    readStorage<Reservation[]>(KEYS.reservations, []).filter((r) => r.serverId != null)
   );
   const [syncingBookings, setSyncingBookings] = useState(false);
 
@@ -111,7 +111,7 @@ export function useAppData(isAuthenticated: boolean) {
       if (!active) return;
       setHotels(hRes.items);
       setRestaurants(rRes.items);
-      setIsOfflineDemo(hRes.offline && rRes.offline);
+      setIsOffline(hRes.offline && rRes.offline);
     });
     return () => {
       active = false;
@@ -120,7 +120,7 @@ export function useAppData(isAuthenticated: boolean) {
 
   // Automatically sync authenticated user's real bookings from GuestHub
   useEffect(() => {
-    if (!isAuthenticated || isOfflineDemo) return;
+    if (!isAuthenticated || isOffline) return;
     let active = true;
     const sync = async () => {
       await Promise.resolve();
@@ -129,13 +129,7 @@ export function useAppData(isAuthenticated: boolean) {
       try {
         const serverList = await fetchMyReservations(hotels, restaurants);
         if (!active) return;
-        setReservations((prev) => {
-          const serverCodes = new Set(serverList.map((r) => r.code.toUpperCase()));
-          const localOnly = prev.filter(
-            (r) => !r.serverId && !r.id.startsWith('demo-') && !serverCodes.has(r.code.toUpperCase())
-          );
-          return [...serverList, ...localOnly];
-        });
+        setReservations(serverList);
       } catch {
         // Keep cached reservations if GuestHub is temporarily unreachable
       } finally {
@@ -146,7 +140,7 @@ export function useAppData(isAuthenticated: boolean) {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, isOfflineDemo, hotels, restaurants]);
+  }, [isAuthenticated, isOffline, hotels, restaurants]);
 
   /** Functional update of every matching reservation (safe from async callbacks). */
   const patchReservations = useCallback(
@@ -161,13 +155,13 @@ export function useAppData(isAuthenticated: boolean) {
   return {
     hotels,
     restaurants,
-    isOfflineDemo,
+    isOffline,
     syncingBookings,
     reservations,
     addReservation: (res: Reservation) => setReservations((prev) => [res, ...prev]),
     patchReservations,
     /** Drops the previous account's bookings from this browser (logout). */
-    resetReservations: () => setReservations(INITIAL_RESERVATIONS),
+    resetReservations: () => setReservations([]),
     /** Cancels on GuestHub first (when synced); throws a BookingError if the server refuses. */
     cancelReservation: async (id: string) => {
       const target = reservations.find((r) => r.id === id);

@@ -3,11 +3,10 @@ import { formatFCFA } from '../../lib/utils';
 import type { Reservation } from '../../types';
 
 /**
- * Asks the guest to confirm a cancellation, showing first what the cancellation policy refunds
- * when the booking was paid online (GET me/refund-quote/{code}). Resolves to true to proceed.
+ * Builds the cancellation confirmation message, showing first what the cancellation policy refunds
+ * when the booking was paid online (GET me/refund-quote/{code}).
  */
-export async function confirmCancellation(reservation: Reservation | undefined): Promise<boolean> {
-  if (!reservation) return false;
+export async function buildCancellationMessage(reservation: Reservation): Promise<string> {
   let refundLine = '';
   if (reservation.serverId && reservation.payment?.status === 'completed') {
     try {
@@ -17,5 +16,5 @@ export async function confirmCancellation(reservation: Reservation | undefined):
       refundLine = '';
     }
   }
-  return window.confirm(`Annuler votre réservation chez ${reservation.venueName} (${reservation.code}) ?${refundLine}`);
+  return `Annuler votre réservation chez ${reservation.venueName} (${reservation.code}) ?${refundLine}`;
 }

@@ -28,7 +28,7 @@ Constats détaillés (identifiants S* / C*) : `Staydine/Staydine/AUDIT_2026-12.m
 
 **Sécurité**
 - [x] **S3** `GET /me` au démarrage, intercepteur 401 → déconnexion (`setUnauthorizedHandler`), « Fermer toutes les sessions ».
-- [x] **S4 / C17** Scanner Pro : n'affiche que la réponse de `/reservations/verify` (titulaire, unité, paiement, total) ; le contenu du QR et les réservations locales ne sont plus lus. *(Commandes au scan : avec **C3**.)*
+- [x] **S4 / C17** Scanner Pro : n'affiche que la réponse de `/reservations/verify` (titulaire, unité, paiement, total) ; le contenu du QR et les réservations locales ne sont plus lus ; pré-commandes affichées au scan (**C3**).
 - [x] **S5** Réservation / paiement refusés par l'API sans email vérifié ; lien « Vérifier mon email » vers `/compte/securite`.
 - [x] **S11** `vite.config.ts` : build de production en échec si `VITE_API_URL` n'est pas en `https://`.
 - [ ] **S18** ~~`sandbox` sur l'iframe de visite virtuelle~~ fait ; reste CSP + HSTS chez l'hébergeur.
@@ -36,8 +36,10 @@ Constats détaillés (identifiants S* / C*) : `Staydine/Staydine/AUDIT_2026-12.m
 **Conformité**
 - [ ] **C5** Supprimer la réservation de démonstration `INITIAL_RESERVATIONS` (état initial `[]`).
 - [ ] **C6** N'afficher que les données serveur pour les établissements GuestHub (plus de fusion avec `data/catalog.ts`, note `0` ≠ note fictive) ; consommer `image` et `opening`.
-- [ ] **C3** Pré-commande : envoyer `booking_code`, afficher les erreurs et le total serveur.
-- [ ] **C7 / C14** Règle de relance du paiement commune avec le mobile (réservation `upcoming` et paiement absent / `failed` / `cancelled`).
+- [x] **C3** Pré-commande envoyée avec `booking_code` ; erreur affichée sans annuler la table ; total et lignes de la pré-commande relus depuis `table-reservations`.
+- [x] **C4** Table choisie par le serveur (`restaurant_id`, table préférée en option) ; `pickTable` local supprimé, la table réellement attribuée est affichée.
+- [x] **C7** `payment_method` envoyé à la réservation d'hôtel et relu depuis le serveur ; règle « Payer » commune avec le mobile (`canStartPayment` du contrat).
+- [ ] **C14** Libellés de paiement identiques au mobile (`cancelled` ≠ « échoué »).
 - [x] **C8** `role` typé (contrat partagé), espaces `/compte` et `/pro` gardés (`RequireRole` relit `GET /me`). *(Demandes partenaires côté API : à faire.)*
 - [ ] **C12** Libellé neutre au lieu du premier établissement quand le lieu est introuvable.
 - [ ] **C16** Mot de passe ≥ 8 caractères ; supprimer `AuthSecurityModal.tsx` (code mort).

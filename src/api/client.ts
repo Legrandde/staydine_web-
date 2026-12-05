@@ -1,7 +1,6 @@
 import axios from 'axios';
-import { HOTELS_CATALOG, RESTAURANTS_CATALOG } from '../data/catalog';
 import { API_TIMEOUT_MS, ENDPOINTS, normalizeBaseUrl, toApiError } from '../shared/apiContract';
-import type { AccountExport, ApiVerifyResponse } from '../shared/apiContract';
+import type { AccountExport, ApiOpening, ApiVerifyResponse } from '../shared/apiContract';
 import type { AuthUser, Hotel, MenuItem, Restaurant, RestaurantTable, RoomType } from '../types';
 
 export { ApiError, isApiErrorKind, toApiError } from '../shared/apiContract';
@@ -54,7 +53,7 @@ export function isNotFound(error: unknown): boolean {
   return toApiError(error).kind === 'not_found';
 }
 
-/** Returns the numeric GuestHub id, or null for local demo ids such as "hotel-1". */
+/** Returns the numeric GuestHub id, or null when the id is not a server id. */
 export function toApiId(id: string | number): number | null {
   return /^\d+$/.test(String(id)) ? Number(id) : null;
 }
@@ -76,68 +75,100 @@ function mapRoom(raw: Raw): RoomType {
   };
 }
 
+const DEFAULT_HOTEL_IMAGE = '/images/hero-hotel.jpg';
+const DEFAULT_RESTAURANT_IMAGE = '/images/restaut.jpg';
+
 export async function fetchHotels(): Promise<{ items: Hotel[]; offline: boolean }> {
   try {
     const res = await api.get<Raw[]>('hotels');
-    if (!Array.isArray(res.data) || res.data.length === 0) {
-      return { items: HOTELS_CATALOG, offline: true };
-    }
-    const items = res.data.map((raw, idx) => {
-      const fb = HOTELS_CATALOG[idx % HOTELS_CATALOG.length];
+    if (!Array.isArray(res.data)) return { items: [], offline: false };
+    const items: Hotel[] = res.data.map((raw) => {
       const rooms = Array.isArray(raw.rooms) ? (raw.rooms as Raw[]).map(mapRoom) : [];
+      const city = String(raw.city || '');
+      const address = String(raw.address || '');
       return {
-        ...fb,
-        id: String(raw.id ?? fb.id),
-        name: String(raw.name || fb.name),
-        description: String(raw.description || fb.description),
-        address: String(raw.address || fb.address),
-        city: String(raw.city || fb.city),
-        rating: Number(raw.rating) || fb.rating,
-        rooms: rooms.length ? rooms : fb.rooms,
-        pricePerNight: rooms.length
-          ? Math.min(...rooms.map((r) => r.pricePerNight))
-          : fb.pricePerNight,
+        id: String(raw.id ?? ''),
+        name: String(raw.name || 'Hôtel'),
+        subtitle: address || city,
+        description: String(raw.description || ''),
+        address,
+        neighborhood: address || city,
+        city,
+        pricePerNight: rooms.length ? Math.min(...rooms.map((r) => r.pricePerNight)) : 0,
+        rating: Number(raw.rating) || 0,
+        reviewCount: Number(raw.reviews_count ?? raw.review_count) || 0,
+        category: String(raw.category || 'Hôtel'),
+        image: typeof raw.image === 'string' && raw.image ? raw.image : DEFAULT_HOTEL_IMAGE,
+        amenities: Array.isArray(raw.amenities) ? (raw.amenities as string[]) : [],
+        rooms,
+        reviews: [],
       };
     });
     return { items, offline: false };
   } catch {
-    return { items: HOTELS_CATALOG, offline: true };
+    return { items: [], offline: true };
   }
 }
 
 export async function fetchRestaurants(): Promise<{ items: Restaurant[]; offline: boolean }> {
   try {
     const res = await api.get<Raw[]>('restaurants');
-    if (!Array.isArray(res.data) || res.data.length === 0) {
-      return { items: RESTAURANTS_CATALOG, offline: true };
-    }
-    const items = res.data.map((raw, idx) => {
-      const fb = RESTAURANTS_CATALOG[idx % RESTAURANTS_CATALOG.length];
+    if (!Array.isArray(res.data)) return { items: [], offline: false };
+    const items: Restaurant[] = res.data.map((raw) => {
+      const city = String(raw.city || '');
+      const address = String(raw.address || '');
+      const image = typeof raw.image === 'string' && raw.image ? raw.image : DEFAULT_RESTAURANT_IMAGE;
+      const rawMenu = ((raw.menu_items ?? raw.menuItems) as Raw[] | undefined) ?? [];
+      const menu: MenuItem[] = rawMenu
+        .filter((m) => m.available !== false && m.available !== 0)
+        .map((m) => ({
+          id: String(m.id),
+          category: 'Carte',
+          name: String(m.name || 'Plat'),
+          description: String(m.description || ''),
+          price: Number(m.price) || 0,
+          image,
+        }));
+      const avg = menu.length
+        ? Math.round(menu.reduce((sum, m) => sum + m.price, 0) / menu.length)
+        : 0;
       return {
-        ...fb,
-        id: String(raw.id ?? fb.id),
-        name: String(raw.name || fb.name),
-        description: String(raw.description || fb.description),
-        address: String(raw.address || fb.address),
-        city: String(raw.city || fb.city),
-        phone: String(raw.phone || fb.phone),
+        id: String(raw.id ?? ''),
+        name: String(raw.name || 'Restaurant'),
+        description: String(raw.description || ''),
+        address,
+        neighborhood: address || city,
+        city,
+        phone: String(raw.phone || ''),
+        rating: Number(raw.rating ?? raw.note) || 0,
+        reviewCount: Number(raw.reviews_count ?? raw.review_count) || 0,
+        cuisineType: String(raw.cuisine_type || 'Restaurant'),
+        averagePrice: avg,
+        openTime: String(raw.open_time || ''),
+        closeTime: String(raw.close_time || ''),
+        image,
+        // Times come from the opening hours, loaded with the restaurant's detail.
+        availableSlots: [],
+        menu,
+        reviews: [],
       };
     });
     return { items, offline: false };
   } catch {
-    return { items: RESTAURANTS_CATALOG, offline: true };
+    return { items: [], offline: true };
   }
 }
 
-/** GET restaurants/{id}: real tables and menu items (with server ids) of a restaurant. */
+/** GET restaurants/{id}: opening hours, tables and menu items (with server ids) of a restaurant. */
 export async function fetchRestaurantDetail(
   id: number,
   fallbackImage: string
-): Promise<{ tables: RestaurantTable[]; menu: MenuItem[] }> {
+): Promise<{ opening: ApiOpening[]; tables: RestaurantTable[]; menu: MenuItem[] }> {
   const res = await api.get<Raw>(`restaurants/${id}`);
   const rawTables = (res.data.tables as Raw[] | undefined) ?? [];
   const rawMenu = ((res.data.menu_items ?? res.data.menuItems) as Raw[] | undefined) ?? [];
   return {
+    opening: (res.data.opening as ApiOpening[] | undefined) ?? [],
     tables: rawTables.map((t) => ({
       id: Number(t.id),
       table_number: Number(t.table_number),

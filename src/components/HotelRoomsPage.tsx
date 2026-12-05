@@ -68,6 +68,7 @@ export function HotelRoomsPage({
         checkIn,
         checkOut: addDaysISO(checkIn, nights),
         guests,
+        paymentMethod: payment,
       });
       onBooked({
         id: `htl-${result.id}`,

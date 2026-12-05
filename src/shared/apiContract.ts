@@ -338,6 +338,63 @@ export interface ApiPayment {
   paid_at?: string | null;
 }
 
+export function isOnlinePaymentMethod(method?: PaymentMethod | null): method is OnlinePaymentMethod {
+  return method === 'wave' || method === 'orange_money' || method === 'card';
+}
+
+/**
+ * Single "Pay" rule for both clients (C7): an upcoming booking whose chosen method is online,
+ * with no payment yet or only a failed / cancelled attempt. Pending attempts reuse their checkout
+ * page; completed or refunded payments are final.
+ */
+export function canStartPayment(input: {
+  status: ReservationStatus;
+  method?: PaymentMethod | null;
+  paymentStatus?: PaymentStatus | null;
+}): boolean {
+  if (input.status !== 'upcoming' || !isOnlinePaymentMethod(input.method)) return false;
+  return input.paymentStatus == null || ['pending', 'failed', 'cancelled'].includes(input.paymentStatus);
+}
+
+/** `POST hotel-reservations`: price, code and availability are decided by the server. */
+export interface CreateHotelReservationPayload {
+  room_id: number;
+  check_in_date: string;
+  check_out_date: string;
+  guests: number;
+  /** Stored on the booking (default `on_site`); online methods then go through `POST /payments`. */
+  payment_method?: PaymentMethod;
+}
+
+/**
+ * `POST table-reservations` (C4): send the restaurant, the server picks the smallest free table
+ * that seats the party. `table_id` is only a preference (kept when it fits and is free).
+ */
+export interface CreateTableReservationPayload {
+  restaurant_id: number;
+  table_id?: number | null;
+  reservation_date: string;
+  reservation_time: string;
+  number_of_people: number;
+}
+
+/** `POST orders` (C3): with `booking_code` the pre-order is attached to that table booking. */
+export interface CreateOrderPayload {
+  booking_code?: string;
+  /** Required without `booking_code`; must match the booking's restaurant otherwise. */
+  restaurant_id?: number;
+  items: { menu_item_id: number; quantity: number }[];
+}
+
+export interface ApiOrder {
+  id: number;
+  restaurant_id: number;
+  reservation_id?: number | null;
+  total_price: number | string;
+  status: 'pending' | 'preparing' | 'served' | 'paid';
+  items?: { id: number; quantity: number; price: number | string; menu_item?: { id: number; name: string } | null }[];
+}
+
 export interface ApiHotelReservation {
   id: number;
   booking_code?: string | null;
@@ -346,6 +403,8 @@ export interface ApiHotelReservation {
   check_out_date?: string;
   guests?: number;
   total_price?: number | string;
+  /** Method chosen at booking time (C7), kept even when no payment row exists yet. */
+  payment_method?: PaymentMethod;
   status?: ApiReservationStatus;
   created_at?: string;
   room?: { id?: number; hotel_id?: number; type?: string; room_number?: string };
@@ -363,6 +422,8 @@ export interface ApiTableReservation {
   status?: ApiReservationStatus;
   created_at?: string;
   table?: { id?: number; restaurant_id?: number; table_number?: number; capacity?: number };
+  /** Pre-orders attached to this booking (C3). */
+  orders?: ApiOrder[];
 }
 
 /** `POST /reservations/verify` (host/admin). */
@@ -427,7 +488,7 @@ interface HttpLikeError {
 }
 
 const DEFAULT_MESSAGES: Record<ApiErrorKind, string> = {
-  network: 'Serveur injoignable. Vérifiez votre connexion internet.',
+  network: 'Vérifiez votre connexion internet.',
   unauthorized: 'Session expirée : reconnectez-vous pour continuer.',
   email_unverified: 'Vérifiez votre adresse email avant de réserver.',
   forbidden: 'Action réservée à un autre type de compte.',

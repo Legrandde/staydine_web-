@@ -15,7 +15,7 @@ import { fetchMe } from '../api/spaces';
 import type { AccountExport } from '../shared/apiContract';
 import { useAsyncAction } from '../hooks/useAppData';
 import type { AuthUser } from '../types';
-import { Alert, Badge, Button, Input } from './ui';
+import { Alert, Badge, Button, ConfirmModal, Input } from './ui';
 
 function SecurityBox({
   icon,
@@ -82,6 +82,7 @@ export function SecurityPanel({
   const [info, setInfo] = useState('');
   const [totpSetup, setTotpSetup] = useState<{ secret: string; otpauth: string } | null>(null);
   const [totpQrUrl, setTotpQrUrl] = useState('');
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
 
   useEffect(() => {
     if (!totpSetup?.otpauth) return;
@@ -101,9 +102,7 @@ export function SecurityPanel({
     }, 'Impossible d’initialiser la 2FA.');
 
   const logoutEverywhere = () => {
-    if (!window.confirm('Fermer toutes les sessions ? Vous serez déconnecté de tous vos appareils, y compris celui-ci.')) {
-      return;
-    }
+    setConfirmLogoutAll(false);
     run(async () => {
       await logoutAllApi();
       // The token is now revoked: the next authenticated call answers 401 and the shared
@@ -268,11 +267,22 @@ export function SecurityPanel({
           >
             <Download size={15} /> Exporter mes données (JSON)
           </Button>
-          <Button variant="danger" disabled={loading} onClick={logoutEverywhere}>
+          <Button variant="danger" disabled={loading} onClick={() => setConfirmLogoutAll(true)}>
             <LogOut size={15} /> Fermer toutes les sessions
           </Button>
         </div>
       </SecurityBox>
+
+      {confirmLogoutAll ? (
+        <ConfirmModal
+          title="Fermer toutes les sessions"
+          message="Vous serez déconnecté de tous vos appareils, y compris celui-ci."
+          confirmLabel="Fermer toutes les sessions"
+          busy={loading}
+          onConfirm={logoutEverywhere}
+          onCancel={() => setConfirmLogoutAll(false)}
+        />
+      ) : null}
     </div>
   );
 }

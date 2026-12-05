@@ -2,7 +2,7 @@ import { Trash2, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { extractError, isNotFound } from '../../../api/client';
 import { addStaff, changeStaffRole, fetchStaff, removeStaff } from '../../../api/staff';
-import { Alert, Badge, Button, Field, Input, Select } from '../../../components/ui';
+import { Alert, Badge, Button, ConfirmModal, Field, Input, Select } from '../../../components/ui';
 import { VENUE_ACCESS_HINTS, VENUE_ACCESS_LABELS, type StaffMember, type StaffRole } from '../../../shared/apiContract';
 
 const ROLES: StaffRole[] = ['reception', 'manager'];
@@ -15,6 +15,7 @@ export function TeamPanel({ type, venueId }: { type: 'hotels' | 'restaurants'; v
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<StaffRole>('reception');
   const [busy, setBusy] = useState(false);
+  const [memberToRemove, setMemberToRemove] = useState<StaffMember | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -81,9 +82,7 @@ export function TeamPanel({ type, venueId }: { type: 'hotels' | 'restaurants'; v
                   size="xs"
                   disabled={busy}
                   aria-label={`Retirer ${m.name ?? m.email}`}
-                  onClick={() => {
-                    if (window.confirm(`Retirer l’accès de ${m.name ?? m.email} ?`)) void run(() => removeStaff(m.id as number), 'Retrait impossible.');
-                  }}
+                  onClick={() => setMemberToRemove(m)}
                 >
                   <Trash2 size={15} />
                 </Button>
@@ -115,6 +114,21 @@ export function TeamPanel({ type, venueId }: { type: 'hotels' | 'restaurants'; v
           <UserPlus size={15} /> Ajouter
         </Button>
       </form>
+
+      {memberToRemove ? (
+        <ConfirmModal
+          title="Retirer l’accès"
+          message={`Retirer l’accès de ${memberToRemove.name ?? memberToRemove.email} ?`}
+          confirmLabel="Retirer"
+          busy={busy}
+          onConfirm={() => {
+            const id = memberToRemove.id as number;
+            setMemberToRemove(null);
+            void run(() => removeStaff(id), 'Retrait impossible.');
+          }}
+          onCancel={() => setMemberToRemove(null)}
+        />
+      ) : null}
     </div>
   );
 }

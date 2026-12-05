@@ -4,11 +4,10 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { extractError } from '../../api/client';
 import { fetchHostVenues } from '../../api/spaces';
 import { RequireRole } from '../../app/guards';
-import { SpaceLayout } from '../../components/space/SpaceLayout';
 import { Alert, Badge, Button } from '../../components/ui';
-import { SPACES } from '../../config/spaces';
 import { VENUE_ACCESS_HINTS, VENUE_ACCESS_LABELS, VENUE_STATUS_LABELS } from '../../shared/apiContract';
 import type { AuthUser, HostVenue } from '../../types';
+import { ProLayout } from './ProLayout';
 import { ProReservationsPage } from './ProReservationsPage';
 import { HostReviewsPage } from '../reviews/HostReviewsPage';
 import { ProVenuePage } from './venue/ProVenuePage';
@@ -121,16 +120,18 @@ function ProVenuesPage() {
 export function ProSpace({
   user,
   onUserUpdate,
+  onLogout,
   checkIn,
 }: {
   user: AuthUser | null;
   onUserUpdate: (user: AuthUser) => void;
+  onLogout: () => void;
   /** The QR check-in element (existing ProScannerView). */
   checkIn: ReactNode;
 }) {
   return (
     <RequireRole user={user} roles={['host', 'admin']} onUserUpdate={onUserUpdate}>
-      <SpaceLayout space={SPACES.pro} user={user}>
+      <ProLayout user={user} onLogout={onLogout}>
         <Routes>
           <Route index element={<ProDashboardPage />} />
           <Route path="etablissements" element={<ProVenuesPage />} />
@@ -142,7 +143,7 @@ export function ProSpace({
           <Route path="check-in" element={checkIn} />
           <Route path="*" element={<Navigate to="/pro" replace />} />
         </Routes>
-      </SpaceLayout>
+      </ProLayout>
     </RequireRole>
   );
 }

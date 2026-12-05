@@ -43,16 +43,12 @@ export interface RoomType {
   virtualTourUrl?: string;
 }
 
+/** A restaurant table as GuestHub describes it (number and capacity only). */
 export interface TableOption {
   id: string;
-  serverId?: number;
+  serverId: number;
   name: string;
-  zone: string;
   capacity: number;
-  description: string;
-  image: string;
-  features: string[];
-  virtualTourUrl?: string;
 }
 
 export interface ReviewItem {
@@ -107,8 +103,8 @@ export interface Restaurant {
   openTime: string;
   closeTime: string;
   image: string;
+  /** Empty until the opening hours are known: the page then offers a free time field. */
   availableSlots: string[];
-  tables?: TableOption[];
   menu: MenuItem[];
   reviews: ReviewItem[];
 }

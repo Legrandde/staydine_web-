@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { extractError, verifyQrApi } from '../api/client';
 import { formatFCFA } from '../lib/utils';
+import type { ApiOrder } from '../shared/apiContract';
 import type { Reservation } from '../types';
 import { PaymentActions, PaymentBadge } from './PaymentStatus';
 import { Alert, Badge, Button, Chip, Input, SectionHeader } from './ui';
@@ -202,6 +203,8 @@ interface CheckResult {
   /** Server payment status (stays only). */
   payment?: string;
   totalPrice?: number;
+  /** Server pre-order lines (tables, C3): "2 × Thieb, 1 × Bissap". */
+  preOrder?: string;
 }
 
 function paymentLabel(status: string | undefined): string {
@@ -210,6 +213,11 @@ function paymentLabel(status: string | undefined): string {
   if (status === 'failed') return 'Paiement échoué';
   if (status === 'refunded') return 'Remboursé';
   return 'À régler sur place';
+}
+
+function preOrderLabel(orders: ApiOrder[] | undefined): string | undefined {
+  const lines = (orders ?? []).flatMap((o) => o.items ?? []);
+  return lines.length ? lines.map((l) => `${l.quantity} × ${l.menu_item?.name ?? 'Plat'}`).join(', ') : undefined;
 }
 
 interface BarcodeDetectorLike {
@@ -273,6 +281,7 @@ export function ProScannerView({
         holder: res.holder_initials ?? undefined,
         payment: isHotel ? paymentLabel(r?.payment?.status) : undefined,
         totalPrice: r?.total_price != null ? Number(r.total_price) : undefined,
+        preOrder: isHotel ? undefined : preOrderLabel(r?.orders),
         message:
           status === 'cancelled'
             ? 'Réservation annulée'
@@ -422,6 +431,11 @@ export function ProScannerView({
               <div>
                 Paiement : <span className="text-ink">{result.payment}</span>
                 {result.totalPrice ? <span className="text-ink"> · {formatFCFA(result.totalPrice)}</span> : null}
+              </div>
+            ) : null}
+            {result.preOrder ? (
+              <div>
+                Pré-commande : <span className="text-ink">{result.preOrder}</span>
               </div>
             ) : null}
           </dl>

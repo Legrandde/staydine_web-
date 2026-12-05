@@ -1,6 +1,6 @@
 import { api } from './client';
 import { BookingError } from './bookings';
-import { ENDPOINTS } from '../shared/apiContract';
+import { canStartPayment, ENDPOINTS, isOnlinePaymentMethod } from '../shared/apiContract';
 import type { ApiPayment, OnlinePaymentMethod } from '../shared/apiContract';
 import type { PaymentMethod, PaymentStatus, Reservation } from '../types';
 
@@ -15,21 +15,18 @@ export function isFinalPaymentStatus(status: PaymentStatus): boolean {
 }
 
 export function isOnlineMethod(method: PaymentMethod | undefined): method is OnlinePaymentMethod {
-  return method === 'wave' || method === 'orange_money' || method === 'card';
+  return isOnlinePaymentMethod(method);
 }
 
 export function paymentMethodOf(res: Reservation): PaymentMethod | undefined {
   return res.payment?.method ?? res.paymentMethod;
 }
 
-/** True when an online payment can be (re)started for this server booking. */
+/** True when an online payment can be (re)started for this server booking (shared rule, C7). */
 export function canPayOnline(res: Reservation): boolean {
   return (
-    res.status === 'upcoming' &&
     Boolean(res.serverId) &&
-    isOnlineMethod(paymentMethodOf(res)) &&
-    res.payment?.status !== 'completed' &&
-    res.payment?.status !== 'refunded'
+    canStartPayment({ status: res.status, method: paymentMethodOf(res), paymentStatus: res.payment?.status })
   );
 }
 

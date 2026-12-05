@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { cx, todayISO } from '../lib/utils';
 import type { Hotel, Restaurant } from '../types';
 import { MemberBanner, PartnerSection } from './PartnerSection';
-import { Button, CardGrid, SectionHeader } from './ui';
+import { Button, CardGrid, Container, SectionHeader } from './ui';
 import { HotelCard, RestaurantCard } from './VenueCards';
 
 export type SearchMode = 'hotels' | 'restaurants';
@@ -183,7 +183,7 @@ export function LandingView(props: Props) {
 
   return (
     <>
-      <section className="relative mt-[18px] flex min-h-[440px] flex-col justify-center overflow-hidden rounded-[20px] px-8 pt-[52px] pb-11">
+      <section className="relative flex min-h-[460px] w-full flex-col justify-center overflow-hidden px-5 pt-[52px] pb-11 sm:px-8">
         <img src="/images/hero-hotel.jpg" alt="Staydine Sénégal" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-linear-to-b from-scrim/48 via-scrim/42 to-scrim/72" />
         <div className="relative z-2 mx-auto flex w-full max-w-[900px] flex-col items-center text-center text-white">
@@ -206,7 +206,8 @@ export function LandingView(props: Props) {
         </div>
       </section>
 
-      <section className="mt-10">
+      <Container>
+        <section className="mt-10">
         <SectionHeader title="Offres" sub="Avantages immédiats pour vos réservations sur Staydine" />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {OFFERS.map((offer) => (
@@ -301,8 +302,9 @@ export function LandingView(props: Props) {
         </CardGrid>
       </section>
 
-      {!props.isLoggedIn ? <MemberBanner onOpenAuth={props.onOpenAuth} /> : null}
-      <PartnerSection onAddEstablishment={props.onAddEstablishment} />
+        {!props.isLoggedIn ? <MemberBanner onOpenAuth={props.onOpenAuth} /> : null}
+        <PartnerSection onAddEstablishment={props.onAddEstablishment} />
+      </Container>
     </>
   );
 }

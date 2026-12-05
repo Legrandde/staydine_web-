@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { WifiOff } from 'lucide-react';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AddEstablishmentPage } from './components/AddEstablishmentPage';
 import { AuthPage, type ActorRole } from './components/AuthPage';
 import { BookingsView, ProScannerView } from './components/BookingsViews';
@@ -10,7 +11,7 @@ import { SiteFooter, SiteHeader, type ActiveView } from './components/Layout';
 import { ListingView, type SortBy } from './components/ListingView';
 import { QrPassModal } from './components/QrPassModal';
 import { RestaurantDetailPage } from './components/RestaurantDetailPage';
-import { Alert, Button, Container } from './components/ui';
+import { Alert, Button, ConfirmModal, Container } from './components/ui';
 import { isOnlineMethod } from './api/payments';
 import { AccountSpace } from './features/account/AccountSpace';
 import { FavoritesPage } from './features/account/FavoritesPage';
@@ -19,7 +20,7 @@ import { useGoogleSignIn } from './features/auth/useGoogleSignIn';
 import { disableGoogleAutoSelect, isGoogleSignInConfigured } from './features/auth/googleIdentity';
 import { ProSpace } from './features/pro/ProSpace';
 import { AdminSpace } from './features/admin/AdminSpace';
-import { confirmCancellation } from './features/booking/confirmCancellation';
+import { buildCancellationMessage } from './features/booking/confirmCancellation';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
 import { scrollToTop } from './lib/utils';
@@ -156,6 +157,8 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortBy>('recommended');
   const [cancelError, setCancelError] = useState('');
+  const [pendingCancel, setPendingCancel] = useState<{ reservation: Reservation; message: string } | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const [offlineDismissed, setOfflineDismissed] = useState(false);
 
   const payments = usePayment(data.patchReservations);
@@ -232,6 +235,41 @@ export default function App() {
     location.pathname === '/inscription/hotel' ||
     location.pathname === '/inscription/restaurant';
 
+  if (location.pathname.startsWith('/pro')) {
+    return (
+      <>
+        <Routes>
+          <Route
+            path="/pro/*"
+            element={
+              <ProSpace
+                user={user}
+                onUserUpdate={session.updateUser}
+                onLogout={logout}
+                checkIn={<ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />}
+              />
+            }
+          />
+        </Routes>
+        {googleUi}
+      </>
+    );
+  }
+
+  if (location.pathname.startsWith('/admin')) {
+    return (
+      <>
+        <Routes>
+          <Route
+            path="/admin/*"
+            element={<AdminSpace user={user} onUserUpdate={session.updateUser} onLogout={logout} />}
+          />
+        </Routes>
+        {googleUi}
+      </>
+    );
+  }
+
   if (location.pathname === '/ajouter-etablissement') {
     return (
       <AddEstablishmentPage
@@ -296,53 +334,63 @@ export default function App() {
       />
 
       <main>
-        <Container>
-          {data.isOfflineDemo && !offlineDismissed ? (
-            <Alert tone="warning" className="mt-5 justify-between">
-              <span>
-                Mode aperçu hors-ligne : le serveur GuestHub est injoignable. Démarrez l’API pour
-                réserver et synchroniser votre compte.
-              </span>
-              <Button variant="ghost" size="xs" onClick={() => setOfflineDismissed(true)}>
-                Fermer
-              </Button>
-            </Alert>
-          ) : null}
+        {(data.isOffline && !offlineDismissed) || payments.returnNotice ? (
+          <Container>
+            {data.isOffline && !offlineDismissed ? (
+              <Alert tone="warning" className="my-5 justify-between">
+                <span className="inline-flex items-center gap-2">
+                  <WifiOff size={16} aria-hidden />
+                  Vérifiez votre connexion internet : les établissements n’ont pas pu être chargés.
+                </span>
+                <Button variant="ghost" size="xs" onClick={() => setOfflineDismissed(true)}>
+                  Fermer
+                </Button>
+              </Alert>
+            ) : null}
 
-          {payments.returnNotice ? (
-            <Alert tone={payments.returnNotice.tone} className="mt-5 justify-between">
-              <span>{payments.returnNotice.message}</span>
-              <Button variant="ghost" size="xs" onClick={payments.dismissReturnNotice}>
-                Fermer
-              </Button>
-            </Alert>
-          ) : null}
+            {payments.returnNotice ? (
+              <Alert tone={payments.returnNotice.tone} className="my-5 justify-between">
+                <span>{payments.returnNotice.message}</span>
+                <Button variant="ghost" size="xs" onClick={payments.dismissReturnNotice}>
+                  Fermer
+                </Button>
+              </Alert>
+            ) : null}
+          </Container>
+        ) : null}
 
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <LandingView
-                  hotels={data.hotels}
-                  restaurants={data.restaurants}
-                  favorites={favs.favorites}
-                  isLoggedIn={Boolean(user)}
-                  onToggleFavorite={favs.toggleFavorite}
-                  onSelectHotel={openHotel}
-                  onSelectRestaurant={openRestaurant}
-                  onOpenAuth={openAuth}
-                  onAddEstablishment={openAddEstablishment}
-                  recentSearches={recent.searches}
-                  onRemoveSearch={recent.remove}
-                  onClearSearches={recent.clear}
-                  onSearchSubmit={({ mode, destination }) => {
-                    recent.record({ query: destination, type: mode === 'hotels' ? 'hotel' : 'restaurant' });
-                    setQuery(destination);
-                    navigateTo(mode);
-                  }}
-                />
-              }
-            />
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <LandingView
+                hotels={data.hotels}
+                restaurants={data.restaurants}
+                favorites={favs.favorites}
+                isLoggedIn={Boolean(user)}
+                onToggleFavorite={favs.toggleFavorite}
+                onSelectHotel={openHotel}
+                onSelectRestaurant={openRestaurant}
+                onOpenAuth={openAuth}
+                onAddEstablishment={openAddEstablishment}
+                recentSearches={recent.searches}
+                onRemoveSearch={recent.remove}
+                onClearSearches={recent.clear}
+                onSearchSubmit={({ mode, destination }) => {
+                  recent.record({ query: destination, type: mode === 'hotels' ? 'hotel' : 'restaurant' });
+                  setQuery(destination);
+                  navigateTo(mode);
+                }}
+              />
+            }
+          />
+          <Route
+            element={
+              <Container>
+                <Outlet />
+              </Container>
+            }
+          >
             <Route
               path="/hotels"
               element={
@@ -454,13 +502,11 @@ export default function App() {
                       cancelError={cancelError}
                       onDismissCancelError={() => setCancelError('')}
                       onCancel={async (id) => {
-                        if (!(await confirmCancellation(data.reservations.find((r) => r.id === id)))) return;
+                        const reservation = data.reservations.find((r) => r.id === id);
+                        if (!reservation) return;
                         setCancelError('');
-                        data
-                          .cancelReservation(id)
-                          .catch((err: unknown) =>
-                            setCancelError(err instanceof Error ? err.message : 'Annulation impossible.')
-                          );
+                        const message = await buildCancellationMessage(reservation);
+                        setPendingCancel({ reservation, message });
                       }}
                       onShowPass={showPass}
                       paymentBusyId={payments.busyId}
@@ -477,14 +523,15 @@ export default function App() {
                 <ProSpace
                   user={user}
                   onUserUpdate={session.updateUser}
+                  onLogout={logout}
                   checkIn={<ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />}
                 />
               }
             />
-            <Route path="/admin/*" element={<AdminSpace user={user} onUserUpdate={session.updateUser} />} />
+            <Route path="/admin/*" element={<AdminSpace user={user} onUserUpdate={session.updateUser} onLogout={logout} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Container>
+          </Route>
+        </Routes>
       </main>
 
       <SiteFooter
@@ -496,6 +543,31 @@ export default function App() {
           scrollToTop();
         }}
       />
+
+      {pendingCancel ? (
+        <ConfirmModal
+          title="Annuler la réservation"
+          message={pendingCancel.message}
+          confirmLabel="Annuler la réservation"
+          cancelLabel="Conserver"
+          busy={cancelling}
+          onConfirm={() => {
+            const id = pendingCancel.reservation.id;
+            setCancelling(true);
+            setCancelError('');
+            data
+              .cancelReservation(id)
+              .catch((err: unknown) =>
+                setCancelError(err instanceof Error ? err.message : 'Annulation impossible.')
+              )
+              .finally(() => {
+                setCancelling(false);
+                setPendingCancel(null);
+              });
+          }}
+          onCancel={() => setPendingCancel(null)}
+        />
+      ) : null}
 
       {activeTicket ? (
         <QrPassModal

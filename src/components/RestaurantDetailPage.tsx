@@ -1,9 +1,11 @@
-﻿import { Check, ChevronDown, ChevronUp, Compass, MapPin, Minus, Plus, Users } from 'lucide-react';
+﻿import { Check, Minus, Plus, Users } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { bookTable, BookingError } from '../api/bookings';
 import { fetchRestaurantDetail, toApiId } from '../api/client';
 import { cx, formatFCFA, todayISO } from '../lib/utils';
 import type { MenuItem, Reservation, Restaurant, RestaurantTable, TableOption } from '../types';
+import type { ApiOpening } from '../shared/apiContract';
+import { slotsForDate } from '../lib/slots';
 import { Button, Field, IconButton, Input, SlotButton } from './ui';
 import {
   BookingFeedback,
@@ -13,18 +15,19 @@ import {
   PriceBox,
   PriceLine,
 } from './VenueDetail';
-import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
 import { VerifiedReviews } from '../features/reviews/VerifiedReviews';
 import { favKey } from '../hooks/useFavorites';
 import { ContactVenueButton } from '../features/messages/ContactVenueButton';
 
-/** Real GuestHub menu & tables when available, demo fallback otherwise. */
+/** Opening hours, tables and menu from GuestHub (the list endpoint carries the menu only). */
 function useRestaurantRemote(restaurant: Restaurant): {
   menu: MenuItem[];
   tables: TableOption[];
+  opening: ApiOpening[] | null;
 } {
   const [remote, setRemote] = useState<{
     id: string;
+    opening: ApiOpening[];
     menu: MenuItem[];
     tables: RestaurantTable[];
   } | null>(null);
@@ -34,44 +37,23 @@ function useRestaurantRemote(restaurant: Restaurant): {
     if (!apiId) return;
     let active = true;
     fetchRestaurantDetail(apiId, restaurant.image)
-      .then((d) => active && setRemote({ id: String(apiId), menu: d.menu, tables: d.tables }))
+      .then((d) => active && setRemote({ id: String(apiId), ...d }))
       .catch(() => undefined);
     return () => {
       active = false;
     };
   }, [apiId, restaurant.image]);
 
-  const fallbackTables: TableOption[] = restaurant.tables?.length
-    ? restaurant.tables
-    : [
-        {
-          id: `${restaurant.id}-t1`,
-          name: 'Table Salle Principale',
-          zone: 'Salle climatisée',
-          capacity: 4,
-          description: 'Table confortable dans la salle principale du restaurant.',
-          image: restaurant.image,
-          features: ['Climatisé', 'Service à table'],
-        },
-      ];
-
-  const tables: TableOption[] =
-    remote?.id === restaurant.id && remote.tables.length > 0
-      ? remote.tables.map((st, idx) => {
-          const tpl = fallbackTables[idx % fallbackTables.length];
-          return {
-            ...tpl,
-            id: String(st.id),
-            serverId: st.id,
-            name: `${tpl.name} (Table n° ${st.table_number})`,
-            capacity: st.capacity || tpl.capacity,
-          };
-        })
-      : fallbackTables;
-
+  const current = remote?.id === restaurant.id ? remote : null;
   return {
-    menu: remote?.id === restaurant.id && remote.menu.length ? remote.menu : restaurant.menu,
-    tables,
+    menu: current?.menu.length ? current.menu : restaurant.menu,
+    tables: (current?.tables ?? []).map((t) => ({
+      id: String(t.id),
+      serverId: t.id,
+      name: `Table n° ${t.table_number}`,
+      capacity: t.capacity,
+    })),
+    opening: current ? current.opening : null,
   };
 }
 
@@ -92,13 +74,14 @@ export function RestaurantDetailPage({
   onBooked: (res: Reservation) => void;
   onRequireAuth: () => void;
 }) {
-  const { menu, tables } = useRestaurantRemote(restaurant);
+  const { menu, tables, opening } = useRestaurantRemote(restaurant);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
-  const [expandedTableId, setExpandedTableId] = useState<string | null>(null);
-  const [tourKey, setTourKey] = useState<string | null>(null);
 
   const [date, setDate] = useState(todayISO);
-  const [time, setTime] = useState(presetTime || restaurant.availableSlots[0] || '20:00');
+  const [time, setTime] = useState(presetTime || '');
+  const slots = useMemo(() => (opening ? slotsForDate(opening, date) : restaurant.availableSlots), [opening, date, restaurant.availableSlots]);
+  // Hours known but no time left that day: closed (or fully past) for this date.
+  const closedThatDay = opening !== null && opening.length > 0 && slots.length === 0;
   const [guests, setGuests] = useState(2);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -106,7 +89,8 @@ export function RestaurantDetailPage({
   const [needsAuth, setNeedsAuth] = useState(false);
   const [needsEmail, setNeedsEmail] = useState(false);
 
-  const selectedTable = tables.find((t) => t.id === selectedTableId) ?? tables[0];
+  // No table chosen: the restaurant seats the party (C4).
+  const selectedTable = tables.find((t) => t.id === selectedTableId);
 
   const preOrderTotal = useMemo(
     () => menu.reduce((sum, item) => sum + (cart[item.id] ?? 0) * item.price, 0),
@@ -118,6 +102,10 @@ export function RestaurantDetailPage({
     setCart((prev) => ({ ...prev, [id]: Math.max(0, (prev[id] ?? 0) + delta) }));
 
   const handleBook = async () => {
+    if (!time) {
+      setError('Choisissez un horaire.');
+      return;
+    }
     setSubmitting(true);
     setError('');
     setNeedsAuth(false);
@@ -153,9 +141,14 @@ export function RestaurantDetailPage({
         timeOrNights: time,
         guests,
         totalPrice: result.totalPrice ?? (preOrderTotal > 0 ? preOrderTotal : undefined),
-        tableName: selectedTable ? `${selectedTable.name} (${selectedTable.zone})` : undefined,
+        // The server may seat the party elsewhere when the preferred table is taken (C4).
+        tableName:
+          selectedTable && result.tableId === selectedTable.serverId
+            ? selectedTable.name
+            : result.tableNumber != null
+              ? `Table ${result.tableNumber}`
+              : undefined,
         preOrderItems: chosenItems.length ? chosenItems : undefined,
-        specialRequests: selectedTable ? `${selectedTable.name} (${selectedTable.zone})` : undefined,
         notice: result.notice,
         status: 'upcoming',
         createdAt: new Date().toISOString(),
@@ -173,11 +166,9 @@ export function RestaurantDetailPage({
     <>
       <div className="mb-3">
         <div className="text-[11px] text-ink-muted">Table sélectionnée</div>
-        <div className="text-base font-bold text-ink">{selectedTable?.name ?? 'Table au choix'}</div>
+        <div className="text-base font-bold text-ink">{selectedTable?.name ?? 'Attribuée par le restaurant'}</div>
         {selectedTable ? (
-          <div className="text-xs text-ink-secondary">
-            {selectedTable.zone}, jusqu’à {selectedTable.capacity} pers.
-          </div>
+          <div className="text-xs text-ink-secondary">Jusqu’à {selectedTable.capacity} pers.</div>
         ) : null}
       </div>
 
@@ -196,15 +187,23 @@ export function RestaurantDetailPage({
         </Field>
       </div>
 
-      <Field label="Horaire disponible" group>
-        <div className="mt-0.5 flex flex-wrap gap-1.5">
-          {restaurant.availableSlots.map((slot) => (
-            <SlotButton key={slot} active={time === slot} onClick={() => setTime(slot)}>
-              {slot}
-            </SlotButton>
-          ))}
-        </div>
-      </Field>
+      {slots.length ? (
+        <Field label="Horaire disponible" group>
+          <div className="mt-0.5 flex flex-wrap gap-1.5">
+            {slots.map((slot) => (
+              <SlotButton key={slot} active={time === slot} onClick={() => setTime(slot)}>
+                {slot}
+              </SlotButton>
+            ))}
+          </div>
+        </Field>
+      ) : closedThatDay ? (
+        <p className="mb-3 text-sm text-ink-secondary">Plus de créneau ce jour-là, choisissez une autre date.</p>
+      ) : (
+        <Field label="Horaire">
+          <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+        </Field>
+      )}
 
       {preOrderCount > 0 ? (
         <PriceBox>
@@ -223,12 +222,14 @@ export function RestaurantDetailPage({
 
       <BookingFeedback error={error} needsAuth={needsAuth} needsEmailVerification={needsEmail} onLogin={onRequireAuth} />
 
-      <Button size="lg" block onClick={handleBook} disabled={submitting}>
+      <Button size="lg" block onClick={handleBook} disabled={submitting || !time || closedThatDay}>
         {submitting
           ? 'Confirmation...'
-          : preOrderTotal > 0
-            ? `Réserver ${time} + pré-commande`
-            : `Confirmer la table, ${time}`}
+          : !time
+            ? 'Choisissez un horaire'
+            : preOrderTotal > 0
+              ? `Réserver ${time} + pré-commande`
+              : `Confirmer la table, ${time}`}
       </Button>
       <BookingHint>Pass QR immédiat, Aucun frais de réservation</BookingHint>
     </>
@@ -243,7 +244,7 @@ export function RestaurantDetailPage({
       rating={restaurant.rating}
       reviewCount={restaurant.reviewCount}
       image={restaurant.image}
-      gallery={[...tables.map((t) => t.image), ...menu.map((m) => m.image)]}
+      gallery={menu.map((m) => m.image)}
       isFavorite={isFavorite}
       onBack={onBack}
       onToggleFavorite={() => onToggleFavorite(favKey('restaurant', restaurant.id))}
@@ -254,99 +255,39 @@ export function RestaurantDetailPage({
         <p className="text-[15px] leading-[1.65] text-ink-secondary">{restaurant.description}</p>
       </DetailBlock>
 
-      {/* Visual Selectable Restaurant Tables + Details + 360 Tour */}
-      <DetailBlock title="Choisissez votre table">
-        <p className="mt-0.5 mb-3.5 text-sm text-ink-secondary">
-          Explorez nos espaces, consultez les détails de chaque table ou lancez une visite virtuelle 360°.
-        </p>
-        <div className="flex flex-col gap-4">
-          {tables.map((t) => {
-            const isSelected = t.id === selectedTable?.id;
-            const isExpanded = expandedTableId === t.id;
-            return (
-              <div
-                key={t.id}
-                className={cx(
-                  'overflow-hidden rounded-xl transition-colors',
-                  isSelected
-                    ? 'border-2 border-espresso bg-linen/60'
-                    : 'border border-line bg-surface hover:border-line-strong'
-                )}
-              >
-                <div className="flex flex-col sm:flex-row">
-                  <div className="relative h-[165px] shrink-0 bg-canvas sm:h-auto sm:w-[205px]">
-                    <img src={t.image} alt={t.name} className="size-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => setTourKey(`table:${restaurant.id}:${t.id}`)}
-                      className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-espresso/90 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-espresso"
-                    >
-                      <Compass size={13} /> Visite 360°
-                    </button>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-                    <div>
-                      <h3 className="text-base font-bold text-ink">{t.name}</h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin size={12} /> {t.zone}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Users size={12} /> Jusqu’à {t.capacity} couverts
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          variant="linen"
-                          size="xs"
-                          onClick={() => setExpandedTableId(isExpanded ? null : t.id)}
-                        >
-                          {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                          {isExpanded ? 'Masquer les détails' : 'Voir les détails'}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => setTourKey(`table:${restaurant.id}:${t.id}`)}
-                        >
-                          <Compass size={14} /> 360°
-                        </Button>
-                      </div>
-
-                      <Button
-                        variant={isSelected ? 'secondary' : 'primary'}
-                        size="xs"
-                        onClick={() => {
-                          setSelectedTableId(t.id);
-                          if (guests > t.capacity) setGuests(t.capacity);
-                        }}
-                      >
-                        {isSelected ? (
-                          <>
-                            <Check size={14} /> Sélectionnée
-                          </>
-                        ) : (
-                          'Choisir cette table'
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-
-                {isExpanded ? (
-                  <div className="border-t border-line bg-surface p-4">
-                    <p className="text-sm leading-relaxed text-ink-secondary">{t.description}</p>
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </DetailBlock>
+      {tables.length ? (
+        <DetailBlock title="Choisissez votre table (facultatif)">
+          <p className="mt-0.5 mb-3.5 text-sm text-ink-secondary">
+            Sans choix de votre part, le restaurant vous attribue une table. S’il n’est plus libre, vous serez placé à une autre table.
+          </p>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {tables.map((t) => {
+              const isSelected = t.id === selectedTable?.id;
+              const tooSmall = guests > t.capacity;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  disabled={tooSmall}
+                  onClick={() => setSelectedTableId(isSelected ? null : t.id)}
+                  className={cx(
+                    'flex items-center justify-between gap-3 rounded-xl p-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                    isSelected ? 'border-2 border-espresso bg-linen/60' : 'border border-line bg-surface hover:border-line-strong'
+                  )}
+                >
+                  <span>
+                    <span className="block text-[15px] font-bold text-ink">{t.name}</span>
+                    <span className="mt-0.5 inline-flex items-center gap-1 text-xs text-ink-secondary">
+                      <Users size={12} /> Jusqu’à {t.capacity} couverts
+                    </span>
+                  </span>
+                  {isSelected ? <Check size={16} className="text-espresso" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </DetailBlock>
+      ) : null}
 
       <DetailBlock title="Choisissez votre menu (inclus dans votre QR code)">
         <p className="mt-0.5 mb-3.5 text-sm text-ink-secondary">
@@ -411,21 +352,6 @@ export function RestaurantDetailPage({
 
       <VerifiedReviews kind="restaurant" venueId={restaurant.id} title="Avis des clients" />
 
-      {tourKey ? (
-        <VirtualTourModal
-          title={restaurant.name}
-          initialKey={tourKey}
-          scenes={tables.map(
-            (t): VirtualTourScene => ({
-              key: `table:${restaurant.id}:${t.id}`,
-              label: t.name,
-              image: t.image,
-              embedUrl: t.virtualTourUrl,
-            })
-          )}
-          onClose={() => setTourKey(null)}
-        />
-      ) : null}
     </DetailPageFrame>
   );
 }

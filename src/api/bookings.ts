@@ -1,7 +1,15 @@
-import { api, extractError, fetchRestaurantDetail, hasAuthToken, toApiError, toApiId } from './client';
+import { api, extractError, hasAuthToken, toApiError, toApiId } from './client';
 import { ENDPOINTS, toReservationStatus } from '../shared/apiContract';
-import type { ApiHotelReservation, ApiTableReservation } from '../shared/apiContract';
-import type { Hotel, Reservation, Restaurant, RestaurantTable } from '../types';
+import type {
+  ApiHotelReservation,
+  ApiOrder,
+  ApiTableReservation,
+  CreateHotelReservationPayload,
+  CreateOrderPayload,
+  CreateTableReservationPayload,
+  PaymentMethod,
+} from '../shared/apiContract';
+import type { Hotel, PreOrderItem, Reservation, Restaurant } from '../types';
 
 /**
  * Booking failure with a user-facing French message.
@@ -27,6 +35,9 @@ export interface BookingResult {
   id: number;
   bookingCode: string;
   totalPrice?: number;
+  /** Table the server assigned (C4): may differ from the one the guest preferred. */
+  tableId?: number;
+  tableNumber?: number;
   /** Set when the booking exists but a secondary step (payment, pre-order) failed. */
   notice?: string;
 }
@@ -35,10 +46,11 @@ interface ServerReservation {
   id: number;
   booking_code?: string;
   total_price?: number | string;
+  table?: { id?: number; table_number?: number };
 }
 
 const LOGIN_REQUIRED = 'Connectez-vous pour réserver : la réservation est liée à votre compte.';
-const DEMO_VENUE = 'Cet établissement de démonstration n’est pas réservable en ligne pour le moment.';
+const NOT_BOOKABLE = 'Cet établissement n’est pas réservable en ligne pour le moment.';
 
 function requireAuth() {
   if (!hasAuthToken()) throw new BookingError(LOGIN_REQUIRED, true);
@@ -61,14 +73,6 @@ function toResult(data: ServerReservation): BookingResult {
   };
 }
 
-/** Smallest table able to seat the party. */
-export function pickTable(tables: RestaurantTable[], guests: number): RestaurantTable | null {
-  return (
-    [...tables].filter((t) => t.capacity >= guests).sort((a, b) => a.capacity - b.capacity)[0] ??
-    null
-  );
-}
-
 /**
  * POST hotel-reservations (server computes total_price and booking_code).
  * Online payment is started afterwards by `usePayment` (see api/payments.ts).
@@ -78,23 +82,32 @@ export async function bookHotelRoom(input: {
   checkIn: string;
   checkOut: string;
   guests: number;
+  paymentMethod: PaymentMethod;
 }): Promise<BookingResult> {
   requireAuth();
   const roomId = toApiId(input.roomId);
-  if (!roomId) throw new BookingError(DEMO_VENUE);
+  if (!roomId) throw new BookingError(NOT_BOOKABLE);
 
+  const payload: CreateHotelReservationPayload = {
+    room_id: roomId,
+    check_in_date: input.checkIn,
+    check_out_date: input.checkOut,
+    guests: input.guests,
+    payment_method: input.paymentMethod,
+  };
   return toResult(
     await post<ServerReservation>(
       ENDPOINTS.hotelReservations,
-      { room_id: roomId, check_in_date: input.checkIn, check_out_date: input.checkOut, guests: input.guests },
+      payload,
       'Réservation de la chambre impossible.'
     )
   );
 }
 
 /**
- * POST table-reservations on a real table of the restaurant (smallest capacity ≥ guests),
- * then POST orders with the pre-ordered menu items (total computed server side).
+ * POST table-reservations with the restaurant: GuestHub picks the smallest free table that seats
+ * the party (C4), keeping the preferred one when it fits. Then POST orders tied to the booking
+ * code (C3), so the pre-order shows up on the booking and on the host's pass scan.
  */
 export async function bookTable(input: {
   restaurantId: string;
@@ -106,7 +119,7 @@ export async function bookTable(input: {
 }): Promise<BookingResult> {
   requireAuth();
   const restaurantId = toApiId(input.restaurantId);
-  if (!restaurantId) throw new BookingError(DEMO_VENUE);
+  if (!restaurantId) throw new BookingError(NOT_BOOKABLE);
 
   const items = input.items.filter((i) => i.quantity > 0);
   const orderItems = items.map((i) => ({ menu_item_id: toApiId(i.menuItemId), quantity: i.quantity }));
@@ -114,39 +127,27 @@ export async function bookTable(input: {
     throw new BookingError('Pré-commande indisponible : la carte de ce restaurant n’est pas encore en ligne.');
   }
 
-  let tables: RestaurantTable[];
-  try {
-    tables = (await fetchRestaurantDetail(restaurantId, '')).tables;
-  } catch (err) {
-    throw new BookingError(extractError(err, 'Impossible de charger les tables du restaurant.'));
-  }
-  const preferred = input.preferredTableId
-    ? tables.find((t) => t.id === input.preferredTableId && t.capacity >= input.guests)
-    : undefined;
-  const table = preferred ?? pickTable(tables, input.guests);
-  if (!table) throw new BookingError(`Aucune table disponible pour ${input.guests} personne(s).`);
-
-  const result = toResult(
-    await post<ServerReservation>(
-      ENDPOINTS.tableReservations,
-      {
-        table_id: table.id,
-        reservation_date: input.date,
-        reservation_time: input.time,
-        number_of_people: input.guests,
-      },
-      'Réservation de la table impossible.'
-    )
-  );
+  const payload: CreateTableReservationPayload = {
+    restaurant_id: restaurantId,
+    table_id: input.preferredTableId ?? null,
+    reservation_date: input.date,
+    reservation_time: input.time,
+    number_of_people: input.guests,
+  };
+  const data = await post<ServerReservation>(ENDPOINTS.tableReservations, payload, 'Réservation de la table impossible.');
+  const result = toResult(data);
   result.totalPrice = undefined;
+  result.tableId = data.table?.id;
+  result.tableNumber = data.table?.table_number;
 
   if (orderItems.length) {
+    const order: CreateOrderPayload = {
+      booking_code: result.bookingCode,
+      items: orderItems as CreateOrderPayload['items'],
+    };
     try {
-      const order = (await api.post<{ total_price?: number | string }>(ENDPOINTS.orders, {
-        restaurant_id: restaurantId,
-        items: orderItems,
-      })).data;
-      if (order.total_price != null) result.totalPrice = Number(order.total_price);
+      const { data: saved } = await api.post<ApiOrder>(ENDPOINTS.orders, order);
+      if (saved.total_price != null) result.totalPrice = Number(saved.total_price);
     } catch (err) {
       result.notice = `Table confirmée, mais pré-commande refusée : ${extractError(err, 'erreur inconnue')}.`;
     }
@@ -172,6 +173,18 @@ function diffNights(checkIn: string, checkOut: string): number {
   return Math.max(1, Math.round((b - a) / (24 * 60 * 60 * 1000)));
 }
 
+/** Lines of the booking's pre-orders (C3), priced as the server stored them. */
+function toPreOrderItems(orders: ApiOrder[] | undefined): PreOrderItem[] {
+  return (orders ?? []).flatMap((order) =>
+    (order.items ?? []).map((line) => ({
+      id: String(line.menu_item?.id ?? line.id),
+      name: line.menu_item?.name ?? 'Plat',
+      quantity: Number(line.quantity) || 0,
+      price: Number(line.price) || 0,
+    }))
+  );
+}
+
 /** Fetches the authenticated user's hotel and table reservations from GuestHub. */
 export async function fetchMyReservations(
   hotels: Hotel[],
@@ -192,7 +205,8 @@ export async function fetchMyReservations(
     const checkOut = String(row.check_out_date ?? '').slice(0, 10);
     const nights = diffNights(checkIn, checkOut);
     const paymentRow = row.payment ?? undefined;
-    const payMethod = paymentRow?.payment_method ?? 'on_site';
+    // The booking keeps the chosen method (C7), even before any payment attempt exists.
+    const payMethod: PaymentMethod = paymentRow?.payment_method ?? row.payment_method ?? 'on_site';
 
     return {
       id: `htl-${String(row.id)}`,
@@ -228,6 +242,7 @@ export async function fetchMyReservations(
     const rest = restaurants.find((r) => r.id === restId) ?? restaurants[0];
     const date = String(row.reservation_date ?? '').slice(0, 10);
     const time = String(row.reservation_time ?? '20:00').slice(0, 5);
+    const preOrderItems = toPreOrderItems(row.orders);
 
     return {
       id: `rst-${String(row.id)}`,
@@ -241,6 +256,9 @@ export async function fetchMyReservations(
       dateLabel: date || 'À confirmer',
       timeOrNights: time,
       guests: Number(row.number_of_people) || 2,
+      tableName: table.table_number != null ? `Table ${table.table_number}` : undefined,
+      preOrderItems: preOrderItems.length ? preOrderItems : undefined,
+      totalPrice: preOrderItems.length ? preOrderItems.reduce((s, i) => s + i.price * i.quantity, 0) : undefined,
       status: toReservationStatus(row.status),
       createdAt: String(row.created_at ?? new Date().toISOString()),
     };
