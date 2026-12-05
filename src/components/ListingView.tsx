@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import type { Hotel, Restaurant } from '../types';
 import { Button, CardGrid, Chip, SectionHeader } from './ui';
 import { HotelCard, RestaurantCard } from './VenueCards';
+import { favKey } from '../hooks/useFavorites';
 
 export type SortBy = 'recommended' | 'rating' | 'price';
 
@@ -220,7 +221,7 @@ export function ListingView({
                   <HotelCard
                     key={hotel.id}
                     hotel={hotel}
-                    isFavorite={favorites.includes(hotel.id)}
+                    isFavorite={favorites.includes(favKey('hotel', hotel.id))}
                     onOpen={onSelectHotel}
                     onToggleFavorite={onToggleFavorite}
                   />
@@ -254,7 +255,7 @@ export function ListingView({
                   <RestaurantCard
                     key={rest.id}
                     restaurant={rest}
-                    isFavorite={favorites.includes(rest.id)}
+                    isFavorite={favorites.includes(favKey('restaurant', rest.id))}
                     onOpen={onSelectRestaurant}
                     onToggleFavorite={onToggleFavorite}
                   />

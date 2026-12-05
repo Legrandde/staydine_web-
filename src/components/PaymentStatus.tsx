@@ -38,6 +38,13 @@ export function PaymentBadge({ reservation }: { reservation: Reservation }) {
       </Badge>
     );
   }
+  if (status === 'refunded') {
+    return (
+      <Badge tone="subtle">
+        <CircleCheck size={13} /> Remboursé, {label}
+      </Badge>
+    );
+  }
   return (
     <Badge tone="danger">
       <XCircle size={13} /> Paiement {status === 'cancelled' ? 'annulé' : 'échoué'}

@@ -8,6 +8,7 @@ import { Button, Chip, Field, Input } from './ui';
 import { PriceStrike, PriceValue } from './VenueCards';
 import { BookingFeedback, BookingHint, PriceBox, PriceLine } from './VenueDetail';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
+import { RoomAvailabilityNotice } from '../features/booking/RoomAvailabilityNotice';
 
 const PAYMENT_OPTIONS: { id: PaymentMethod; label: string }[] = [
   { id: 'on_site', label: 'Sur place' },
@@ -40,6 +41,7 @@ export function HotelRoomsPage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [needsAuth, setNeedsAuth] = useState(false);
+  const [needsEmail, setNeedsEmail] = useState(false);
 
   const visibleRooms = useMemo(() => {
     const filtered = hotel.rooms.filter((r) => !minGuests || r.maxGuests >= minGuests);
@@ -58,6 +60,7 @@ export function HotelRoomsPage({
     setSubmitting(true);
     setError('');
     setNeedsAuth(false);
+    setNeedsEmail(false);
     if (isOnlineMethod(payment)) reserveCheckoutWindow();
     try {
       const result = await bookHotelRoom({
@@ -65,6 +68,7 @@ export function HotelRoomsPage({
         checkIn,
         checkOut: addDaysISO(checkIn, nights),
         guests,
+        paymentMethod: payment,
       });
       onBooked({
         id: `htl-${result.id}`,
@@ -89,6 +93,7 @@ export function HotelRoomsPage({
       releaseCheckoutWindow();
       setError(err instanceof Error ? err.message : 'Réservation impossible.');
       setNeedsAuth(err instanceof BookingError && err.needsAuth);
+      setNeedsEmail(err instanceof BookingError && err.needsEmailVerification);
     } finally {
       setSubmitting(false);
     }
@@ -331,7 +336,8 @@ export function HotelRoomsPage({
                 </PriceLine>
               </PriceBox>
 
-              <BookingFeedback error={error} needsAuth={needsAuth} onLogin={onRequireAuth} />
+              <RoomAvailabilityNotice roomId={roomId} checkIn={checkIn} checkOut={addDaysISO(checkIn, nights)} />
+              <BookingFeedback error={error} needsAuth={needsAuth} needsEmailVerification={needsEmail} onLogin={onRequireAuth} />
 
               <Button size="lg" block onClick={handleBook} disabled={submitting}>
                 {submitting ? 'Confirmation...' : 'Confirmer et obtenir le Pass QR'}

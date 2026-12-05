@@ -122,10 +122,11 @@ export function SiteHeader({
                 <button
                   type="button"
                   onClick={onOpenAuth}
-                  className="inline-flex items-center gap-2 rounded-full bg-linen py-1 pr-3 pl-1 text-[13px] font-semibold text-ink"
+                  title={user.name}
+                  aria-label={user.name}
+                  className="inline-flex items-center gap-1.5 rounded-full text-linen/90 transition-opacity hover:opacity-90"
                 >
-                  <img src="/images/avatar.jpg" alt={user.name} className="size-7 rounded-full object-cover" />
-                  <span>{user.name.split(' ')[0]}</span>
+                  <img src="/images/avatar.jpg" alt={user.name} className="size-8 rounded-full object-cover ring-1 ring-white/25" />
                   <ShieldCheck size={14} />
                 </button>
                 <Button variant="inverse" onClick={onLogout} title="Déconnexion" aria-label="Déconnexion">
@@ -150,10 +151,11 @@ export function SiteHeader({
               <button
                 type="button"
                 onClick={() => handleMobileAction(onOpenAuth)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-linen py-1 pr-2.5 pl-1 text-xs font-semibold text-ink"
+                title={user.name}
+                aria-label={user.name}
+                className="inline-flex items-center rounded-full transition-opacity hover:opacity-90"
               >
-                <img src="/images/avatar.jpg" alt={user.name} className="size-6 rounded-full object-cover" />
-                <span>{user.name.split(' ')[0]}</span>
+                <img src="/images/avatar.jpg" alt={user.name} className="size-7 rounded-full object-cover ring-1 ring-white/25" />
               </button>
             ) : (
               <Button size="xs" onClick={() => handleMobileAction(onOpenAuth)}>
@@ -347,10 +349,6 @@ export function SiteFooter({
             <p className="max-w-[270px] text-[13px] leading-relaxed text-linen/70">
               Réservez vos séjours hôteliers et vos tables au Sénégal avec Pass QR instantané et paiements locaux.
             </p>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-linen/85">
-              <SenegalFlag />
-              <span>Sénégal (FCFA)</span>
-            </div>
           </div>
 
           <FooterColumn title="Explorer">

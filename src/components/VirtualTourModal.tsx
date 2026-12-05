@@ -240,6 +240,9 @@ export function VirtualTourModal({
               className="h-[420px] w-full border-0"
               allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen"
               allowFullScreen
+              // Third-party viewer: runs its own scripts but cannot navigate Staydine or open forms (S18).
+              sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+              referrerPolicy="no-referrer"
             />
           ) : (
             <div

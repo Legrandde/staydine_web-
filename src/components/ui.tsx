@@ -297,6 +297,40 @@ export function Modal({
   );
 }
 
+export function ConfirmModal({
+  title,
+  message,
+  confirmLabel = 'Confirmer',
+  cancelLabel = 'Annuler',
+  tone = 'danger',
+  busy = false,
+  onConfirm,
+  onCancel,
+}: {
+  title: ReactNode;
+  message: ReactNode;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: 'danger' | 'primary';
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Modal title={title} onClose={onCancel} className="max-w-[440px]">
+      <div className="whitespace-pre-line text-sm leading-relaxed text-ink-secondary">{message}</div>
+      <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+        <Button variant="linen" onClick={onCancel} disabled={busy}>
+          {cancelLabel}
+        </Button>
+        <Button variant={tone} onClick={onConfirm} disabled={busy}>
+          {confirmLabel}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 /* ------------------------------ Brand Logo ------------------------------ */
 
 /** Bespoke Staydine hospitality emblem (hotel archway + dining cloche + golden finial). */

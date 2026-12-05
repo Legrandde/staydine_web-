@@ -9,9 +9,9 @@
   ShieldCheck,
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  disableTotpApi,
   enableTotpApi,
   loginApi,
   registerApi,
@@ -35,10 +35,9 @@ interface Props {
   onUserUpdate: (user: AuthUser) => void;
   onBack: () => void;
   onNavigateAuth: (mode: 'login' | 'register', role?: ActorRole) => void;
+  /** Google sign-in button (Google Identity Services), or nothing when Google is not configured. */
+  googleButton?: ReactNode;
 }
-
-const GOOGLE_OAUTH_URL =
-  (import.meta.env.VITE_API_URL || 'http://localhost:8000/api').replace(/\/api\/?$/, '') + '/oauth2';
 
 const ACTOR_META: Record<
   ActorRole,
@@ -96,29 +95,6 @@ const ACTOR_META: Record<
   },
 };
 
-function GoogleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.44c-.28 1.48-1.12 2.74-2.39 3.58v2.98h3.87c2.26-2.08 3.57-5.15 3.57-8.8z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-2.98c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.08C3.25 21.3 7.31 24 12 24z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.31A7.21 7.21 0 0 1 4.9 12c0-.8.14-1.58.38-2.31V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.08z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.28 6.61l4 3.08c.95-2.84 3.6-4.94 6.72-4.94z"
-      />
-    </svg>
-  );
-}
-
 const inputCls =
   'h-12 w-full rounded-xl border border-transparent bg-linen px-4 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-espresso focus:bg-surface';
 
@@ -130,6 +106,7 @@ export function AuthPage({
   onUserUpdate,
   onBack,
   onNavigateAuth,
+  googleButton,
 }: Props) {
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const role = initialRole;
@@ -289,13 +266,6 @@ export function AuthPage({
       setTotpSetup(null);
       setCode('');
       setInfo('Double authentification 2FA activée.');
-    }, 'Code TOTP invalide.');
-
-  const handleDisableTotp = () =>
-    run(async () => {
-      onUserUpdate(await disableTotpApi(code.trim()));
-      setCode('');
-      setInfo('Double authentification 2FA désactivée.');
     }, 'Code TOTP invalide.');
 
   const toggleMode = () => {
@@ -479,17 +449,10 @@ export function AuthPage({
                   ) : null}
 
                   {user.totp_enabled ? (
-                    <div className="flex gap-2">
-                      <Input
-                        placeholder="Code TOTP actuel"
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                        maxLength={6}
-                      />
-                      <Button variant="danger" onClick={handleDisableTotp} disabled={loading}>
-                        Désactiver
-                      </Button>
-                    </div>
+                    // Disabling needs the TOTP code and the password: handled in one place only.
+                    <Link to="/compte/securite" className="text-sm font-semibold underline">
+                      Gérer ou désactiver la 2FA dans Sécurité
+                    </Link>
                   ) : null}
                 </div>
               </div>
@@ -597,17 +560,16 @@ export function AuthPage({
                   {loading ? 'Chargement...' : 'Se connecter'}
                 </button>
 
-                <div className="my-1.5 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-line" />
-                  <span className="text-xs text-ink-muted">Ou continuer avec</span>
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-                <a
-                  href={GOOGLE_OAUTH_URL}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-surface text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-canvas"
-                >
-                  <GoogleIcon /> Continuer avec Google
-                </a>
+                {googleButton ? (
+                  <>
+                    <div className="my-1.5 flex items-center gap-3">
+                      <span className="h-px flex-1 bg-line" />
+                      <span className="text-xs text-ink-muted">Ou continuer avec</span>
+                      <span className="h-px flex-1 bg-line" />
+                    </div>
+                    {googleButton}
+                  </>
+                ) : null}
 
                 <p className="mt-3 text-center text-xs text-ink-secondary">
                   Pas encore de compte ?{' '}
@@ -763,19 +725,14 @@ export function AuthPage({
                   </button>
                 </div>
 
-                {role === 'client' && regStep === 0 ? (
+                {googleButton && role === 'client' && regStep === 0 ? (
                   <>
                     <div className="my-1.5 flex items-center gap-3">
                       <span className="h-px flex-1 bg-line" />
                       <span className="text-xs text-ink-muted">Ou continuer avec</span>
                       <span className="h-px flex-1 bg-line" />
                     </div>
-                    <a
-                      href={GOOGLE_OAUTH_URL}
-                      className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-surface text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-canvas"
-                    >
-                      <GoogleIcon /> Continuer avec Google
-                    </a>
+                    {googleButton}
                   </>
                 ) : null}
 

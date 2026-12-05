@@ -1,4 +1,5 @@
 ﻿import { Heart, MapPin } from 'lucide-react';
+import { favKey } from '../hooks/useFavorites';
 import type { ReactNode } from 'react';
 import { cx, formatFCFA, memberPrice } from '../lib/utils';
 import type { Hotel, Restaurant } from '../types';
@@ -110,7 +111,7 @@ export function HotelCard({
         alt={hotel.name}
         isFavorite={isFavorite}
         onOpen={open}
-        onToggleFavorite={() => onToggleFavorite(hotel.id)}
+        onToggleFavorite={() => onToggleFavorite(favKey('hotel', hotel.id))}
       />
       <CardBody>
         <CardTitle onClick={open}>{hotel.name}</CardTitle>
@@ -150,7 +151,7 @@ export function RestaurantCard({
         alt={restaurant.name}
         isFavorite={isFavorite}
         onOpen={() => onOpen(restaurant)}
-        onToggleFavorite={() => onToggleFavorite(restaurant.id)}
+        onToggleFavorite={() => onToggleFavorite(favKey('restaurant', restaurant.id))}
       />
       <CardBody>
         <CardTitle onClick={() => onOpen(restaurant)}>{restaurant.name}</CardTitle>
