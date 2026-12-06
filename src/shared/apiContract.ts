@@ -82,7 +82,7 @@ export const ENDPOINTS = {
   adminLogout: 'admin/auth/logout',
   /** GET (admin-session token) → AdminSessionInfo */
   adminMe: 'admin/auth/me',
-  /** GET ?user_id=&from=&to=&page= → AdminAuditLogsResponse (non-GET admin requests, newest first) */
+  /** GET ?q=&method=&user_id=&from=&to=&page= (AdminAuditLogsQuery) → AdminAuditLogsResponse (non-GET admin requests, newest first) */
   adminAuditLogs: 'admin/audit-logs',
   /** GET `${refundQuote}/${bookingCode}` → RefundQuote (own bookings) */
   refundQuote: 'me/refund-quote',
@@ -1052,6 +1052,16 @@ export interface AdminAuditLog {
   user_agent: string | null;
   status_code: number;
   created_at: string;
+}
+
+/** Filters of GET admin/audit-logs. `q` searches path, route name, IP and the admin's name / email (case-insensitive, max 100 chars). */
+export interface AdminAuditLogsQuery {
+  q?: string;
+  method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  user_id?: number;
+  from?: string;
+  to?: string;
+  page?: number;
 }
 
 export interface AdminAuditLogsResponse {
