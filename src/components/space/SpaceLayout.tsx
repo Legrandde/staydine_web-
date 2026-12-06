@@ -10,20 +10,31 @@ function SpaceSwitcher({ user, current }: { user: AuthUser | null; current: Spac
   if (spaces.length < 2) return null;
   return (
     <div className="inline-flex rounded bg-linen p-1" role="tablist" aria-label="Changer d’espace">
-      {spaces.map((space) => (
-        <NavLink
-          key={space.key}
-          to={space.home}
-          role="tab"
-          aria-selected={space.key === current}
-          className={cx(
-            'rounded px-3 py-1.5 text-[13px] font-semibold transition-colors',
-            space.key === current ? 'bg-espresso text-white' : 'text-ink-secondary hover:text-ink'
-          )}
-        >
-          {space.title}
-        </NavLink>
-      ))}
+      {spaces.map((space) =>
+        /^https?:\/\//.test(space.home) ? (
+          // Separate application (admin back office): plain link to its own origin.
+          <a
+            key={space.key}
+            href={space.home}
+            className="rounded px-3 py-1.5 text-[13px] font-semibold text-ink-secondary transition-colors hover:text-ink"
+          >
+            {space.title}
+          </a>
+        ) : (
+          <NavLink
+            key={space.key}
+            to={space.home}
+            role="tab"
+            aria-selected={space.key === current}
+            className={cx(
+              'rounded px-3 py-1.5 text-[13px] font-semibold transition-colors',
+              space.key === current ? 'bg-espresso text-white' : 'text-ink-secondary hover:text-ink'
+            )}
+          >
+            {space.title}
+          </NavLink>
+        )
+      )}
     </div>
   );
 }

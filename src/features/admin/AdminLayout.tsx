@@ -3,18 +3,19 @@ import {
   Building2,
   CalendarCheck2,
   CreditCard,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquareWarning,
   Percent,
   ShieldCheck,
-  Store,
   Users,
   X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { PUBLIC_SITE_URL } from '../../config/urls';
 import { cx } from '../../lib/utils';
 import type { AuthUser } from '../../types';
 
@@ -37,6 +38,7 @@ const ROUTE_TITLES: [string, string, string][] = [
   ['/admin/commissions', 'Commissions Staydine', 'Relevés par période, part Staydine, reversements et taux par établissement.'],
   ['/admin/reclamations', 'Réclamations', 'Litiges clients, échanges avec les hôtes et décisions administrateur.'],
   ['/admin/utilisateurs', 'Utilisateurs & Rôles', 'Comptes clients, partenaires, administrateurs et suspensions.'],
+  ['/admin/journal', 'Journal d’audit', 'Requêtes effectuées depuis le back office : utilisateur, action, adresse IP et date.'],
   ['/admin', 'Vue d’ensemble', 'Pilotage en temps réel de la plateforme Staydine.'],
 ];
 
@@ -91,7 +93,10 @@ export function AdminLayout({
     },
     {
       title: 'Comptes',
-      items: [{ to: '/admin/utilisateurs', label: 'Utilisateurs', icon: Users }],
+      items: [
+        { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: Users },
+        { to: '/admin/journal', label: 'Journal d’audit', icon: History },
+      ],
     },
   ];
 
@@ -172,22 +177,14 @@ export function AdminLayout({
 
       {/* Bottom quick switchers & logout */}
       <div className="mt-6 flex flex-col gap-1 border-t border-[#E8EEF5] pt-4">
-        <Link
-          to="/pro"
-          onClick={onNavigate}
-          className="flex items-center gap-3 rounded px-3 py-2 text-[13px] font-semibold text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#0F172A]"
-        >
-          <Store size={16} className="text-[#94A3B8]" />
-          <span>Espace Pro</span>
-        </Link>
-        <Link
-          to="/"
-          onClick={onNavigate}
+        {/* Separate application: the public site lives on its own origin. */}
+        <a
+          href={PUBLIC_SITE_URL}
           className="flex items-center gap-3 rounded px-3 py-2 text-[13px] font-semibold text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#0F172A]"
         >
           <ArrowLeft size={16} className="text-[#94A3B8]" />
           <span>Retour au site</span>
-        </Link>
+        </a>
         <button
           type="button"
           onClick={() => {
@@ -268,10 +265,7 @@ export function AdminLayout({
 
           {/* Admin profile chip */}
           <div className="flex items-center gap-3">
-            <Link
-              to="/compte"
-              className="flex items-center gap-2.5 rounded border border-[#E8EEF5] bg-[#F7F9FC] py-1.5 pr-3.5 pl-1.5 transition-colors hover:border-[#2F80ED]/40"
-            >
+            <div className="flex items-center gap-2.5 rounded border border-[#E8EEF5] bg-[#F7F9FC] py-1.5 pr-3.5 pl-1.5">
               <img
                 src="/images/avatar.jpg"
                 alt={user?.name || 'Admin'}
@@ -283,7 +277,7 @@ export function AdminLayout({
                 </div>
                 <div className="text-[11px] font-medium text-[#64748B]">Administrateur</div>
               </div>
-            </Link>
+            </div>
           </div>
         </header>
 

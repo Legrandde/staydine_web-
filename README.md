@@ -1,3 +1,14 @@
+# Staydine Web
+
+## Espaces
+- **Site public** (`npm run dev`, `npm run build` → `dist/`) : espace client et espace Pro. L'espace Pro et
+  l'espace compte sont chargés à la demande (`React.lazy`) : seuls les pros téléchargent le code Pro.
+- **Administration** : application séparée (`npm run dev:admin` sur le port 5174, `npm run build:admin` →
+  `dist-admin/`), à déployer sur son propre sous-domaine (`VITE_ADMIN_URL`, ex. `https://admin.staydine.sn`).
+  Connexion dédiée avec **2FA obligatoire**, token admin en `sessionStorage` avec expiration (`expires_at`),
+  jamais partagé avec le site public. Sur le site public, `/admin*` redirige vers `VITE_ADMIN_URL`.
+- Détails : `ARCHITECTURE.md` (section « Espaces »).
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

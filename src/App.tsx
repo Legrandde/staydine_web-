@@ -7,7 +7,6 @@ import { AuthPage, type ActorRole } from './components/AuthPage';
 import { BookingsView } from './components/BookingsViews';
 import { ChangeBookingModal } from './features/booking/ChangeBookingModal';
 import { ManageBookingPage } from './features/manage/ManageBookingPage';
-import { ProScannerView } from './features/pro/ProScanner';
 import { HotelDetailPage } from './components/HotelDetailPage';
 import { HotelRoomsPage } from './components/HotelRoomsPage';
 import { LandingView } from './components/LandingView';
@@ -17,13 +16,11 @@ import { QrPassModal } from './components/QrPassModal';
 import { RestaurantDetailPage } from './components/RestaurantDetailPage';
 import { Alert, Button, ConfirmModal, Container } from './components/ui';
 import { isOnlineMethod, releaseCheckoutWindow } from './api/payments';
-import { AccountSpace } from './features/account/AccountSpace';
-import { FavoritesPage } from './features/account/FavoritesPage';
 import { GoogleOneTap, GoogleSignInButton, GoogleSignInFeedback } from './features/auth/GoogleSignIn';
 import { useGoogleSignIn } from './features/auth/useGoogleSignIn';
 import { disableGoogleAutoSelect, isGoogleSignInConfigured } from './features/auth/googleIdentity';
-import { ProSpace } from './features/pro/ProSpace';
-import { AdminSpace } from './features/admin/AdminSpace';
+import { AccountSpace, FavoritesPage, ProScannerView, ProSpace, SpaceSuspense } from './app/lazySpaces';
+import { AdminRedirect } from './app/AdminRedirect';
 import { buildCancellationMessage } from './features/booking/confirmCancellation';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
@@ -281,6 +278,7 @@ export default function App() {
   if (location.pathname.startsWith('/pro')) {
     return (
       <>
+        <SpaceSuspense>
         <Routes>
           <Route
             path="/pro/*"
@@ -289,28 +287,24 @@ export default function App() {
                 user={user}
                 onUserUpdate={session.updateUser}
                 onLogout={logout}
-                checkIn={<ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />}
+                  checkIn={
+                    <SpaceSuspense>
+                      <ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />
+                    </SpaceSuspense>
+                  }
               />
             }
           />
         </Routes>
+        </SpaceSuspense>
         {googleUi}
       </>
     );
   }
 
-  if (location.pathname.startsWith('/admin')) {
-    return (
-      <>
-        <Routes>
-          <Route
-            path="/admin/*"
-            element={<AdminSpace user={user} onUserUpdate={session.updateUser} onLogout={logout} />}
-          />
-        </Routes>
-        {googleUi}
-      </>
-    );
+  // The back office is a separate application (admin/ entry, own login with 2FA): never bundled here.
+  if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) {
+    return <AdminRedirect />;
   }
 
   if (location.pathname === '/ajouter-etablissement') {
@@ -402,6 +396,7 @@ export default function App() {
           </Container>
         ) : null}
 
+        <SpaceSuspense>
         <Routes>
           <Route
             path="/"
@@ -526,6 +521,7 @@ export default function App() {
                   onUserUpdate={session.updateUser}
                   onAccountDeleted={onAccountDeleted}
                   favorites={
+                      <SpaceSuspense>
                     <FavoritesPage
                       hotels={data.hotels}
                       restaurants={data.restaurants}
@@ -541,6 +537,7 @@ export default function App() {
                       onRemoveSearch={recent.remove}
                       onClearSearches={recent.clear}
                     />
+                      </SpaceSuspense>
                   }
                   bookings={
                     <BookingsView
@@ -572,14 +569,18 @@ export default function App() {
                   user={user}
                   onUserUpdate={session.updateUser}
                   onLogout={logout}
-                  checkIn={<ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />}
+                    checkIn={
+                      <SpaceSuspense>
+                        <ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />
+                      </SpaceSuspense>
+                    }
                 />
               }
             />
-            <Route path="/admin/*" element={<AdminSpace user={user} onUserUpdate={session.updateUser} onLogout={logout} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
+        </SpaceSuspense>
       </main>
 
       <SiteFooter

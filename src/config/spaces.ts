@@ -4,22 +4,19 @@ import {
   CalendarCheck,
   CalendarDays,
   ChartColumn,
-  ClipboardCheck,
-  CreditCard,
   Heart,
   MessageCircle,
   MessageSquareWarning,
-  Percent,
   LayoutDashboard,
   QrCode,
   ShieldCheck,
   Store,
   Star,
   UserRound,
-  Users,
   type LucideIcon,
 } from 'lucide-react';
 import type { AuthUser, Space } from '../types';
+import { ADMIN_URL } from './urls';
 
 export interface SpaceNavItem {
   to: string;
@@ -72,27 +69,20 @@ export const SPACES: Record<Space, SpaceConfig> = {
       { to: '/pro/check-in', label: 'Check-in', icon: QrCode },
     ],
   },
+  // Separate application (own login with mandatory 2FA): only an external link from the public site.
   admin: {
     key: 'admin',
     title: 'Administration',
-    subtitle: 'Validation, réservations, paiements, commissions et comptes.',
-    home: '/admin',
-    nav: [
-      { to: '/admin', label: 'À valider', icon: ClipboardCheck, end: true },
-      { to: '/admin/etablissements', label: 'Établissements', icon: Building2 },
-      { to: '/admin/reservations', label: 'Réservations', icon: CalendarDays },
-      { to: '/admin/paiements', label: 'Paiements', icon: CreditCard },
-      { to: '/admin/commissions', label: 'Commissions', icon: Percent },
-      { to: '/admin/reclamations', label: 'Litiges', icon: MessageSquareWarning },
-      { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: Users },
-    ],
+    subtitle: 'Back office Staydine (application séparée).',
+    home: ADMIN_URL,
+    nav: [],
   },
 };
 
 /** Spaces shown in the switcher. Display only: each space re-checks the role with the server. */
 export function availableSpaces(user: AuthUser | null): SpaceConfig[] {
   if (!user) return [];
-  if (user.role === 'admin') return [SPACES.account, SPACES.pro, SPACES.admin];
+  if (user.role === 'admin') return ADMIN_URL ? [SPACES.account, SPACES.pro, SPACES.admin] : [SPACES.account, SPACES.pro];
   if (user.role === 'host') return [SPACES.account, SPACES.pro];
   return [SPACES.account];
 }

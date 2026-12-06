@@ -1,0 +1,4 @@
+@import "../index.css";
+
+/* The admin app is rooted at admin/: also scan the shared sources for Tailwind classes. */
+@source "..";
