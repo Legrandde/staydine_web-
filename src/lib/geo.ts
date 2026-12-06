@@ -9,8 +9,13 @@ export function pointOf(venue: object): GeoPoint | null {
   return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
 }
 
-/** Google Maps directions to the point (opens the app on mobile). */
+/** OpenStreetMap directions to the point (open source, the visitor picks the start). */
 export function directionsUrl({ latitude, longitude }: GeoPoint) {
+  return `https://www.openstreetmap.org/directions?route=%3B${latitude}%2C${longitude}`;
+}
+
+/** Google Maps directions to the point (opens the app on mobile), offered as a fallback. */
+export function googleDirectionsUrl({ latitude, longitude }: GeoPoint) {
   return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
 }
 
