@@ -11,7 +11,7 @@ import { buttonClass, type ButtonVariant } from './buttonStyles';
 /* ---------------------------------- Layout ---------------------------------- */
 
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx('mx-auto max-w-[1140px] px-5', className)}>{children}</div>;
+  return <div className={cx('mx-auto w-full max-w-[1680px] px-5 lg:w-[90%] lg:px-0', className)}>{children}</div>;
 }
 
 export function SectionHeader({
