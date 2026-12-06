@@ -1,4 +1,5 @@
 import { api } from './client';
+import { HOST_CATALOG } from '../shared/apiContract';
 import { mapTable } from '../lib/areas';
 import type { HostTable, HostTableInput } from '../types';
 
@@ -6,8 +7,8 @@ import type { HostTable, HostTableInput } from '../types';
 
 type Raw = Record<string, unknown>;
 
-const tablesPath = (restaurantId: number) => `host/restaurants/${restaurantId}/tables`;
-const tablePath = (tableId: number) => `host/tables/${tableId}`;
+const tablesPath = HOST_CATALOG.tables;
+const tablePath = HOST_CATALOG.table;
 
 function toHostTable(raw: Raw): HostTable {
   return { ...mapTable(raw), restaurant_id: raw.restaurant_id != null ? Number(raw.restaurant_id) : undefined };
