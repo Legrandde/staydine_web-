@@ -28,6 +28,7 @@ import { rememberReturnPath, scrollToTop, takeReturnPath } from './lib/utils';
 import type { Hotel, Reservation, Restaurant } from './types';
 import { favKey, useFavorites } from './hooks/useFavorites';
 import { useRecentSearches } from './hooks/useRecentSearches';
+import type { TableSearch } from './features/search/tableSearch';
 
 const VIEW_PATH: Record<ActiveView, string> = {
   discover: '/',
@@ -122,6 +123,8 @@ function RestaurantRoute({
       key={restaurant.id}
       restaurant={restaurant}
       presetTime={searchParams.get('slot') || undefined}
+      presetDate={searchParams.get('date') || undefined}
+      presetGuests={Number(searchParams.get('guests')) || undefined}
       isFavorite={favorites.includes(favKey('restaurant', restaurant.id))}
       onBack={onBack}
       onToggleFavorite={onToggleFavorite}
@@ -156,6 +159,8 @@ export default function App() {
   );
 
   const [query, setQuery] = useState('');
+  // Restaurant search criteria (date, time, party): full restaurants are hidden while set.
+  const [tableSearch, setTableSearch] = useState<TableSearch | null>(null);
   const [sortBy, setSortBy] = useState<SortBy>('recommended');
   const [cancelError, setCancelError] = useState('');
   const [pendingCancel, setPendingCancel] = useState<{ reservation: Reservation; message: string } | null>(null);
@@ -179,7 +184,14 @@ export default function App() {
   };
 
   const openRestaurant = (rest: Restaurant, slot?: string) => {
-    const qs = slot ? `?slot=${encodeURIComponent(slot)}` : '';
+    const params = new URLSearchParams();
+    if (slot) params.set('slot', slot);
+    // Coming from a search with a date and a party: the page opens on the same criteria.
+    if (slot && tableSearch && slot === tableSearch.time) {
+      params.set('date', tableSearch.date);
+      params.set('guests', String(tableSearch.guests));
+    }
+    const qs = params.toString() ? `?${params.toString()}` : '';
     navigate(`/restaurants/${encodeURIComponent(rest.id)}${qs}`);
     scrollToTop();
   };
@@ -399,9 +411,10 @@ export default function App() {
                 recentSearches={recent.searches}
                 onRemoveSearch={recent.remove}
                 onClearSearches={recent.clear}
-                onSearchSubmit={({ mode, destination }) => {
+                onSearchSubmit={({ mode, destination, table }) => {
                   recent.record({ query: destination, type: mode === 'hotels' ? 'hotel' : 'restaurant' });
                   setQuery(destination);
+                  if (mode === 'restaurants') setTableSearch(table ?? null);
                   navigateTo(mode);
                 }}
               />
@@ -476,6 +489,8 @@ export default function App() {
                   onToggleFavorite={favs.toggleFavorite}
                   onSelectHotel={openHotel}
                   onSelectRestaurant={openRestaurant}
+                  tableSearch={tableSearch}
+                  onTableSearchChange={setTableSearch}
                 />
               }
             />

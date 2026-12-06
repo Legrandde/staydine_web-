@@ -10,6 +10,8 @@ import { Button, CardGrid, Container, SectionHeader } from './ui';
 import { buttonClass } from './buttonStyles';
 import { HotelCard, RestaurantCard } from './VenueCards';
 
+import type { TableSearch } from '../features/search/tableSearch';
+
 export type SearchMode = 'hotels' | 'restaurants';
 
 interface Props {
@@ -20,7 +22,8 @@ interface Props {
   onToggleFavorite: (id: string) => void;
   onSelectHotel: (hotel: Hotel) => void;
   onSelectRestaurant: (rest: Restaurant, slot?: string) => void;
-  onSearchSubmit: (params: { mode: SearchMode; destination: string }) => void;
+  /** `table`: restaurants only, the date, time and party chosen in the hero search. */
+  onSearchSubmit: (params: { mode: SearchMode; destination: string; table?: TableSearch }) => void;
   onOpenAuth: () => void;
   onAddEstablishment: () => void;
   recentSearches?: RecentSearch[];
@@ -122,7 +125,11 @@ function HeroSearch({ onSearchSubmit }: Pick<Props, 'onSearchSubmit'>) {
         className="grid grid-cols-1 gap-1.5 rounded rounded-tl-none bg-surface p-2 shadow-bar sm:grid-cols-2 lg:grid-cols-[1.45fr_1fr_0.95fr_0.85fr_auto]"
         onSubmit={(e) => {
           e.preventDefault();
-          onSearchSubmit({ mode, destination: destination.trim() });
+          onSearchSubmit({
+            mode,
+            destination: destination.trim(),
+            table: isHotels ? undefined : { date: checkIn, time: nightsOrTime, guests: Number(guests) },
+          });
         }}
       >
         <SearchCell icon={isHotels ? <BedDouble size={17} /> : <UtensilsCrossed size={17} />}>

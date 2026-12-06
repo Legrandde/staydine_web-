@@ -21,10 +21,13 @@ import { ContactVenueButton } from '../features/messages/ContactVenueButton';
 import { useRestaurantRemote } from '../features/booking/useRestaurantRemote';
 import { TablePicker } from '../features/booking/TablePicker';
 import { PreOrderMenu } from '../features/booking/PreOrderMenu';
+import { useFullTimes } from '../features/booking/useFullTimes';
 
 export function RestaurantDetailPage({
   restaurant,
   presetTime,
+  presetDate,
+  presetGuests,
   isFavorite,
   onBack,
   onToggleFavorite,
@@ -33,6 +36,9 @@ export function RestaurantDetailPage({
 }: {
   restaurant: Restaurant;
   presetTime?: string;
+  /** From a search: same day and party as the list the guest came from. */
+  presetDate?: string;
+  presetGuests?: number;
   isFavorite: boolean;
   onBack: () => void;
   onToggleFavorite: (id: string) => void;
@@ -47,15 +53,18 @@ export function RestaurantDetailPage({
   const areaTables = area ? tables.filter((t) => t.area === area.area) : tables;
   const supplement = area?.supplement ?? 0;
 
-  const [date, setDate] = useState(todayISO);
+  const [date, setDate] = useState(() => (presetDate && presetDate >= todayISO() ? presetDate : todayISO()));
   const [time, setTime] = useState(presetTime || '');
   const slots = useMemo(() => (opening ? slotsForDate(opening, date) : restaurant.availableSlots), [opening, date, restaurant.availableSlots]);
   // Hours known but no time left that day: closed (or fully past) for this date.
   const closedThatDay = opening !== null && opening.length > 0 && slots.length === 0;
-  const [guests, setGuests] = useState(2);
+  const [guests, setGuests] = useState(presetGuests ?? 2);
   // The party size always fits the chosen area (its minimum party up to its largest table).
   const bounds = guestBounds(area);
   const partySize = Math.min(bounds.max, Math.max(bounds.min, guests));
+  // Times with no table left for this party (server rule, same as the booking).
+  const fullTimes = useFullTimes(restaurant.id, date, partySize, area?.area);
+  const timeFull = Boolean(time && fullTimes?.has(time));
   const [cart, setCart] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -172,7 +181,15 @@ export function RestaurantDetailPage({
         <Field label="Horaire disponible" group>
           <div className="mt-0.5 flex flex-wrap gap-1.5">
             {slots.map((slot) => (
-              <SlotButton key={slot} active={time === slot} onClick={() => setTime(slot)}>
+              <SlotButton
+                key={slot}
+                active={time === slot && !fullTimes?.has(slot)}
+                disabled={fullTimes?.has(slot)}
+                title={fullTimes?.has(slot) ? 'Complet' : undefined}
+                aria-label={fullTimes?.has(slot) ? `${slot}, complet` : undefined}
+                style={fullTimes?.has(slot) ? { opacity: 0.45, textDecoration: 'line-through', cursor: 'not-allowed' } : undefined}
+                onClick={() => setTime(slot)}
+              >
                 {slot}
               </SlotButton>
             ))}
@@ -222,11 +239,13 @@ export function RestaurantDetailPage({
         }}
       />
 
-      <Button block onClick={handleBook} disabled={submitting || !time || closedThatDay}>
+      <Button block onClick={handleBook} disabled={submitting || !time || closedThatDay || timeFull}>
         {submitting
           ? 'Confirmation...'
           : !time
             ? 'Choisissez un horaire'
+            : timeFull
+              ? `Complet à ${time}, choisissez un autre horaire`
             : preOrderTotal > 0
               ? `Réserver ${time} + pré-commande`
               : `Confirmer la table, ${time}`}

@@ -1,4 +1,6 @@
 ﻿import { MapPin, Search } from 'lucide-react';
+import { TableSearchBar } from '../features/search/TableSearchBar';
+import { formatSearchDate, isBookableAt, useRestaurantsAvailability, type TableSearch } from '../features/search/tableSearch';
 import { useMemo, useState } from 'react';
 import type { Hotel, Restaurant } from '../types';
 import { Button, CardGrid, Chip, SectionHeader } from './ui';
@@ -77,6 +79,8 @@ export function ListingView({
   onToggleFavorite,
   onSelectHotel,
   onSelectRestaurant,
+  tableSearch = null,
+  onTableSearchChange,
 }: {
   mode: 'hotels' | 'restaurants';
   hotels: Hotel[];
@@ -89,8 +93,13 @@ export function ListingView({
   onToggleFavorite: (id: string) => void;
   onSelectHotel: (hotel: Hotel) => void;
   onSelectRestaurant: (rest: Restaurant, slot?: string) => void;
+  /** Restaurants only: date, time and party; full or closed restaurants are then hidden. */
+  tableSearch?: TableSearch | null;
+  onTableSearchChange?: (next: TableSearch | null) => void;
 }) {
   const [regionId, setRegionId] = useState('');
+  const [showUnavailable, setShowUnavailable] = useState(false);
+  const statuses = useRestaurantsAvailability(mode === 'restaurants' ? tableSearch : null);
   const [cityFilter, setCityFilter] = useState('');
   const q = query.trim().toLowerCase();
 
@@ -123,6 +132,9 @@ export function ListingView({
       ),
     [restaurants, q, regionId, cityFilter, sortBy]
   );
+  const bookableRestaurants = filteredRestaurants.filter((r) => isBookableAt(statuses, r.id));
+  const unavailableRestaurants = filteredRestaurants.filter((r) => !isBookableAt(statuses, r.id));
+  const openRestaurant = (rest: Restaurant, slot?: string) => onSelectRestaurant(rest, slot ?? tableSearch?.time);
 
   const resetFilters = () => {
     setRegionId('');
@@ -130,7 +142,7 @@ export function ListingView({
     onQueryChange('');
   };
 
-  const isEmpty = mode === 'hotels' ? filteredHotels.length === 0 : filteredRestaurants.length === 0;
+  const isEmpty = mode === 'hotels' ? filteredHotels.length === 0 : bookableRestaurants.length === 0;
 
   return (
     <>
@@ -233,17 +245,32 @@ export function ListingView({
           <>
             <SectionHeader
               level={1}
-              title={`Restaurants disponibles (${filteredRestaurants.length})`}
+              title={`Restaurants disponibles (${bookableRestaurants.length})`}
               sub={
-                activeRegion
-                  ? `Région ${activeRegion.label}${cityFilter ? `, ${cityFilter}` : ''}`
-                  : 'Choisissez une table et votre menu à l’avance'
+                tableSearch
+                  ? `Table libre le ${formatSearchDate(tableSearch.date)} à ${tableSearch.time} pour ${tableSearch.guests} pers.`
+                  : activeRegion
+                    ? `Région ${activeRegion.label}${cityFilter ? `, ${cityFilter}` : ''}`
+                    : 'Choisissez une table et votre menu à l’avance'
               }
             />
+            {onTableSearchChange ? (
+              <div className="-mt-3 mb-5">
+                <TableSearchBar
+                  value={tableSearch}
+                  onChange={onTableSearchChange}
+                  hiddenCount={unavailableRestaurants.length}
+                  showHidden={showUnavailable}
+                  onToggleHidden={() => setShowUnavailable((v) => !v)}
+                />
+              </div>
+            ) : null}
             {isEmpty ? (
               <div className="rounded border border-line bg-canvas p-8 text-center">
                 <p className="text-sm text-ink-secondary">
-                  Aucun restaurant trouvé pour cette sélection.
+                  {tableSearch && unavailableRestaurants.length
+                    ? `Aucun restaurant n’a de table libre à ${tableSearch.time} pour ${tableSearch.guests} pers. Essayez un autre horaire.`
+                    : 'Aucun restaurant trouvé pour cette sélection.'}
                 </p>
                 <Button variant="linen" className="mt-3" onClick={resetFilters}>
                   Réinitialiser les filtres
@@ -251,17 +278,36 @@ export function ListingView({
               </div>
             ) : (
               <CardGrid>
-                {filteredRestaurants.map((rest) => (
+                {bookableRestaurants.map((rest) => (
                   <RestaurantCard
                     key={rest.id}
                     restaurant={rest}
                     isFavorite={favorites.includes(favKey('restaurant', rest.id))}
-                    onOpen={onSelectRestaurant}
+                    onOpen={openRestaurant}
                     onToggleFavorite={onToggleFavorite}
                   />
                 ))}
               </CardGrid>
             )}
+            {tableSearch && showUnavailable && unavailableRestaurants.length ? (
+              <>
+                <h2 className="mb-3 mt-8 text-sm font-semibold text-ink-secondary">
+                  Complets ou fermés à {tableSearch.time}
+                </h2>
+                <CardGrid>
+                  {unavailableRestaurants.map((rest) => (
+                    <div key={rest.id} className="opacity-60" title={statuses?.[rest.id] === 'closed' ? `Fermé à ${tableSearch.time}` : `Complet à ${tableSearch.time}`}>
+                      <RestaurantCard
+                        restaurant={rest}
+                        isFavorite={favorites.includes(favKey('restaurant', rest.id))}
+                        onOpen={(r) => onSelectRestaurant(r)}
+                        onToggleFavorite={onToggleFavorite}
+                      />
+                    </div>
+                  ))}
+                </CardGrid>
+              </>
+            ) : null}
           </>
         )}
       </section>
