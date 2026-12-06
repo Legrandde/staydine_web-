@@ -184,7 +184,7 @@ export function LandingView(props: Props) {
 
   return (
     <>
-      <section className="relative flex min-h-[460px] w-full flex-col justify-center overflow-hidden px-5 pt-[52px] pb-11 sm:px-8">
+      <section className="relative flex min-h-[540px] w-full flex-col justify-center overflow-hidden px-5 pt-16 pb-14 sm:min-h-[620px] sm:px-8 lg:min-h-[700px]">
         <img src="/images/hero-hotel.jpg" alt="Staydine Sénégal" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-linear-to-b from-scrim/48 via-scrim/42 to-scrim/72" />
         <div className="relative z-2 mx-auto flex w-full max-w-[900px] flex-col items-center text-center text-white">
