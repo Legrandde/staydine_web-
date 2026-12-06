@@ -72,7 +72,7 @@ export function RestaurantDetailPage({
   onBack: () => void;
   onToggleFavorite: (id: string) => void;
   onBooked: (res: Reservation) => void;
-  onRequireAuth: () => void;
+  onRequireAuth: (mode?: 'login' | 'register') => void;
 }) {
   const { menu, tables, opening } = useRestaurantRemote(restaurant);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
@@ -220,7 +220,16 @@ export function RestaurantDetailPage({
         </PriceBox>
       ) : null}
 
-      <BookingFeedback error={error} needsAuth={needsAuth} needsEmailVerification={needsEmail} onLogin={onRequireAuth} />
+      <BookingFeedback
+        error={error}
+        needsAuth={needsAuth}
+        needsEmailVerification={needsEmail}
+        onLogin={onRequireAuth}
+        onDismiss={() => {
+          setError('');
+          setNeedsAuth(false);
+        }}
+      />
 
       <Button size="lg" block onClick={handleBook} disabled={submitting || !time || closedThatDay}>
         {submitting

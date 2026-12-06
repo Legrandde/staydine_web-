@@ -59,3 +59,25 @@ export function themeColor(token: string): string | undefined {
   const value = getComputedStyle(document.documentElement).getPropertyValue(`--color-${token}`).trim();
   return value || undefined;
 }
+
+const RETURN_PATH_KEY = 'staydine_web_return_after_auth';
+
+/** Page to come back to after login / registration (set when a booking needs a session). */
+export function rememberReturnPath(path: string) {
+  try {
+    sessionStorage.setItem(RETURN_PATH_KEY, path);
+  } catch {
+    // Storage unavailable (private mode): the user simply lands on the default page.
+  }
+}
+
+/** Reads and clears the remembered page; null when there is none. Only same-site paths. */
+export function takeReturnPath(): string | null {
+  try {
+    const path = sessionStorage.getItem(RETURN_PATH_KEY);
+    sessionStorage.removeItem(RETURN_PATH_KEY);
+    return path && path.startsWith('/') && !path.startsWith('//') ? path : null;
+  } catch {
+    return null;
+  }
+}

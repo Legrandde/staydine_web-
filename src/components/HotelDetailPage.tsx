@@ -102,7 +102,7 @@ export function HotelDetailPage({
               Consultez les photos, superficies, capacités et tarifs par nuit de chaque chambre.
             </p>
           </div>
-          <Button variant="secondary" onClick={onViewRooms}>
+          <Button variant="secondary" className="shrink-0" onClick={onViewRooms}>
             Voir les chambres <ArrowRight size={15} />
           </Button>
         </div>

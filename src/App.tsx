@@ -23,7 +23,7 @@ import { AdminSpace } from './features/admin/AdminSpace';
 import { buildCancellationMessage } from './features/booking/confirmCancellation';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
-import { scrollToTop } from './lib/utils';
+import { rememberReturnPath, scrollToTop, takeReturnPath } from './lib/utils';
 import type { Hotel, Reservation, Restaurant } from './types';
 import { favKey, useFavorites } from './hooks/useFavorites';
 import { useRecentSearches } from './hooks/useRecentSearches';
@@ -81,7 +81,7 @@ function HotelRoomsRoute({
   hotels: Hotel[];
   onBackToHotel: (hotelId: string) => void;
   onBooked: (res: Reservation) => void;
-  onRequireAuth: () => void;
+  onRequireAuth: (mode?: 'login' | 'register') => void;
 }) {
   const { id } = useParams();
   const hotel = hotels.find((h) => h.id === id);
@@ -110,7 +110,7 @@ function RestaurantRoute({
   onBack: () => void;
   onToggleFavorite: (id: string) => void;
   onBooked: (res: Reservation) => void;
-  onRequireAuth: () => void;
+  onRequireAuth: (mode?: 'login' | 'register') => void;
 }) {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -143,7 +143,7 @@ export default function App() {
   const google = useGoogleSignIn((token, signedInUser) => {
     session.login(token, signedInUser);
     if (/^\/(connexion|inscription)/.test(location.pathname)) {
-      navigate('/compte', { replace: true });
+      navigate(takeReturnPath() ?? '/compte', { replace: true });
       scrollToTop();
     }
   });
@@ -223,9 +223,11 @@ export default function App() {
     scrollToTop();
   };
 
-  const requireLogin = async () => {
+  /** Booking needs a session: remember the venue page, then open login or registration. */
+  const requireLogin = async (mode: 'login' | 'register' = 'login') => {
     if (user) await logout();
-    navigate('/connexion');
+    rememberReturnPath(location.pathname + location.search);
+    navigate(mode === 'register' ? '/inscription' : '/connexion');
     scrollToTop();
   };
 
@@ -305,7 +307,7 @@ export default function App() {
           onUserUpdate={session.updateUser}
           googleButton={isGoogleSignInConfigured ? <GoogleSignInButton /> : null}
           onBack={() => {
-            navigate('/');
+            navigate(takeReturnPath() ?? '/');
             scrollToTop();
           }}
           onNavigateAuth={(nextMode, nextRole) => {

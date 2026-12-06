@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, RatingBadge } from './ui';
 import { CardMeta, FavoriteHeart } from './VenueCards';
+import { LoginRequiredModal } from './LoginRequiredModal';
 
 /** Shared page frame for hotel & restaurant detail pages (Booking.com 2-column layout). */
 export function DetailPageFrame({
@@ -232,22 +233,26 @@ export function BookingFeedback({
   needsAuth,
   needsEmailVerification = false,
   onLogin,
+  onDismiss,
 }: {
   error: string;
   needsAuth: boolean;
   needsEmailVerification?: boolean;
-  onLogin: () => void;
+  onLogin: (mode?: 'login' | 'register') => void;
+  /** Clears the error (closes the login modal). */
+  onDismiss: () => void;
 }) {
   if (!error) return null;
+  // No session: a proper modal instead of an inline error.
+  if (needsAuth) {
+    return (
+      <LoginRequiredModal onLogin={() => onLogin('login')} onRegister={() => onLogin('register')} onClose={onDismiss} />
+    );
+  }
   return (
     <Alert tone="danger" className="mb-3.5 flex-wrap">
       <XCircle size={15} className="shrink-0" />
       <span className="flex-1">{error}</span>
-      {needsAuth ? (
-        <Button variant="secondary" size="xs" onClick={onLogin}>
-          Se connecter
-        </Button>
-      ) : null}
       {needsEmailVerification ? (
         <Link
           to="/compte/securite"

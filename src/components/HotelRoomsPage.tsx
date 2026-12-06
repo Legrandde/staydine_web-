@@ -26,7 +26,7 @@ export function HotelRoomsPage({
   hotel: Hotel;
   onBackToHotel: () => void;
   onBooked: (res: Reservation) => void;
-  onRequireAuth: () => void;
+  onRequireAuth: (mode?: 'login' | 'register') => void;
 }) {
   const [minGuests, setMinGuests] = useState<number>(0);
   const [sortBy, setSortBy] = useState<'price' | 'size'>('price');
@@ -337,7 +337,16 @@ export function HotelRoomsPage({
               </PriceBox>
 
               <RoomAvailabilityNotice roomId={roomId} checkIn={checkIn} checkOut={addDaysISO(checkIn, nights)} />
-              <BookingFeedback error={error} needsAuth={needsAuth} needsEmailVerification={needsEmail} onLogin={onRequireAuth} />
+              <BookingFeedback
+                error={error}
+                needsAuth={needsAuth}
+                needsEmailVerification={needsEmail}
+                onLogin={onRequireAuth}
+                onDismiss={() => {
+                  setError('');
+                  setNeedsAuth(false);
+                }}
+              />
 
               <Button size="lg" block onClick={handleBook} disabled={submitting}>
                 {submitting ? 'Confirmation...' : 'Confirmer et obtenir le Pass QR'}
