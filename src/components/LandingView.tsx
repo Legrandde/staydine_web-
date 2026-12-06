@@ -184,25 +184,29 @@ export function LandingView(props: Props) {
 
   return (
     <>
-      <section className="relative flex min-h-[540px] w-full flex-col justify-center overflow-hidden px-5 pt-16 pb-14 sm:min-h-[620px] sm:px-8 lg:min-h-[700px]">
-        <img src="/images/hero-hotel.jpg" alt="Staydine Sénégal" className="absolute inset-0 size-full object-cover" />
+      <section className="relative flex min-h-[500px] w-full flex-col justify-center overflow-hidden px-5 pt-14 pb-12 sm:min-h-[560px] sm:px-8 lg:min-h-[620px]">
+        <img src="/images/hero-hotel.jpg" alt="Staydine Sénégal" className="absolute inset-0 size-full object-cover motion-safe:animate-hero-zoom" />
         <div className="absolute inset-0 bg-linear-to-b from-scrim/48 via-scrim/42 to-scrim/72" />
         <div className="relative z-2 mx-auto flex w-full max-w-[900px] flex-col items-center text-center text-white">
-          <h1 className="max-w-[740px] text-[clamp(30px,4.4vw,48px)] leading-[1.1] font-extrabold tracking-[-0.03em]">
+          <h1 className="max-w-[740px] text-[clamp(30px,4.4vw,48px)] leading-[1.1] font-extrabold tracking-[-0.03em] motion-safe:animate-fade-up">
             Trouvez votre prochain séjour ou votre prochaine table
           </h1>
-          <p className="mt-3 max-w-[600px] text-base text-white/90">
+          <p className="mt-3 max-w-[600px] text-base text-white/90 motion-safe:animate-fade-up motion-safe:[animation-delay:120ms]">
             Comparez les meilleurs hôtels et restaurants du Sénégal, avec remise membre -15 % et Pass QR
             instantané.
           </p>
-          <HeroSearch onSearchSubmit={onSearchSubmit} />
+          <div className="w-full motion-safe:animate-fade-up motion-safe:[animation-delay:240ms]">
+            <HeroSearch onSearchSubmit={onSearchSubmit} />
+          </div>
           {props.recentSearches?.length ? (
-            <RecentSearches
-              items={props.recentSearches}
-              onPick={(s) => onSearchSubmit({ mode: s.type === 'restaurant' ? 'restaurants' : 'hotels', destination: s.query })}
-              onRemove={props.onRemoveSearch}
-              onClear={props.onClearSearches}
-            />
+            <div className="w-full motion-safe:animate-fade-up motion-safe:[animation-delay:360ms]">
+              <RecentSearches
+                items={props.recentSearches}
+                onPick={(s) => onSearchSubmit({ mode: s.type === 'restaurant' ? 'restaurants' : 'hotels', destination: s.query })}
+                onRemove={props.onRemoveSearch}
+                onClear={props.onClearSearches}
+              />
+            </div>
           ) : null}
         </div>
       </section>
