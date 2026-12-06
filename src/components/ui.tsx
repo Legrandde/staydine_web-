@@ -301,8 +301,8 @@ export function StaydineLogo({
   size?: number;
   inverted?: boolean;
 }) {
-  const bg = inverted ? '#F4F1EE' : '#362B28';
-  const stroke = inverted ? '#362B28' : '#F4F1EE';
+  const bg = inverted ? '#EEF4F0' : '#1F4D3A';
+  const stroke = inverted ? '#1F4D3A' : '#EEF4F0';
   return (
     <svg
       width={size}
