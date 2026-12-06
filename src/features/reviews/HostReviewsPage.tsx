@@ -37,7 +37,7 @@ function ReplyForm({ review, onSaved }: { review: HostReview; onSaved: (reply: s
       />
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <div>
-        <Button type="submit" size="sm" variant="secondary" disabled={busy || reply.trim().length < 2}>
+        <Button type="submit" variant="secondary" disabled={busy || reply.trim().length < 2}>
           {busy ? 'Enregistrement…' : review.host_reply ? 'Modifier la réponse' : 'Répondre'}
         </Button>
       </div>
@@ -67,7 +67,7 @@ export function HostReviewsPage() {
     return (
       <Alert tone="danger" className="justify-between">
         <span>{error}</span>
-        <Button variant="ghost" size="xs" onClick={() => void load()}>
+        <Button variant="ghost" onClick={() => void load()}>
           Réessayer
         </Button>
       </Alert>

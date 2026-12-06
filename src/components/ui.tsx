@@ -6,6 +6,7 @@ import type {
   SelectHTMLAttributes,
 } from 'react';
 import { cx, scoreLabel } from '../lib/utils';
+import { buttonClass, type ButtonVariant } from './buttonStyles';
 
 /* ---------------------------------- Layout ---------------------------------- */
 
@@ -42,58 +43,17 @@ export function CardGrid({ children }: { children: ReactNode }) {
 
 /* ---------------------------------- Buttons --------------------------------- */
 
-/** primary = 10 % accent, ONE main CTA per view/card, secondary = 30 % espresso, rest = low emphasis. */
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'linen' | 'white' | 'danger' | 'ghost' | 'inverse';
-type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
-
-const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-accent font-bold text-ink hover:bg-accent-hover',
-  secondary: 'bg-espresso font-semibold text-white hover:bg-espresso-hover',
-  outline: 'border border-espresso font-semibold text-espresso hover:bg-linen',
-  linen: 'bg-linen font-semibold text-ink hover:bg-linen-hover',
-  white: 'bg-surface font-bold text-espresso hover:bg-linen',
-  danger: 'bg-danger-soft font-semibold text-danger',
-  ghost: 'font-semibold text-ink-secondary hover:bg-linen hover:text-ink',
-  inverse: 'font-semibold text-linen/80 hover:bg-white/10 hover:text-white',
-};
-
-const BUTTON_SIZES: Record<ButtonSize, string> = {
-  xs: 'px-3.5 py-2 text-[13px]',
-  sm: 'px-4 py-[9px] text-[13px]',
-  md: 'px-[18px] py-2.5 text-sm',
-  lg: 'px-[18px] py-3 text-sm',
-};
-
-const DEFAULT_SIZE: Record<ButtonVariant, ButtonSize> = {
-  primary: 'md', secondary: 'md', outline: 'md', white: 'md',
-  linen: 'sm', danger: 'sm', ghost: 'xs', inverse: 'xs',
-};
-
 export function Button({
   variant = 'primary',
-  size,
   block,
   className,
   type = 'button',
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
-  size?: ButtonSize;
   block?: boolean;
 }) {
-  return (
-    <button
-      type={type}
-      className={cx(
-        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55',
-        BUTTON_VARIANTS[variant],
-        BUTTON_SIZES[size ?? DEFAULT_SIZE[variant]],
-        block && 'w-full',
-        className
-      )}
-      {...props}
-    />
-  );
+  return <button type={type} className={buttonClass(variant, block, className)} {...props} />;
 }
 
 const ICON_TONES = {

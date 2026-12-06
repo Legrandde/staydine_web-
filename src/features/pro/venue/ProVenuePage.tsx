@@ -65,7 +65,7 @@ export function ProVenuePage() {
       {error ? (
         <Alert tone="danger" className="justify-between">
           <span>{error}</span>
-          <Button variant="ghost" size="xs" onClick={() => void load()}>
+          <Button variant="ghost" onClick={() => void load()}>
             Réessayer
           </Button>
         </Alert>

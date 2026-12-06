@@ -78,7 +78,7 @@ export function BookingsView({
             <XCircle size={15} className="shrink-0" /> {cancelError}
           </span>
           {onDismissCancelError ? (
-            <Button variant="ghost" size="xs" onClick={onDismissCancelError}>
+            <Button variant="ghost" onClick={onDismissCancelError}>
               Fermer
             </Button>
           ) : null}
@@ -177,7 +177,7 @@ export function BookingsView({
                       <Button variant="secondary" block onClick={() => onShowPass(item)}>
                         <QrCode size={15} /> Voir le Pass QR
                       </Button>
-                      <Button variant="danger" size="xs" block onClick={() => onCancel(item.id)}>
+                      <Button variant="danger" block onClick={() => onCancel(item.id)}>
                         Annuler
                       </Button>
                     </div>
@@ -379,7 +379,7 @@ export function ProScannerView({
             <video ref={videoRef} className="h-[260px] w-full object-cover" muted playsInline />
             <div className="flex items-center justify-between px-4 py-2.5 text-xs text-white">
               <span>Placez le Pass QR devant la caméra…</span>
-              <Button variant="white" size="xs" onClick={stopCamera}>
+              <Button variant="white" onClick={stopCamera}>
                 <CameraOff size={14} /> Arrêter
               </Button>
             </div>

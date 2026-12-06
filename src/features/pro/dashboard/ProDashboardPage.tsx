@@ -68,7 +68,7 @@ export function ProDashboardPage() {
       {error ? (
         <Alert tone="danger" className="justify-between">
           <span>{error}</span>
-          <Button variant="ghost" size="xs" onClick={() => void load(range)}>
+          <Button variant="ghost" onClick={() => void load(range)}>
             Réessayer
           </Button>
         </Alert>
@@ -94,7 +94,7 @@ export function ProDashboardPage() {
           </div>
 
           <div>
-            <Button variant="ghost" size="xs" onClick={() => setShowTable((s) => !s)} aria-expanded={showTable}>
+            <Button variant="ghost" onClick={() => setShowTable((s) => !s)} aria-expanded={showTable}>
               {showTable ? 'Masquer le tableau' : 'Voir les données en tableau'}
             </Button>
             {showTable ? (

@@ -69,10 +69,10 @@ export function LoginRequiredModal({
           </ul>
 
           <div className="mt-6 space-y-2.5">
-            <Button block size="lg" onClick={onLogin} autoFocus>
+            <Button block onClick={onLogin} autoFocus>
               Se connecter
             </Button>
-            <Button block size="lg" variant="outline" onClick={onRegister}>
+            <Button block variant="outline" onClick={onRegister}>
               Créer un compte
             </Button>
             <Button block variant="ghost" onClick={onClose}>

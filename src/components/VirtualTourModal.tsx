@@ -168,7 +168,6 @@ export function VirtualTourModal({
           <div className="flex items-center gap-2">
             <Button
               variant="linen"
-              size="xs"
               onClick={() => {
                 setAdding((v) => !v);
                 setAddError('');

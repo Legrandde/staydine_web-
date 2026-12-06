@@ -102,7 +102,7 @@ export function MyReviewsPage() {
     return (
       <Alert tone="danger" className="justify-between">
         <span>{error}</span>
-        <Button variant="ghost" size="xs" onClick={() => void reload()}>
+        <Button variant="ghost" onClick={() => void reload()}>
           Réessayer
         </Button>
       </Alert>

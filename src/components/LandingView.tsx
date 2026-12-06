@@ -7,6 +7,7 @@ import { cx, todayISO } from '../lib/utils';
 import type { Hotel, Restaurant } from '../types';
 import { MemberBanner, PartnerSection } from './PartnerSection';
 import { Button, CardGrid, Container, SectionHeader } from './ui';
+import { buttonClass } from './buttonStyles';
 import { HotelCard, RestaurantCard } from './VenueCards';
 
 export type SearchMode = 'hotels' | 'restaurants';
@@ -164,7 +165,7 @@ function HeroSearch({ onSearchSubmit }: Pick<Props, 'onSearchSubmit'>) {
         </SearchCell>
         <button
           type="submit"
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded bg-accent px-6 text-sm font-bold text-ink transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:col-span-2 lg:col-span-1"
+          className={buttonClass('primary', false, 'self-stretch sm:col-span-2 lg:col-span-1')}
         >
           <Search size={16} /> Rechercher
         </button>

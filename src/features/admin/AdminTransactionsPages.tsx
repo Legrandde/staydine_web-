@@ -161,7 +161,7 @@ export function AdminPaymentsPage() {
             </Select>
           </Field>
         </div>
-        <Button variant="outline" size="sm" className="mb-3.5" disabled={exporting} onClick={() => void exportCsv()}>
+        <Button variant="outline" className="mb-3.5" disabled={exporting} onClick={() => void exportCsv()}>
           {exporting ? 'Export…' : 'Exporter en CSV'}
         </Button>
       </div>

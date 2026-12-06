@@ -118,7 +118,6 @@ export function AdminVenuesPage({ defaultStatus }: { defaultStatus?: VenueStatus
                 {ACTIONS[v.status].map((a) => (
                   <Button
                     key={a.action}
-                    size="sm"
                     variant={a.variant}
                     disabled={busy}
                     onClick={() => (a.needsReason ? setPending({ venue: v, action: a.action }) : void run(v, a.action))}

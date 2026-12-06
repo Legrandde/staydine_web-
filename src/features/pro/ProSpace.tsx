@@ -90,7 +90,7 @@ function ProVenuesPage() {
     return (
       <Alert tone="danger" className="justify-between">
         <span>{error}</span>
-        <Button variant="ghost" size="xs" onClick={() => void retry()}>
+        <Button variant="ghost" onClick={() => void retry()}>
           Réessayer
         </Button>
       </Alert>

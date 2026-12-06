@@ -156,7 +156,7 @@ function Thread({ space, base }: { space: ConversationSpace; base: string }) {
           className="w-full rounded border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
         />
         <div>
-          <Button type="submit" size="sm" variant="secondary" disabled={busy || body.trim().length < 1}>
+          <Button type="submit" variant="secondary" disabled={busy || body.trim().length < 1}>
             {busy ? 'Envoi…' : 'Envoyer'}
           </Button>
         </div>

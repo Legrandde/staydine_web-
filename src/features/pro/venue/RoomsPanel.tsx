@@ -42,10 +42,10 @@ function RoomRow({ room, onSaved }: { room: ApiRoom; onSaved: (room: ApiRoom) =>
           <Input type="number" min={1} max={20} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
         </Field>
         <div className="mb-3.5 flex gap-2">
-          <Button size="sm" disabled={!dirty || busy} onClick={() => void save({ price: Number(price), capacity: Number(capacity) })}>
+          <Button disabled={!dirty || busy} onClick={() => void save({ price: Number(price), capacity: Number(capacity) })}>
             Enregistrer
           </Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => void save({ status: maintenance ? 'available' : 'maintenance' })}>
+          <Button variant="outline" disabled={busy} onClick={() => void save({ status: maintenance ? 'available' : 'maintenance' })}>
             {maintenance ? 'Rouvrir' : 'Mettre en maintenance'}
           </Button>
         </div>
@@ -86,7 +86,7 @@ function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: Ap
         <Field label="Prix / nuit"><Input type="number" min={0} value={form.price} onChange={(e) => set('price')(e.target.value)} required /></Field>
       </div>
       {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
-      <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+      <Button type="submit" variant="secondary" disabled={busy}>
         {busy ? 'Ajout…' : 'Ajouter la chambre'}
       </Button>
     </form>

@@ -56,7 +56,7 @@ export function HotelDetailPage({
         </div>
       </div>
 
-      <Button size="lg" block onClick={onViewRooms}>
+      <Button block onClick={onViewRooms}>
         Voir les chambres ({hotel.rooms.length}) <ArrowRight size={16} />
       </Button>
 

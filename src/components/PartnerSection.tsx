@@ -48,7 +48,7 @@ export function PartnerSection({ onAddEstablishment }: { onAddEstablishment: () 
           sans frais d’installation.
         </p>
         <div className="mt-6">
-          <Button variant="white" size="lg" onClick={onAddEstablishment}>
+          <Button variant="white" onClick={onAddEstablishment}>
             Ajouter mon établissement <ArrowRight size={16} />
           </Button>
         </div>

@@ -60,7 +60,7 @@ export function RequireRole({
     return (
       <Alert tone="danger" className="mt-8 justify-between">
         <span>Impossible de vérifier votre accès. Vérifiez votre connexion.</span>
-        <Button variant="ghost" size="xs" onClick={() => setAttempt((n) => n + 1)}>
+        <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>
           Réessayer
         </Button>
       </Alert>

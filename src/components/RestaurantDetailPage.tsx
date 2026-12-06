@@ -231,7 +231,7 @@ export function RestaurantDetailPage({
         }}
       />
 
-      <Button size="lg" block onClick={handleBook} disabled={submitting || !time || closedThatDay}>
+      <Button block onClick={handleBook} disabled={submitting || !time || closedThatDay}>
         {submitting
           ? 'Confirmation...'
           : !time

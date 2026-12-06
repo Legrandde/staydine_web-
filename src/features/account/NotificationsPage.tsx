@@ -63,7 +63,7 @@ export function NotificationsPage() {
     return (
       <Alert tone="danger" className="justify-between">
         <span>{n.error}</span>
-        <Button variant="ghost" size="xs" onClick={() => void n.retry()}>
+        <Button variant="ghost" onClick={() => void n.retry()}>
           Réessayer
         </Button>
       </Alert>
@@ -85,7 +85,7 @@ export function NotificationsPage() {
       <div className="flex items-center justify-between">
         <p className="text-sm text-ink-secondary">{n.unread > 0 ? `${n.unread} non lue${n.unread > 1 ? 's' : ''}` : 'Tout est lu'}</p>
         {n.unread > 0 ? (
-          <Button variant="ghost" size="xs" onClick={() => void n.markAll()}>
+          <Button variant="ghost" onClick={() => void n.markAll()}>
             Tout marquer comme lu
           </Button>
         ) : null}

@@ -2,6 +2,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Images, MapPin, X, XCircle } from
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, RatingBadge } from './ui';
+import { buttonClass } from './buttonStyles';
 import { CardMeta, FavoriteHeart } from './VenueCards';
 import { LoginRequiredModal } from './LoginRequiredModal';
 
@@ -96,7 +97,7 @@ export function DetailPageFrame({
               e.stopPropagation();
               setLightboxIdx(0);
             }}
-            className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-2 rounded bg-surface/95 px-3.5 py-2 text-xs font-bold text-ink shadow-sm transition-colors hover:bg-surface"
+            className={buttonClass('white', false, 'absolute bottom-3.5 left-3.5 shadow-sm')}
           >
             <Images size={14} /> Voir toutes les photos ({allPhotos.length})
           </button>
@@ -256,7 +257,7 @@ export function BookingFeedback({
       {needsEmailVerification ? (
         <Link
           to="/compte/securite"
-          className="rounded bg-espresso px-3 py-1 text-xs font-semibold text-white hover:bg-espresso-hover"
+          className={buttonClass('secondary')}
         >
           Vérifier mon email
         </Link>

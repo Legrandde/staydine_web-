@@ -48,7 +48,7 @@ function BlockForm({ rooms, onDone }: { rooms: HostPlanning['rooms']; onDone: ()
         <Field label="Motif (facultatif)"><Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={120} placeholder="Travaux" /></Field>
       </div>
       {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
-      <Button type="submit" size="sm" variant="secondary" disabled={busy || !roomId || to <= from}>
+      <Button type="submit" variant="secondary" disabled={busy || !roomId || to <= from}>
         Fermer ces dates
       </Button>
     </form>
@@ -111,7 +111,7 @@ export function PlanningPanel({ hotelId }: { hotelId: number }) {
                   <Badge tone="subtle">Fermée</Badge>
                   {fmt(b.from)} → {fmt(b.to)}
                   {b.reason ? ` · ${b.reason}` : ''}
-                  <Button size="xs" variant="ghost" onClick={() => void reopen(b.id)}>
+                  <Button variant="ghost" onClick={() => void reopen(b.id)}>
                     Rouvrir
                   </Button>
                 </li>

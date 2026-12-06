@@ -344,7 +344,7 @@ export default function App() {
                   <WifiOff size={16} aria-hidden />
                   Vérifiez votre connexion internet : les établissements n’ont pas pu être chargés.
                 </span>
-                <Button variant="ghost" size="xs" onClick={() => setOfflineDismissed(true)}>
+                <Button variant="ghost" onClick={() => setOfflineDismissed(true)}>
                   Fermer
                 </Button>
               </Alert>
@@ -353,7 +353,7 @@ export default function App() {
             {payments.returnNotice ? (
               <Alert tone={payments.returnNotice.tone} className="my-5 justify-between">
                 <span>{payments.returnNotice.message}</span>
-                <Button variant="ghost" size="xs" onClick={payments.dismissReturnNotice}>
+                <Button variant="ghost" onClick={payments.dismissReturnNotice}>
                   Fermer
                 </Button>
               </Alert>

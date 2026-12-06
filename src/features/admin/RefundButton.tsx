@@ -33,7 +33,7 @@ export function RefundButton({ payment, onDone }: { payment: AdminPayment; onDon
 
   return (
     <>
-      <Button size="xs" variant="ghost" onClick={() => setOpen(true)}>
+      <Button variant="ghost" onClick={() => setOpen(true)}>
         Rembourser
       </Button>
       {open ? (

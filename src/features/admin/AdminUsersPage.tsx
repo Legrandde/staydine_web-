@@ -116,11 +116,11 @@ export function AdminUsersPage({ currentUserId }: { currentUserId: number }) {
                         ))}
                       </Select>
                       {u.suspended_at ? (
-                        <Button size="sm" variant="outline" disabled={busyId === u.id} onClick={() => void run(u.id, () => adminReactivate(u.id))}>
+                        <Button variant="outline" disabled={busyId === u.id} onClick={() => void run(u.id, () => adminReactivate(u.id))}>
                           Réactiver
                         </Button>
                       ) : (
-                        <Button size="sm" variant="danger" disabled={busyId === u.id} onClick={() => setSuspending(u)}>
+                        <Button variant="danger" disabled={busyId === u.id} onClick={() => setSuspending(u)}>
                           Suspendre
                         </Button>
                       )}
@@ -132,13 +132,13 @@ export function AdminUsersPage({ currentUserId }: { currentUserId: number }) {
           </div>
           {res.meta.last_page > 1 ? (
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              <Button variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Précédent
               </Button>
               <span className="text-sm text-ink-secondary">
                 Page {res.meta.page} / {res.meta.last_page}
               </span>
-              <Button size="sm" variant="ghost" disabled={page >= res.meta.last_page} onClick={() => setPage((p) => p + 1)}>
+              <Button variant="ghost" disabled={page >= res.meta.last_page} onClick={() => setPage((p) => p + 1)}>
                 Suivant
               </Button>
             </div>

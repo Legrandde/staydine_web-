@@ -38,14 +38,12 @@ function MenuRow({ item, onSaved, onDeleted }: { item: ApiMenuItem; onSaved: (i:
         </div>
         <div className="mb-3.5 flex flex-wrap gap-2">
           <Button
-            size="sm"
             disabled={busy || Number(price) === Number(item.price)}
             onClick={() => void run(async () => onSaved(await updateMenuItem(item.id, { price: Number(price) })), 'Modification impossible.')}
           >
             Enregistrer
           </Button>
           <Button
-            size="sm"
             variant="outline"
             disabled={busy}
             onClick={() => void run(async () => onSaved(await updateMenuItem(item.id, { available: !item.available })), 'Modification impossible.')}
@@ -53,7 +51,6 @@ function MenuRow({ item, onSaved, onDeleted }: { item: ApiMenuItem; onSaved: (i:
             {item.available ? 'Rendre indisponible' : 'Remettre à la carte'}
           </Button>
           <Button
-            size="sm"
             variant="danger"
             disabled={busy}
             onClick={() => void run(async () => (await deleteMenuItem(item.id), onDeleted()), 'Suppression impossible.')}
@@ -111,7 +108,7 @@ export function MenuPanel({ restaurantId, items, onChange }: { restaurantId: num
           <Field label="Prix (FCFA)"><Input type="number" min={0} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required /></Field>
         </div>
         {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
-        <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+        <Button type="submit" variant="secondary" disabled={busy}>
           Ajouter à la carte
         </Button>
       </form>

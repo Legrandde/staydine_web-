@@ -85,16 +85,16 @@ function ReservationCard({
       {active ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {r.status === 'pending' ? (
-            <Button size="sm" onClick={onConfirm} disabled={busy}>
+            <Button onClick={onConfirm} disabled={busy}>
               Confirmer
             </Button>
           ) : null}
           {started ? (
-            <Button size="sm" variant="outline" onClick={onNoShow} disabled={busy}>
+            <Button variant="outline" onClick={onNoShow} disabled={busy}>
               Non présenté
             </Button>
           ) : null}
-          <Button size="sm" variant="danger" onClick={onCancel} disabled={busy}>
+          <Button variant="danger" onClick={onCancel} disabled={busy}>
             Annuler
           </Button>
         </div>
@@ -151,7 +151,7 @@ export function ProReservationsPage() {
       {s.actionError ? (
         <Alert tone="danger" className="justify-between">
           <span>{s.actionError}</span>
-          <Button variant="ghost" size="xs" onClick={s.dismissActionError}>
+          <Button variant="ghost" onClick={s.dismissActionError}>
             Fermer
           </Button>
         </Alert>
@@ -160,7 +160,7 @@ export function ProReservationsPage() {
       {s.error ? (
         <Alert tone="danger" className="justify-between">
           <span>{s.error}</span>
-          <Button variant="ghost" size="xs" onClick={() => void s.retry()}>
+          <Button variant="ghost" onClick={() => void s.retry()}>
             Réessayer
           </Button>
         </Alert>

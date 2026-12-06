@@ -79,7 +79,6 @@ export function TeamPanel({ type, venueId }: { type: 'hotels' | 'restaurants'; v
                 </Select>
                 <Button
                   variant="ghost"
-                  size="xs"
                   disabled={busy}
                   aria-label={`Retirer ${m.name ?? m.email}`}
                   onClick={() => setMemberToRemove(m)}

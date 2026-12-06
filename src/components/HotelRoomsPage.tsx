@@ -5,6 +5,7 @@ import { isOnlineMethod, releaseCheckoutWindow, reserveCheckoutWindow } from '..
 import { addDaysISO, cx, formatFCFA, MEMBER_DISCOUNT, memberPrice, todayISO } from '../lib/utils';
 import type { Hotel, PaymentMethod, Reservation } from '../types';
 import { Button, Chip, Field, Input } from './ui';
+import { buttonClass } from './buttonStyles';
 import { PriceStrike, PriceValue } from './VenueCards';
 import { BookingFeedback, BookingHint, PriceBox, PriceLine } from './VenueDetail';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
@@ -168,7 +169,7 @@ export function HotelRoomsPage({
                     <button
                       type="button"
                       onClick={() => setTourKey(`room:${hotel.id}:${r.id}`)}
-                      className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded bg-espresso/90 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-espresso"
+                      className={buttonClass('secondary', false, 'absolute bottom-2.5 left-2.5')}
                     >
                       <Compass size={13} /> Visite 360°
                     </button>
@@ -210,7 +211,6 @@ export function HotelRoomsPage({
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
                           variant="linen"
-                          size="xs"
                           onClick={() => setExpandedRoomId(isExpanded ? null : r.id)}
                         >
                           {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -218,7 +218,6 @@ export function HotelRoomsPage({
                         </Button>
                         <Button
                           variant="ghost"
-                          size="xs"
                           onClick={() => setTourKey(`room:${hotel.id}:${r.id}`)}
                         >
                           <Compass size={14} /> 360°
@@ -227,7 +226,6 @@ export function HotelRoomsPage({
 
                       <Button
                         variant={isSelected ? 'secondary' : 'primary'}
-                        size="xs"
                         onClick={() => {
                           setRoomId(r.id);
                           if (guests > r.maxGuests) setGuests(r.maxGuests);
@@ -348,7 +346,7 @@ export function HotelRoomsPage({
                 }}
               />
 
-              <Button size="lg" block onClick={handleBook} disabled={submitting}>
+              <Button block onClick={handleBook} disabled={submitting}>
                 {submitting ? 'Confirmation...' : 'Confirmer et obtenir le Pass QR'}
               </Button>
               <BookingHint>Montant final calculé par l’établissement, Annulation gratuite</BookingHint>
