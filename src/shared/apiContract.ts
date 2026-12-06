@@ -76,6 +76,14 @@ export const ENDPOINTS = {
   adminCommissions: 'admin/commissions',
   /** GET → { data: AdminRefund[] } · POST `admin/payments/${id}/refund` { amount, reason } */
   adminRefunds: 'admin/refunds',
+  /** POST AdminLoginPayload → AdminLoginResponse (admin app only; see ADMIN_AUTH_ERRORS) */
+  adminLogin: 'admin/auth/login',
+  /** POST (admin-session token) → revokes it */
+  adminLogout: 'admin/auth/logout',
+  /** GET (admin-session token) → AdminSessionInfo */
+  adminMe: 'admin/auth/me',
+  /** GET ?user_id=&from=&to=&page= → AdminAuditLogsResponse (non-GET admin requests, newest first) */
+  adminAuditLogs: 'admin/audit-logs',
   /** GET `${refundQuote}/${bookingCode}` → RefundQuote (own bookings) */
   refundQuote: 'me/refund-quote',
   /** GET · POST ClaimInput · GET `${id}` · POST `${id}/messages` { body } */
@@ -990,6 +998,65 @@ export interface OwnVenue {
   status_reason: string | null;
   reviewed_at: string | null;
   created_at: string | null;
+}
+
+/* Isolated admin space: separate admin app, dedicated login with mandatory 2FA and a short-lived
+ * "admin-session" token — the only token accepted on admin routes (client / Pro tokens get 401). */
+
+/** `POST admin/auth/login`. `totp_code` is mandatory (admins must enable 2FA from their account first). */
+export interface AdminLoginPayload {
+  email: string;
+  password: string;
+  totp_code: string;
+}
+
+/** `POST admin/auth/login` (200). Send `token` as Bearer on admin routes until `expires_at` (ISO 8601). */
+export interface AdminLoginResponse {
+  token: string;
+  user: ApiUser;
+  expires_at: string;
+}
+
+/** `GET admin/auth/me`. */
+export interface AdminSessionInfo {
+  user: ApiUser;
+  expires_at: string | null;
+}
+
+/**
+ * Admin auth errors (`code` in the JSON body):
+ * - 401 (no code): wrong credentials or not an admin — never tells which;
+ * - 403 `admin_totp_required`: the admin has no 2FA enabled;
+ * - 422 `{ requires_totp: true }`: TOTP code missing, wrong or already used (429 after 5 wrong codes);
+ * - 403 `admin_ip_denied`: address outside ADMIN_ALLOWED_IPS (login and every admin route);
+ * - 401 `admin_session_required`: admin route called without a live admin-session token (expired, revoked,
+ *   or a client / Pro token) → back to the admin login screen.
+ */
+export const ADMIN_AUTH_ERRORS = {
+  totpRequired: 'admin_totp_required',
+  ipDenied: 'admin_ip_denied',
+  sessionRequired: 'admin_session_required',
+} as const;
+export type AdminAuthErrorCode = (typeof ADMIN_AUTH_ERRORS)[keyof typeof ADMIN_AUTH_ERRORS];
+
+/** `GET admin/audit-logs`: one state-changing (non-GET) request made in the admin space. */
+export interface AdminAuditLog {
+  id: number;
+  user: { id: number; name: string; email: string } | null;
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** e.g. `/api/admin/users/12/suspend` */
+  path: string;
+  route_name: string | null;
+  ip: string | null;
+  /** Truncated to 255 characters. */
+  user_agent: string | null;
+  status_code: number;
+  created_at: string;
+}
+
+export interface AdminAuditLogsResponse {
+  data: AdminAuditLog[];
+  meta: { page: number; last_page: number; total: number };
 }
 
 export interface AdminVenue extends OwnVenue {
