@@ -347,7 +347,7 @@ export function HotelRoomsPage({
               />
 
               <Button block onClick={handleBook} disabled={submitting}>
-                {submitting ? 'Confirmation...' : 'Confirmer et obtenir le Pass QR'}
+                {submitting ? 'Réservation…' : 'Réserver'}
               </Button>
               <BookingHint>Montant final calculé par l’établissement, Annulation gratuite</BookingHint>
             </div>
