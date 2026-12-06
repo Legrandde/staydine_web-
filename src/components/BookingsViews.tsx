@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { extractError, verifyQrApi } from '../api/client';
 import { formatFCFA } from '../lib/utils';
+import { areaName, toAreaKind } from '../lib/areas';
 import type { ApiOrder } from '../shared/apiContract';
 import type { Reservation } from '../types';
 import { PaymentActions, PaymentBadge } from './PaymentStatus';
@@ -136,10 +137,10 @@ export function BookingsView({
                       <span className="inline-flex items-center gap-1.5">
                         <Users size={14} className="text-ink-muted" /> {item.guests} pers.
                       </span>
-                      {item.roomName || item.tableName ? (
+                      {item.roomName || item.tableName || item.areaLabel ? (
                         <span className="inline-flex items-center gap-1.5 text-ink-secondary">
                           <UtensilsCrossed size={13} className="text-ink-muted" />
-                          {item.roomName || item.tableName}
+                          {item.roomName || [item.areaLabel, item.tableName].filter(Boolean).join(' · ')}
                         </span>
                       ) : null}
                     </div>
@@ -215,6 +216,13 @@ function paymentLabel(status: string | undefined): string {
   return 'À régler sur place';
 }
 
+/** Dining area of a table booking (VIP, private room), empty for the main room. */
+function tableAreaLabel(reservation: object | undefined): string {
+  const r = reservation as { area?: string | null; table?: { label?: string | null } } | undefined;
+  const area = toAreaKind(r?.area);
+  return area === 'main' ? '' : areaName(area, r?.table?.label);
+}
+
 function preOrderLabel(orders: ApiOrder[] | undefined): string | undefined {
   const lines = (orders ?? []).flatMap((o) => o.items ?? []);
   return lines.length ? lines.map((l) => `${l.quantity} × ${l.menu_item?.name ?? 'Plat'}`).join(', ') : undefined;
@@ -270,9 +278,9 @@ export function ProScannerView({
       const kind = isHotel ? 'Séjour Hôtel' : 'Table Restaurant';
       const unit = isHotel
         ? [r?.room?.type, r?.room?.room_number ? `n° ${r.room.room_number}` : ''].filter(Boolean).join(' ')
-        : r?.table?.table_number != null
-          ? `Table ${r.table.table_number}`
-          : '';
+        : [tableAreaLabel(r), r?.table?.table_number != null ? `Table ${r.table.table_number}` : '']
+            .filter(Boolean)
+            .join(' · ');
       setResult({
         valid: res.found && status !== 'cancelled' && status !== 'completed',
         code,

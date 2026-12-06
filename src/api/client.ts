@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { API_TIMEOUT_MS, ENDPOINTS, normalizeBaseUrl, toApiError } from '../shared/apiContract';
 import type { AccountExport, ApiOpening, ApiVerifyResponse } from '../shared/apiContract';
-import type { AuthUser, Hotel, MenuItem, Restaurant, RestaurantTable, RoomType } from '../types';
+import type { AuthUser, DiningArea, Hotel, MenuItem, Restaurant, RestaurantTable, RoomType } from '../types';
+import { mapArea, mapTable } from '../lib/areas';
 
 export { ApiError, isApiErrorKind, toApiError } from '../shared/apiContract';
 export type { ApiErrorKind } from '../shared/apiContract';
@@ -165,21 +166,19 @@ export async function fetchRestaurants(): Promise<{ items: Restaurant[]; offline
   }
 }
 
-/** GET restaurants/{id}: opening hours, tables and menu items (with server ids) of a restaurant. */
+/** GET restaurants/{id}: opening hours, tables, dining areas and menu items (with server ids). */
 export async function fetchRestaurantDetail(
   id: number,
   fallbackImage: string
-): Promise<{ opening: ApiOpening[]; tables: RestaurantTable[]; menu: MenuItem[] }> {
+): Promise<{ opening: ApiOpening[]; tables: RestaurantTable[]; areas: DiningArea[]; menu: MenuItem[] }> {
   const res = await api.get<Raw>(`restaurants/${id}`);
   const rawTables = (res.data.tables as Raw[] | undefined) ?? [];
+  const rawAreas = Array.isArray(res.data.areas) ? (res.data.areas as Raw[]) : [];
   const rawMenu = ((res.data.menu_items ?? res.data.menuItems) as Raw[] | undefined) ?? [];
   return {
     opening: (res.data.opening as ApiOpening[] | undefined) ?? [],
-    tables: rawTables.map((t) => ({
-      id: Number(t.id),
-      table_number: Number(t.table_number),
-      capacity: Number(t.capacity) || 0,
-    })),
+    tables: rawTables.map(mapTable),
+    areas: rawAreas.map(mapArea),
     menu: rawMenu
       .filter((m) => m.available !== false && m.available !== 0)
       .map((m) => ({

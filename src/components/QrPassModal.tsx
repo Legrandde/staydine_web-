@@ -42,7 +42,7 @@ export function QrPassModal({
     reservation.dateLabel,
     reservation.timeOrNights,
     `${reservation.guests}P`,
-    reservation.tableName || reservation.roomName || '',
+    [reservation.areaLabel, reservation.tableName || reservation.roomName].filter(Boolean).join(' '),
     orderSummary,
   ]
     .filter(Boolean)
@@ -113,8 +113,20 @@ export function QrPassModal({
         />
       </div>
 
-      {!isHotel && (reservation.tableName || reservation.preOrderItems?.length) ? (
+      {!isHotel && (reservation.tableName || reservation.areaLabel || reservation.supplement || reservation.preOrderItems?.length) ? (
         <div className="mb-4 rounded border border-line bg-canvas p-3.5 text-sm">
+          {reservation.areaLabel ? (
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-ink-muted">Espace</span>
+              <span className="text-xs font-bold text-ink">{reservation.areaLabel}</span>
+            </div>
+          ) : null}
+          {reservation.supplement ? (
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-ink-muted">Supplément, réglé sur place</span>
+              <span className="text-xs font-bold text-ink">{formatFCFA(reservation.supplement)}</span>
+            </div>
+          ) : null}
           {reservation.tableName ? (
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-ink-muted">Table réservée</span>
