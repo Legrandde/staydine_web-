@@ -43,12 +43,41 @@ export interface RoomType {
   virtualTourUrl?: string;
 }
 
-/** A restaurant table as GuestHub describes it (number and capacity only). */
+/** Dining area of a restaurant (main room, VIP room, private room). */
+export type DiningAreaKind = 'main' | 'vip' | 'private';
+
+/** One area as summarised by GuestHub (`areas` of GET restaurants/{id}), ordered main → vip → private. */
+export interface DiningArea {
+  area: DiningAreaKind;
+  /** Always set: the server defaults it ("Salle principale", "Salle VIP", "Salle privée"). */
+  label: string;
+  description: string | null;
+  /** Largest table of the area. */
+  maxCapacity: number;
+  minGuests: number | null;
+  /** FCFA, paid on site. */
+  supplement: number | null;
+}
+
+/** A bookable restaurant table, in the area it belongs to. */
 export interface TableOption {
   id: string;
   serverId: number;
   name: string;
   capacity: number;
+  area: DiningAreaKind;
+  minGuests: number | null;
+}
+
+/** WGS84 position of a venue (GuestHub `latitude` / `longitude`). */
+export interface GeoPoint {
+  latitude: number;
+  longitude: number;
+}
+
+/** One match of GET host/geocode. */
+export interface GeocodeResult extends GeoPoint {
+  label: string;
 }
 
 export interface ReviewItem {
@@ -76,6 +105,8 @@ export interface Hotel {
   amenities: string[];
   rooms: RoomType[];
   reviews: ReviewItem[];
+  /** Null until the host places the venue on the map. */
+  position?: GeoPoint | null;
 }
 
 export interface MenuItem {
@@ -107,6 +138,8 @@ export interface Restaurant {
   availableSlots: string[];
   menu: MenuItem[];
   reviews: ReviewItem[];
+  /** Null until the host places the venue on the map. */
+  position?: GeoPoint | null;
 }
 
 export interface PreOrderItem {
@@ -130,6 +163,10 @@ export interface Reservation {
   totalPrice?: number;
   roomName?: string;
   tableName?: string;
+  /** Name of the dining area, only when it is not the main room. */
+  areaLabel?: string;
+  /** Area supplement in FCFA (paid on site). */
+  supplement?: number;
   preOrderItems?: PreOrderItem[];
   /** Server id of the created reservation (GuestHub). */
   serverId?: number;
@@ -144,8 +181,29 @@ export interface Reservation {
 
 export interface RestaurantTable {
   id: number;
-  table_number: number;
+  table_number: number | string;
   capacity: number;
+  area: DiningAreaKind;
+  label: string | null;
+  description: string | null;
+  min_guests: number | null;
+  supplement: number | null;
+}
+
+/** A table as the host manages it (host/restaurants/{id}/tables). */
+export interface HostTable extends RestaurantTable {
+  restaurant_id?: number;
+}
+
+/** Body of POST host/restaurants/{id}/tables and PATCH host/tables/{id}. */
+export interface HostTableInput {
+  table_number: string;
+  capacity: number;
+  area: DiningAreaKind;
+  label: string | null;
+  description: string | null;
+  min_guests: number | null;
+  supplement: number | null;
 }
 
 export type ReviewDraft = Omit<ReviewItem, 'id' | 'date'>;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AddEstablishmentPage } from './components/AddEstablishmentPage';
+import { AuthModal } from './components/AuthModal';
 import { AuthPage, type ActorRole } from './components/AuthPage';
 import { BookingsView, ProScannerView } from './components/BookingsViews';
 import { HotelDetailPage } from './components/HotelDetailPage';
@@ -23,7 +24,7 @@ import { AdminSpace } from './features/admin/AdminSpace';
 import { buildCancellationMessage } from './features/booking/confirmCancellation';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
-import { scrollToTop } from './lib/utils';
+import { rememberReturnPath, scrollToTop, takeReturnPath } from './lib/utils';
 import type { Hotel, Reservation, Restaurant } from './types';
 import { favKey, useFavorites } from './hooks/useFavorites';
 import { useRecentSearches } from './hooks/useRecentSearches';
@@ -81,7 +82,7 @@ function HotelRoomsRoute({
   hotels: Hotel[];
   onBackToHotel: (hotelId: string) => void;
   onBooked: (res: Reservation) => void;
-  onRequireAuth: () => void;
+  onRequireAuth: (mode?: 'login' | 'register') => void;
 }) {
   const { id } = useParams();
   const hotel = hotels.find((h) => h.id === id);
@@ -110,7 +111,7 @@ function RestaurantRoute({
   onBack: () => void;
   onToggleFavorite: (id: string) => void;
   onBooked: (res: Reservation) => void;
-  onRequireAuth: () => void;
+  onRequireAuth: (mode?: 'login' | 'register') => void;
 }) {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -143,7 +144,7 @@ export default function App() {
   const google = useGoogleSignIn((token, signedInUser) => {
     session.login(token, signedInUser);
     if (/^\/(connexion|inscription)/.test(location.pathname)) {
-      navigate('/compte', { replace: true });
+      navigate(takeReturnPath() ?? '/compte', { replace: true });
       scrollToTop();
     }
   });
@@ -223,11 +224,33 @@ export default function App() {
     scrollToTop();
   };
 
-  const requireLogin = async () => {
-    if (user) await logout();
-    navigate('/connexion');
-    scrollToTop();
+  /** Booking needs a session: open the sign-in modal on top of the current page (the guest stays on the venue). */
+  const [authModal, setAuthModal] = useState<'login' | 'register' | null>(null);
+  /** Registration happens on its own page; the guest comes back to this venue afterwards. */
+  const openRegisterFromBooking = () => {
+    setAuthModal(null);
+    rememberReturnPath(location.pathname + location.search);
+    openRegister();
   };
+  const requireLogin = async (mode: 'login' | 'register' = 'login') => {
+    if (user) await logout(); // stale session (401): sign in again
+    if (mode === 'register') return openRegisterFromBooking();
+    setAuthModal('login');
+  };
+  const authModalUi =
+    authModal && !user ? (
+      <AuthModal
+        initialMode={authModal}
+        onAuthenticated={session.login}
+        onUserUpdate={session.updateUser}
+        onPartner={() => {
+          setAuthModal(null);
+          openAddEstablishment();
+        }}
+        onRegisterPage={openRegisterFromBooking}
+        onClose={() => setAuthModal(null)}
+      />
+    ) : null;
 
   const isAuthRoute =
     location.pathname === '/connexion' ||
@@ -305,7 +328,7 @@ export default function App() {
           onUserUpdate={session.updateUser}
           googleButton={isGoogleSignInConfigured ? <GoogleSignInButton /> : null}
           onBack={() => {
-            navigate('/');
+            navigate(takeReturnPath() ?? '/');
             scrollToTop();
           }}
           onNavigateAuth={(nextMode, nextRole) => {
@@ -342,7 +365,7 @@ export default function App() {
                   <WifiOff size={16} aria-hidden />
                   Vérifiez votre connexion internet : les établissements n’ont pas pu être chargés.
                 </span>
-                <Button variant="ghost" size="xs" onClick={() => setOfflineDismissed(true)}>
+                <Button variant="ghost" onClick={() => setOfflineDismissed(true)}>
                   Fermer
                 </Button>
               </Alert>
@@ -351,7 +374,7 @@ export default function App() {
             {payments.returnNotice ? (
               <Alert tone={payments.returnNotice.tone} className="my-5 justify-between">
                 <span>{payments.returnNotice.message}</span>
-                <Button variant="ghost" size="xs" onClick={payments.dismissReturnNotice}>
+                <Button variant="ghost" onClick={payments.dismissReturnNotice}>
                   Fermer
                 </Button>
               </Alert>
@@ -578,6 +601,7 @@ export default function App() {
           onClose={() => setActiveTicketId(null)}
         />
       ) : null}
+      {authModalUi}
       {googleUi}
     </div>
   );

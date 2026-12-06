@@ -46,10 +46,10 @@ function ReservationCard({
   const started = r.starts_at <= today();
   const status = STATUS[r.status] ?? STATUS.confirmed;
   return (
-    <article className="rounded-xl border border-line bg-surface p-4">
+    <article className="rounded border border-line bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-linen text-espresso">
+          <span className="grid size-9 shrink-0 place-items-center rounded bg-linen text-espresso">
             {r.kind === 'hotel' ? <BedDouble size={17} /> : <UtensilsCrossed size={17} />}
           </span>
           <div>
@@ -85,16 +85,16 @@ function ReservationCard({
       {active ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {r.status === 'pending' ? (
-            <Button size="sm" onClick={onConfirm} disabled={busy}>
+            <Button onClick={onConfirm} disabled={busy}>
               Confirmer
             </Button>
           ) : null}
           {started ? (
-            <Button size="sm" variant="outline" onClick={onNoShow} disabled={busy}>
+            <Button variant="outline" onClick={onNoShow} disabled={busy}>
               Non présenté
             </Button>
           ) : null}
-          <Button size="sm" variant="danger" onClick={onCancel} disabled={busy}>
+          <Button variant="danger" onClick={onCancel} disabled={busy}>
             Annuler
           </Button>
         </div>
@@ -139,7 +139,7 @@ export function ProReservationsPage() {
             aria-selected={s.tab === t.id}
             onClick={() => s.setTab(t.id)}
             className={cx(
-              'shrink-0 rounded-md px-3 py-1.5 text-sm font-semibold',
+              'shrink-0 rounded px-3 py-1.5 text-sm font-semibold',
               s.tab === t.id ? 'bg-espresso text-white' : 'bg-linen text-ink-secondary hover:text-ink'
             )}
           >
@@ -151,7 +151,7 @@ export function ProReservationsPage() {
       {s.actionError ? (
         <Alert tone="danger" className="justify-between">
           <span>{s.actionError}</span>
-          <Button variant="ghost" size="xs" onClick={s.dismissActionError}>
+          <Button variant="ghost" onClick={s.dismissActionError}>
             Fermer
           </Button>
         </Alert>
@@ -160,14 +160,14 @@ export function ProReservationsPage() {
       {s.error ? (
         <Alert tone="danger" className="justify-between">
           <span>{s.error}</span>
-          <Button variant="ghost" size="xs" onClick={() => void s.retry()}>
+          <Button variant="ghost" onClick={() => void s.retry()}>
             Réessayer
           </Button>
         </Alert>
       ) : !s.items ? (
         <p className="text-sm text-ink-secondary">Chargement des réservations…</p>
       ) : s.items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line bg-surface p-8 text-center">
+        <div className="rounded border border-dashed border-line bg-surface p-8 text-center">
           <p className="font-semibold text-ink">Aucune réservation</p>
           <p className="mt-1 text-sm text-ink-secondary">Rien sur cette période.</p>
         </div>

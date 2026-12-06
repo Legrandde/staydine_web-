@@ -6,11 +6,12 @@ import type {
   SelectHTMLAttributes,
 } from 'react';
 import { cx, scoreLabel } from '../lib/utils';
+import { buttonClass, type ButtonVariant } from './buttonStyles';
 
 /* ---------------------------------- Layout ---------------------------------- */
 
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx('mx-auto max-w-[1140px] px-5', className)}>{children}</div>;
+  return <div className={cx('mx-auto w-full max-w-[1680px] px-5 lg:w-[90%] lg:px-0', className)}>{children}</div>;
 }
 
 export function SectionHeader({
@@ -42,58 +43,17 @@ export function CardGrid({ children }: { children: ReactNode }) {
 
 /* ---------------------------------- Buttons --------------------------------- */
 
-/** primary = 10 % accent, ONE main CTA per view/card, secondary = 30 % espresso, rest = low emphasis. */
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'linen' | 'white' | 'danger' | 'ghost' | 'inverse';
-type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
-
-const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-accent font-bold text-ink hover:bg-accent-hover',
-  secondary: 'bg-espresso font-semibold text-white hover:bg-espresso-hover',
-  outline: 'border border-espresso font-semibold text-espresso hover:bg-linen',
-  linen: 'bg-linen font-semibold text-ink hover:bg-linen-hover',
-  white: 'bg-surface font-bold text-espresso hover:bg-linen',
-  danger: 'bg-danger-soft font-semibold text-danger',
-  ghost: 'font-semibold text-ink-secondary hover:bg-linen hover:text-ink',
-  inverse: 'font-semibold text-linen/80 hover:bg-white/10 hover:text-white',
-};
-
-const BUTTON_SIZES: Record<ButtonSize, string> = {
-  xs: 'px-3.5 py-2 text-[13px]',
-  sm: 'px-4 py-[9px] text-[13px]',
-  md: 'px-[18px] py-2.5 text-sm',
-  lg: 'px-[18px] py-3 text-sm',
-};
-
-const DEFAULT_SIZE: Record<ButtonVariant, ButtonSize> = {
-  primary: 'md', secondary: 'md', outline: 'md', white: 'md',
-  linen: 'sm', danger: 'sm', ghost: 'xs', inverse: 'xs',
-};
-
 export function Button({
   variant = 'primary',
-  size,
   block,
   className,
   type = 'button',
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
-  size?: ButtonSize;
   block?: boolean;
 }) {
-  return (
-    <button
-      type={type}
-      className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55',
-        BUTTON_VARIANTS[variant],
-        BUTTON_SIZES[size ?? DEFAULT_SIZE[variant]],
-        block && 'w-full',
-        className
-      )}
-      {...props}
-    />
-  );
+  return <button type={type} className={buttonClass(variant, block, className)} {...props} />;
 }
 
 const ICON_TONES = {
@@ -112,7 +72,7 @@ export function IconButton({
     <button
       type="button"
       className={cx(
-        'grid shrink-0 place-items-center rounded-full',
+        'grid shrink-0 place-items-center rounded',
         small ? 'size-[30px]' : 'size-8',
         ICON_TONES[tone],
         className
@@ -131,7 +91,7 @@ export function Chip({
     <button
       type="button"
       className={cx(
-        'rounded-md border px-[13px] py-[7px] text-[13px] font-semibold',
+        'rounded border px-[13px] py-[7px] text-[13px] font-semibold',
         active ? 'border-espresso bg-espresso text-white' : 'border-line bg-surface text-ink-secondary',
         className
       )}
@@ -148,7 +108,7 @@ export function SlotButton({
     <button
       type="button"
       className={cx(
-        'rounded-md px-[11px] py-1.5 text-xs font-semibold transition-colors hover:bg-espresso hover:text-white',
+        'rounded px-[11px] py-1.5 text-xs font-semibold transition-colors hover:bg-espresso hover:text-white',
         active ? 'bg-espresso text-white' : 'bg-linen text-espresso'
       )}
       {...props}
@@ -172,7 +132,7 @@ export function Badge({ tone = 'ok', children }: { tone?: Tone; children: ReactN
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-[5px] rounded-md px-[9px] py-1 text-xs font-semibold',
+        'inline-flex items-center gap-[5px] rounded px-[9px] py-1 text-xs font-semibold',
         TONES[tone]
       )}
     >
@@ -194,7 +154,7 @@ export function Alert({
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cx(
-        'flex w-full items-center gap-[5px] rounded-lg px-3.5 py-2.5 text-xs font-semibold',
+        'flex w-full items-center gap-[5px] rounded px-3.5 py-2.5 text-xs font-semibold',
         TONES[tone],
         className
       )}
@@ -218,7 +178,7 @@ export function RatingBadge({
   const { score10, text } = scoreLabel(rating);
   return (
     <div className={cx('flex items-center gap-2 text-xs', className ?? 'mt-1')}>
-      <span className="rounded-md rounded-bl-none bg-accent px-1.5 py-[3px] font-bold text-ink">
+      <span className="rounded rounded-bl-none bg-accent px-1.5 py-[3px] font-bold text-ink">
         {score10}
       </span>
       <span className="font-bold text-ink">{text}</span>
@@ -232,7 +192,7 @@ export function RatingBadge({
 /* ----------------------------------- Forms ---------------------------------- */
 
 const FIELD =
-  'w-full rounded-md border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft';
+  'w-full rounded border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft';
 
 /** Labelled form row. `group` renders a plain container (for chip/slot pickers). */
 export function Field({ label, group, children }: { label: string; group?: boolean; children: ReactNode }) {
@@ -277,7 +237,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cx(
-          'no-scrollbar max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-modal',
+          'no-scrollbar max-h-[90vh] w-full overflow-y-auto rounded border border-line bg-surface p-6 shadow-modal',
           className
         )}
         onClick={(e) => e.stopPropagation()}
@@ -392,9 +352,9 @@ export function Stepper({
         </span>
         <span className="text-ink">{steps[safeCurrent]}</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-linen">
+      <div className="h-1.5 w-full overflow-hidden rounded bg-linen">
         <div
-          className="h-full rounded-full bg-espresso transition-all duration-300"
+          className="h-full rounded bg-espresso transition-all duration-300"
           style={{ width: `${pct}%` }}
         />
       </div>

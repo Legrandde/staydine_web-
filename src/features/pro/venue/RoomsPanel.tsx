@@ -27,7 +27,7 @@ function RoomRow({ room, onSaved }: { room: ApiRoom; onSaved: (room: ApiRoom) =>
   const dirty = Number(price) !== Number(room.price) || Number(capacity) !== room.capacity;
 
   return (
-    <article className="rounded-xl border border-line bg-surface p-4">
+    <article className="rounded border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-ink">
           {room.type} · n° {room.room_number}
@@ -42,10 +42,10 @@ function RoomRow({ room, onSaved }: { room: ApiRoom; onSaved: (room: ApiRoom) =>
           <Input type="number" min={1} max={20} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
         </Field>
         <div className="mb-3.5 flex gap-2">
-          <Button size="sm" disabled={!dirty || busy} onClick={() => void save({ price: Number(price), capacity: Number(capacity) })}>
+          <Button disabled={!dirty || busy} onClick={() => void save({ price: Number(price), capacity: Number(capacity) })}>
             Enregistrer
           </Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => void save({ status: maintenance ? 'available' : 'maintenance' })}>
+          <Button variant="outline" disabled={busy} onClick={() => void save({ status: maintenance ? 'available' : 'maintenance' })}>
             {maintenance ? 'Rouvrir' : 'Mettre en maintenance'}
           </Button>
         </div>
@@ -77,7 +77,7 @@ function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: Ap
   };
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-dashed border-line bg-surface p-4">
+    <form onSubmit={submit} className="rounded border border-dashed border-line bg-surface p-4">
       <p className="mb-3 font-semibold text-ink">Ajouter une chambre</p>
       <div className="grid gap-x-3 sm:grid-cols-4">
         <Field label="Numéro"><Input value={form.room_number} onChange={(e) => set('room_number')(e.target.value)} required maxLength={20} /></Field>
@@ -86,7 +86,7 @@ function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: Ap
         <Field label="Prix / nuit"><Input type="number" min={0} value={form.price} onChange={(e) => set('price')(e.target.value)} required /></Field>
       </div>
       {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
-      <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+      <Button type="submit" variant="secondary" disabled={busy}>
         {busy ? 'Ajout…' : 'Ajouter la chambre'}
       </Button>
     </form>

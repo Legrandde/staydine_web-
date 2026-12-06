@@ -19,7 +19,7 @@ export function RecentSearches({
         <Clock size={13} /> Récemment
       </span>
       {items.slice(0, 6).map((s) => (
-        <span key={s.id} className="inline-flex items-center overflow-hidden rounded-full bg-surface/90 text-xs font-semibold text-ink">
+        <span key={s.id} className="inline-flex items-center overflow-hidden rounded bg-surface/90 text-xs font-semibold text-ink">
           <button type="button" className="inline-flex items-center gap-1 py-1.5 pl-3 pr-1.5 hover:bg-linen" onClick={() => onPick(s)}>
             {s.type === 'restaurant' ? <UtensilsCrossed size={12} /> : <BedDouble size={12} />}
             {s.query}

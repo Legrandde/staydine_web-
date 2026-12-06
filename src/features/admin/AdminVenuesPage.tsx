@@ -81,7 +81,7 @@ export function AdminVenuesPage({ defaultStatus }: { defaultStatus?: VenueStatus
               role="tab"
               aria-selected={status === s}
               onClick={() => setStatus(s)}
-              className={cx('rounded-md px-3 py-1.5 text-sm font-semibold', status === s ? 'bg-espresso text-white' : 'bg-linen text-ink-secondary hover:text-ink')}
+              className={cx('rounded px-3 py-1.5 text-sm font-semibold', status === s ? 'bg-espresso text-white' : 'bg-linen text-ink-secondary hover:text-ink')}
             >
               {s ? VENUE_STATUS_LABELS[s] : 'Tous'}
             </button>
@@ -93,13 +93,13 @@ export function AdminVenuesPage({ defaultStatus }: { defaultStatus?: VenueStatus
       {!items ? (
         <p className="text-sm text-ink-secondary">Chargement…</p>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line bg-surface p-8 text-center text-sm text-ink-secondary">
+        <div className="rounded border border-dashed border-line bg-surface p-8 text-center text-sm text-ink-secondary">
           {defaultStatus === 'pending' ? 'Aucun établissement en attente de validation.' : 'Aucun établissement.'}
         </div>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
           {items.map((v) => (
-            <article key={`${v.type}-${v.id}`} className="rounded-xl border border-line bg-surface p-4">
+            <article key={`${v.type}-${v.id}`} className="rounded border border-line bg-surface p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold text-ink">{v.name}</p>
@@ -118,7 +118,6 @@ export function AdminVenuesPage({ defaultStatus }: { defaultStatus?: VenueStatus
                 {ACTIONS[v.status].map((a) => (
                   <Button
                     key={a.action}
-                    size="sm"
                     variant={a.variant}
                     disabled={busy}
                     onClick={() => (a.needsReason ? setPending({ venue: v, action: a.action }) : void run(v, a.action))}

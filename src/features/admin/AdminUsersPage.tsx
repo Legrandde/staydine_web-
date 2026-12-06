@@ -81,7 +81,7 @@ export function AdminUsersPage({ currentUserId }: { currentUserId: number }) {
             {res.data.map((u) => {
               const self = u.id === currentUserId;
               return (
-                <article key={u.id} className="rounded-xl border border-line bg-surface p-4">
+                <article key={u.id} className="rounded border border-line bg-surface p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold text-ink">{u.name}</p>
@@ -116,11 +116,11 @@ export function AdminUsersPage({ currentUserId }: { currentUserId: number }) {
                         ))}
                       </Select>
                       {u.suspended_at ? (
-                        <Button size="sm" variant="outline" disabled={busyId === u.id} onClick={() => void run(u.id, () => adminReactivate(u.id))}>
+                        <Button variant="outline" disabled={busyId === u.id} onClick={() => void run(u.id, () => adminReactivate(u.id))}>
                           Réactiver
                         </Button>
                       ) : (
-                        <Button size="sm" variant="danger" disabled={busyId === u.id} onClick={() => setSuspending(u)}>
+                        <Button variant="danger" disabled={busyId === u.id} onClick={() => setSuspending(u)}>
                           Suspendre
                         </Button>
                       )}
@@ -132,13 +132,13 @@ export function AdminUsersPage({ currentUserId }: { currentUserId: number }) {
           </div>
           {res.meta.last_page > 1 ? (
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              <Button variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Précédent
               </Button>
               <span className="text-sm text-ink-secondary">
                 Page {res.meta.page} / {res.meta.last_page}
               </span>
-              <Button size="sm" variant="ghost" disabled={page >= res.meta.last_page} onClick={() => setPage((p) => p + 1)}>
+              <Button variant="ghost" disabled={page >= res.meta.last_page} onClick={() => setPage((p) => p + 1)}>
                 Suivant
               </Button>
             </div>

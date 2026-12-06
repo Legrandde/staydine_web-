@@ -11,7 +11,7 @@ type Range = (typeof RANGES)[number];
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="rounded border border-line bg-surface p-4">
       <p className="text-xs font-semibold text-ink-secondary">{label}</p>
       <p className="mt-1 text-2xl font-extrabold tracking-[-0.02em] text-ink">{value}</p>
       {hint ? <p className="mt-0.5 text-xs text-ink-muted">{hint}</p> : null}
@@ -57,7 +57,7 @@ export function ProDashboardPage() {
               role="tab"
               aria-selected={range === r}
               onClick={() => setRange(r)}
-              className={cx('rounded-md px-3 py-1.5 text-sm font-semibold', range === r ? 'bg-espresso text-white' : 'bg-linen text-ink-secondary hover:text-ink')}
+              className={cx('rounded px-3 py-1.5 text-sm font-semibold', range === r ? 'bg-espresso text-white' : 'bg-linen text-ink-secondary hover:text-ink')}
             >
               {r} jours
             </button>
@@ -68,7 +68,7 @@ export function ProDashboardPage() {
       {error ? (
         <Alert tone="danger" className="justify-between">
           <span>{error}</span>
-          <Button variant="ghost" size="xs" onClick={() => void load(range)}>
+          <Button variant="ghost" onClick={() => void load(range)}>
             Réessayer
           </Button>
         </Alert>
@@ -94,11 +94,11 @@ export function ProDashboardPage() {
           </div>
 
           <div>
-            <Button variant="ghost" size="xs" onClick={() => setShowTable((s) => !s)} aria-expanded={showTable}>
+            <Button variant="ghost" onClick={() => setShowTable((s) => !s)} aria-expanded={showTable}>
               {showTable ? 'Masquer le tableau' : 'Voir les données en tableau'}
             </Button>
             {showTable ? (
-              <div className="mt-2 max-h-80 overflow-auto rounded-xl border border-line bg-surface">
+              <div className="mt-2 max-h-80 overflow-auto rounded border border-line bg-surface">
                 <table className="w-full text-left text-sm">
                   <thead className="sticky top-0 bg-linen text-xs text-ink-secondary">
                     <tr>

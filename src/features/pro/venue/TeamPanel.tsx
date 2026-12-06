@@ -55,7 +55,7 @@ export function TeamPanel({ type, venueId }: { type: 'hotels' | 'restaurants'; v
 
   return (
     <div className="flex flex-col gap-4">
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line rounded border border-line bg-surface">
         {members.map((m) => (
           <li key={m.id ?? `owner-${m.user_id}`} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
@@ -79,7 +79,6 @@ export function TeamPanel({ type, venueId }: { type: 'hotels' | 'restaurants'; v
                 </Select>
                 <Button
                   variant="ghost"
-                  size="xs"
                   disabled={busy}
                   aria-label={`Retirer ${m.name ?? m.email}`}
                   onClick={() => setMemberToRemove(m)}
@@ -94,7 +93,7 @@ export function TeamPanel({ type, venueId }: { type: 'hotels' | 'restaurants'; v
 
       {error ? <Alert tone="danger">{error}</Alert> : null}
 
-      <form onSubmit={(e) => void add(e)} className="rounded-xl border border-line bg-surface p-4">
+      <form onSubmit={(e) => void add(e)} className="rounded border border-line bg-surface p-4">
         <p className="mb-1 font-semibold text-ink">Ajouter un employé</p>
         <p className="mb-3 text-xs text-ink-secondary">La personne doit d’abord créer son compte Staydine avec cet e-mail. Elle est prévenue de son accès.</p>
         <div className="grid gap-x-3 sm:grid-cols-[1.4fr_1fr]">

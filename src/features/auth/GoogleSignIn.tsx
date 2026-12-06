@@ -92,7 +92,7 @@ export function GoogleSignInFeedback({ state }: { state: GoogleSignInState }) {
     <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
       <Alert tone="danger" className="justify-between shadow-modal">
         <span>{state.error}</span>
-        <Button variant="ghost" size="xs" onClick={state.dismiss}>
+        <Button variant="ghost" onClick={state.dismiss}>
           Fermer
         </Button>
       </Alert>

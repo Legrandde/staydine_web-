@@ -5,6 +5,7 @@ import { isOnlineMethod, releaseCheckoutWindow, reserveCheckoutWindow } from '..
 import { addDaysISO, cx, formatFCFA, MEMBER_DISCOUNT, memberPrice, todayISO } from '../lib/utils';
 import type { Hotel, PaymentMethod, Reservation } from '../types';
 import { Button, Chip, Field, Input } from './ui';
+import { buttonClass } from './buttonStyles';
 import { PriceStrike, PriceValue } from './VenueCards';
 import { BookingFeedback, BookingHint, PriceBox, PriceLine } from './VenueDetail';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
@@ -26,7 +27,7 @@ export function HotelRoomsPage({
   hotel: Hotel;
   onBackToHotel: () => void;
   onBooked: (res: Reservation) => void;
-  onRequireAuth: () => void;
+  onRequireAuth: (mode?: 'login' | 'register') => void;
 }) {
   const [minGuests, setMinGuests] = useState<number>(0);
   const [sortBy, setSortBy] = useState<'price' | 'size'>('price');
@@ -155,7 +156,7 @@ export function HotelRoomsPage({
               <article
                 key={r.id}
                 className={cx(
-                  'overflow-hidden rounded-2xl transition-colors',
+                  'overflow-hidden rounded transition-colors',
                   isSelected
                     ? 'border-2 border-espresso bg-linen/60'
                     : 'border border-line bg-surface hover:border-line-strong'
@@ -168,7 +169,7 @@ export function HotelRoomsPage({
                     <button
                       type="button"
                       onClick={() => setTourKey(`room:${hotel.id}:${r.id}`)}
-                      className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-espresso/90 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-espresso"
+                      className={buttonClass('secondary', false, 'absolute bottom-2.5 left-2.5')}
                     >
                       <Compass size={13} /> Visite 360°
                     </button>
@@ -210,7 +211,6 @@ export function HotelRoomsPage({
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
                           variant="linen"
-                          size="xs"
                           onClick={() => setExpandedRoomId(isExpanded ? null : r.id)}
                         >
                           {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -218,7 +218,6 @@ export function HotelRoomsPage({
                         </Button>
                         <Button
                           variant="ghost"
-                          size="xs"
                           onClick={() => setTourKey(`room:${hotel.id}:${r.id}`)}
                         >
                           <Compass size={14} /> 360°
@@ -227,7 +226,6 @@ export function HotelRoomsPage({
 
                       <Button
                         variant={isSelected ? 'secondary' : 'primary'}
-                        size="xs"
                         onClick={() => {
                           setRoomId(r.id);
                           if (guests > r.maxGuests) setGuests(r.maxGuests);
@@ -256,7 +254,7 @@ export function HotelRoomsPage({
                           key={`${r.id}-g-${idx}`}
                           src={src}
                           alt={`${r.name} vue ${idx + 1}`}
-                          className="h-24 w-full rounded-lg object-cover sm:h-28"
+                          className="h-24 w-full rounded object-cover sm:h-28"
                         />
                       ))}
                     </div>
@@ -270,7 +268,7 @@ export function HotelRoomsPage({
         {/* Sticky Reservation Sidebar */}
         {room ? (
           <aside className="lg:sticky lg:top-[126px]">
-            <div className="rounded-2xl border border-line-strong bg-surface p-[22px]">
+            <div className="rounded border border-line-strong bg-surface p-[22px]">
               <div className="mb-3.5">
                 <div className="text-[11px] text-ink-muted">Chambre sélectionnée</div>
                 <div className="text-base font-bold text-ink">{room.name}</div>
@@ -337,10 +335,19 @@ export function HotelRoomsPage({
               </PriceBox>
 
               <RoomAvailabilityNotice roomId={roomId} checkIn={checkIn} checkOut={addDaysISO(checkIn, nights)} />
-              <BookingFeedback error={error} needsAuth={needsAuth} needsEmailVerification={needsEmail} onLogin={onRequireAuth} />
+              <BookingFeedback
+                error={error}
+                needsAuth={needsAuth}
+                needsEmailVerification={needsEmail}
+                onLogin={onRequireAuth}
+                onDismiss={() => {
+                  setError('');
+                  setNeedsAuth(false);
+                }}
+              />
 
-              <Button size="lg" block onClick={handleBook} disabled={submitting}>
-                {submitting ? 'Confirmation...' : 'Confirmer et obtenir le Pass QR'}
+              <Button block onClick={handleBook} disabled={submitting}>
+                {submitting ? 'Réservation…' : 'Réserver'}
               </Button>
               <BookingHint>Montant final calculé par l’établissement, Annulation gratuite</BookingHint>
             </div>

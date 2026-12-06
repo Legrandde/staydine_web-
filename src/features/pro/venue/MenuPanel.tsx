@@ -22,7 +22,7 @@ function MenuRow({ item, onSaved, onDeleted }: { item: ApiMenuItem; onSaved: (i:
   };
 
   return (
-    <article className="rounded-xl border border-line bg-surface p-4">
+    <article className="rounded border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-semibold text-ink">{item.name}</p>
@@ -38,14 +38,12 @@ function MenuRow({ item, onSaved, onDeleted }: { item: ApiMenuItem; onSaved: (i:
         </div>
         <div className="mb-3.5 flex flex-wrap gap-2">
           <Button
-            size="sm"
             disabled={busy || Number(price) === Number(item.price)}
             onClick={() => void run(async () => onSaved(await updateMenuItem(item.id, { price: Number(price) })), 'Modification impossible.')}
           >
             Enregistrer
           </Button>
           <Button
-            size="sm"
             variant="outline"
             disabled={busy}
             onClick={() => void run(async () => onSaved(await updateMenuItem(item.id, { available: !item.available })), 'Modification impossible.')}
@@ -53,7 +51,6 @@ function MenuRow({ item, onSaved, onDeleted }: { item: ApiMenuItem; onSaved: (i:
             {item.available ? 'Rendre indisponible' : 'Remettre à la carte'}
           </Button>
           <Button
-            size="sm"
             variant="danger"
             disabled={busy}
             onClick={() => void run(async () => (await deleteMenuItem(item.id), onDeleted()), 'Suppression impossible.')}
@@ -103,7 +100,7 @@ export function MenuPanel({ restaurantId, items, onChange }: { restaurantId: num
           onDeleted={() => onChange(items.filter((i) => i.id !== item.id))}
         />
       ))}
-      <form onSubmit={add} className="rounded-xl border border-dashed border-line bg-surface p-4">
+      <form onSubmit={add} className="rounded border border-dashed border-line bg-surface p-4">
         <p className="mb-3 font-semibold text-ink">Ajouter un plat</p>
         <div className="grid gap-x-3 sm:grid-cols-[2fr_3fr_1fr]">
           <Field label="Nom"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required maxLength={120} /></Field>
@@ -111,7 +108,7 @@ export function MenuPanel({ restaurantId, items, onChange }: { restaurantId: num
           <Field label="Prix (FCFA)"><Input type="number" min={0} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required /></Field>
         </div>
         {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
-        <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+        <Button type="submit" variant="secondary" disabled={busy}>
           Ajouter à la carte
         </Button>
       </form>

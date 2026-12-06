@@ -67,7 +67,7 @@ export function MyVenuesPage() {
         ) : (
           <div className="flex flex-col gap-2">
             {items.map((v) => (
-              <article key={`${v.type}-${v.id}`} className="rounded-xl border border-line bg-surface p-4">
+              <article key={`${v.type}-${v.id}`} className="rounded border border-line bg-surface p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold text-ink">
                     {v.name} <span className="text-xs font-normal text-ink-secondary">· {v.type === 'hotels' ? 'Hôtel' : 'Restaurant'}</span>
@@ -88,7 +88,7 @@ export function MyVenuesPage() {
         )}
       </section>
 
-      <form onSubmit={(e) => void submit(e)} className="rounded-xl border border-line bg-surface p-5">
+      <form onSubmit={(e) => void submit(e)} className="rounded border border-line bg-surface p-5">
         <h2 className="mb-1 text-base font-bold text-ink">Proposer un établissement</h2>
         <p className="mb-4 text-sm text-ink-secondary">Il sera visible sur Staydine après validation par notre équipe.</p>
         <div className="grid gap-x-3 sm:grid-cols-2">

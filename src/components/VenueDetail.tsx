@@ -1,7 +1,8 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Images, MapPin, X, XCircle } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, RatingBadge } from './ui';
+import { buttonClass } from './buttonStyles';
 import { CardMeta, FavoriteHeart } from './VenueCards';
 
 /** Shared page frame for hotel & restaurant detail pages (Booking.com 2-column layout). */
@@ -82,7 +83,7 @@ export function DetailPageFrame({
           tabIndex={0}
           onClick={() => setLightboxIdx(0)}
           onKeyDown={(e) => e.key === 'Enter' && setLightboxIdx(0)}
-          className="group relative h-[280px] min-h-0 cursor-pointer overflow-hidden rounded-2xl bg-canvas lg:h-full"
+          className="group relative h-[280px] min-h-0 cursor-pointer overflow-hidden rounded bg-canvas lg:h-full"
         >
           <img
             src={allPhotos[0]}
@@ -95,7 +96,7 @@ export function DetailPageFrame({
               e.stopPropagation();
               setLightboxIdx(0);
             }}
-            className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-2 rounded-full bg-surface/95 px-3.5 py-2 text-xs font-bold text-ink shadow-sm transition-colors hover:bg-surface"
+            className={buttonClass('white', false, 'absolute bottom-3.5 left-3.5 shadow-sm')}
           >
             <Images size={14} /> Voir toutes les photos ({allPhotos.length})
           </button>
@@ -107,7 +108,7 @@ export function DetailPageFrame({
               key={`${src}-${i}`}
               type="button"
               onClick={() => setLightboxIdx(Math.min(i + 1, allPhotos.length - 1))}
-              className="group relative h-[96px] min-h-0 overflow-hidden rounded-xl bg-canvas lg:h-auto"
+              className="group relative h-[96px] min-h-0 overflow-hidden rounded bg-canvas lg:h-auto"
             >
               <img
                 src={src}
@@ -133,7 +134,7 @@ export function DetailPageFrame({
               type="button"
               aria-label="Fermer la galerie"
               onClick={() => setLightboxIdx(null)}
-              className="absolute -top-2 right-0 z-10 grid size-10 place-items-center rounded-full bg-surface text-ink hover:bg-linen"
+              className="absolute -top-2 right-0 z-10 grid size-10 place-items-center rounded bg-surface text-ink hover:bg-linen"
             >
               <X size={18} />
             </button>
@@ -144,7 +145,7 @@ export function DetailPageFrame({
                   type="button"
                   aria-label="Photo précédente"
                   onClick={() => setLightboxIdx((lightboxIdx - 1 + allPhotos.length) % allPhotos.length)}
-                  className="absolute left-2 z-10 grid size-10 place-items-center rounded-full bg-surface/90 text-ink hover:bg-surface"
+                  className="absolute left-2 z-10 grid size-10 place-items-center rounded bg-surface/90 text-ink hover:bg-surface"
                 >
                   <ChevronLeft size={20} />
                 </button>
@@ -153,7 +154,7 @@ export function DetailPageFrame({
               <img
                 src={allPhotos[lightboxIdx]}
                 alt={`${name} photo ${lightboxIdx + 1}`}
-                className="max-h-[74vh] w-full rounded-2xl object-contain"
+                className="max-h-[74vh] w-full rounded object-contain"
               />
 
               {allPhotos.length > 1 ? (
@@ -161,7 +162,7 @@ export function DetailPageFrame({
                   type="button"
                   aria-label="Photo suivante"
                   onClick={() => setLightboxIdx((lightboxIdx + 1) % allPhotos.length)}
-                  className="absolute right-2 z-10 grid size-10 place-items-center rounded-full bg-surface/90 text-ink hover:bg-surface"
+                  className="absolute right-2 z-10 grid size-10 place-items-center rounded bg-surface/90 text-ink hover:bg-surface"
                 >
                   <ChevronRight size={20} />
                 </button>
@@ -174,7 +175,7 @@ export function DetailPageFrame({
                   key={`lb-${src}-${idx}`}
                   type="button"
                   onClick={() => setLightboxIdx(idx)}
-                  className={`h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-opacity ${
+                  className={`h-14 w-20 shrink-0 overflow-hidden rounded border-2 transition-opacity ${
                     idx === lightboxIdx ? 'border-white opacity-100' : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
@@ -189,7 +190,7 @@ export function DetailPageFrame({
       <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.45fr_0.85fr]">
         <div className="flex flex-col gap-7">{children}</div>
         <aside className="lg:sticky lg:top-[126px]">
-          <div className="rounded-2xl border border-line-strong bg-surface p-[22px]">{sidebar}</div>
+          <div className="rounded border border-line-strong bg-surface p-[22px]">{sidebar}</div>
         </aside>
       </div>
     </div>
@@ -206,7 +207,7 @@ export function DetailBlock({ title, children }: { title: string; children: Reac
 }
 
 export function PriceBox({ children }: { children: ReactNode }) {
-  return <div className="mb-4 flex flex-col gap-1.5 rounded-lg bg-linen p-3.5">{children}</div>;
+  return <div className="mb-4 flex flex-col gap-1.5 rounded bg-linen p-3.5">{children}</div>;
 }
 
 export function PriceLine({ total, className, children }: { total?: boolean; className?: string; children: ReactNode }) {
@@ -232,26 +233,32 @@ export function BookingFeedback({
   needsAuth,
   needsEmailVerification = false,
   onLogin,
+  onDismiss,
 }: {
   error: string;
   needsAuth: boolean;
   needsEmailVerification?: boolean;
-  onLogin: () => void;
+  onLogin: (mode?: 'login' | 'register') => void;
+  /** Clears the error (closes the login modal). */
+  onDismiss: () => void;
 }) {
-  if (!error) return null;
+  // No session: open the app-wide sign-in modal once, and clear the error.
+  useEffect(() => {
+    if (error && needsAuth) {
+      onLogin('login');
+      onDismiss();
+    }
+  }, [error, needsAuth, onLogin, onDismiss]);
+
+  if (!error || needsAuth) return null;
   return (
     <Alert tone="danger" className="mb-3.5 flex-wrap">
       <XCircle size={15} className="shrink-0" />
       <span className="flex-1">{error}</span>
-      {needsAuth ? (
-        <Button variant="secondary" size="xs" onClick={onLogin}>
-          Se connecter
-        </Button>
-      ) : null}
       {needsEmailVerification ? (
         <Link
           to="/compte/securite"
-          className="rounded-full bg-espresso px-3 py-1 text-xs font-semibold text-white hover:bg-espresso-hover"
+          className={buttonClass('secondary')}
         >
           Vérifier mon email
         </Link>

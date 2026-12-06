@@ -27,7 +27,7 @@ export function RoomAvailabilityNotice({ roomId, checkIn, checkOut }: { roomId?:
 
   if (!clash) return null;
   return (
-    <p role="status" className="mb-3 flex items-start gap-2 rounded-lg bg-danger-soft p-3 text-[13px] text-danger">
+    <p role="status" className="mb-3 flex items-start gap-2 rounded bg-danger-soft p-3 text-[13px] text-danger">
       <CalendarX2 size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
       Cette chambre n’est pas disponible du {fmt(clash.from)} au {fmt(clash.to)}. Choisissez d’autres dates ou une autre chambre.
     </p>

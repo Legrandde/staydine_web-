@@ -43,7 +43,7 @@ function ConversationList({ space, base }: { space: ConversationSpace; base: str
         <li key={c.id}>
           <Link
             to={`${base}/${c.id}`}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-4 hover:bg-linen"
+            className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-surface p-4 hover:bg-linen"
           >
             <span>
               <span className={cx('block text-ink', c.unread ? 'font-extrabold' : 'font-semibold')}>
@@ -112,7 +112,7 @@ function Thread({ space, base }: { space: ConversationSpace; base: string }) {
   return (
     <div className="flex flex-col gap-4">
       {back}
-      <div className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-line bg-surface p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2 rounded border border-line bg-surface p-4">
         <div>
           <p className="font-semibold text-ink">{conversation.subject}</p>
           <p className="text-xs text-ink-secondary">
@@ -132,7 +132,7 @@ function Thread({ space, base }: { space: ConversationSpace; base: string }) {
           <li
             key={m.id}
             className={cx(
-              'max-w-[85%] rounded-xl border p-3',
+              'max-w-[85%] rounded border p-3',
               m.author_role === space ? 'self-end border-espresso/20 bg-linen' : 'self-start border-line bg-surface'
             )}
           >
@@ -153,10 +153,10 @@ function Thread({ space, base }: { space: ConversationSpace; base: string }) {
           maxLength={3000}
           aria-label="Votre message"
           placeholder="Votre message…"
-          className="w-full rounded-md border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
+          className="w-full rounded border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
         />
         <div>
-          <Button type="submit" size="sm" variant="secondary" disabled={busy || body.trim().length < 1}>
+          <Button type="submit" variant="secondary" disabled={busy || body.trim().length < 1}>
             {busy ? 'Envoi…' : 'Envoyer'}
           </Button>
         </div>

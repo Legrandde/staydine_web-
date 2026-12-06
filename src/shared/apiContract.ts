@@ -123,6 +123,10 @@ export const HOST_CATALOG = {
   menuItem: (itemId: number) => `host/menu-items/${itemId}`,
   /** PUT { days: OpeningDayInput[] × 7 } */
   openings: (restaurantId: number) => `host/restaurants/${restaurantId}/openings`,
+  /** GET → { data: ApiRestaurantTable[] } (main → vip → private) · POST HostTableInput → { data: ApiRestaurantTable } */
+  tables: (restaurantId: number) => `host/restaurants/${restaurantId}/tables`,
+  /** PATCH Partial<HostTableInput> · DELETE (refused 422 while bookings are still to come) */
+  table: (tableId: number) => `host/tables/${tableId}`,
 } as const;
 
 /** `GET rooms/{id}/availability?from=&to=` → RoomCalendar (public, no guest data). */
@@ -366,13 +370,78 @@ export interface CreateHotelReservationPayload {
   payment_method?: PaymentMethod;
 }
 
+/* ------------------------------------------------------------------ Dining areas */
+
+/** Where a table stands: main room, VIP room or private room. */
+export type DiningArea = 'main' | 'vip' | 'private';
+
+/** Default names, used when the area's tables do not all share one `label`. */
+export const DINING_AREA_LABELS: Record<DiningArea, string> = {
+  main: 'Salle principale',
+  vip: 'Salle VIP',
+  private: 'Salle privée',
+};
+
+/** One table, as in `GET restaurants/{id}` → `tables` and the host table endpoints. */
+export interface ApiRestaurantTable {
+  id: number;
+  restaurant_id: number;
+  table_number: string;
+  capacity: number;
+  area: DiningArea;
+  /** e.g. "Salon Baobab". */
+  label: string | null;
+  description: string | null;
+  /** Smallest party accepted on this table. */
+  min_guests: number | null;
+  /** FCFA, per booking. */
+  supplement: number | null;
+}
+
+/**
+ * `GET restaurants/{id}` → `areas`: ordered main → vip → private, only areas with at least one table.
+ * `min_guests` / `supplement` are the smallest non-null values of the area's tables.
+ */
+export interface ApiRestaurantArea {
+  area: DiningArea;
+  label: string;
+  description: string | null;
+  max_capacity: number;
+  min_guests: number | null;
+  supplement: number | null;
+}
+
+/** Extra fields of `GET restaurants/{id}` for dining areas. */
+export interface ApiRestaurantDiningAreas {
+  tables: ApiRestaurantTable[];
+  areas: ApiRestaurantArea[];
+}
+
+/** `POST host/restaurants/{id}/tables` (PATCH host/tables/{id}: every field optional). */
+export interface HostTableInput {
+  /** ≤ 20 characters, unique in the restaurant. */
+  table_number: string;
+  /** 1–60. */
+  capacity: number;
+  /** Default `main`. */
+  area?: DiningArea;
+  label?: string | null;
+  description?: string | null;
+  /** ≤ capacity. */
+  min_guests?: number | null;
+  supplement?: number | null;
+}
+
 /**
  * `POST table-reservations` (C4): send the restaurant, the server picks the smallest free table
  * that seats the party. `table_id` is only a preference (kept when it fits and is free).
+ * `area` restricts the tables considered (default: the main room). 422 on `area` when the
+ * restaurant has no such area, on `number_of_people` below the area's `min_guests`.
  */
 export interface CreateTableReservationPayload {
   restaurant_id: number;
   table_id?: number | null;
+  area?: DiningArea;
   reservation_date: string;
   reservation_time: string;
   number_of_people: number;
@@ -421,7 +490,17 @@ export interface ApiTableReservation {
   number_of_people?: number;
   status?: ApiReservationStatus;
   created_at?: string;
-  table?: { id?: number; restaurant_id?: number; table_number?: number; capacity?: number };
+  /** Area and supplement (FCFA) as booked; null on bookings made before dining areas. */
+  area?: DiningArea | null;
+  supplement?: number | null;
+  table?: {
+    id?: number;
+    restaurant_id?: number;
+    table_number?: string;
+    capacity?: number;
+    area?: DiningArea;
+    label?: string | null;
+  };
   /** Pre-orders attached to this booking (C3). */
   orders?: ApiOrder[];
 }
@@ -599,7 +678,7 @@ export interface HostVenueDetail {
   type: 'hotels' | 'restaurants';
   venue: HostVenue & {
     rooms?: ApiRoom[];
-    tables?: { id: number; table_number: number; capacity: number }[];
+    tables?: ApiRestaurantTable[];
     menu_items?: ApiMenuItem[];
     opening?: ApiOpening[];
   };
@@ -964,3 +1043,35 @@ export interface StaffInput {
   email: string;
   role: StaffRole;
 }
+
+/* ------------------------------------------------------------------ Table availability */
+
+/**
+ * Same rule as `POST table-reservations`: a time is free when a table of the area seats the
+ * party and no active booking on it starts less than 2 h away. Times follow the opening hours
+ * (every 30 min, last seating 1 h before closing; today, at least 30 min from now).
+ */
+export type TableAvailabilityStatus = 'available' | 'full' | 'closed';
+
+/** `GET restaurants/availability?date=Y-m-d&time=H:i&guests=n` (public). */
+export interface ApiRestaurantsAvailability {
+  date: string;
+  time: string;
+  guests: number;
+  /** Published restaurants by id. `closed`: not a bookable time that day. */
+  restaurants: Record<string, TableAvailabilityStatus>;
+}
+
+/** `GET restaurants/{id}/slots?date=Y-m-d&guests=n[&area=vip]` (public). */
+export interface ApiRestaurantSlots {
+  date: string;
+  guests: number;
+  area: DiningArea | null;
+  /** Empty when the restaurant is closed that day. */
+  slots: { time: string; available: boolean }[];
+}
+
+export const AVAILABILITY_ENDPOINTS = {
+  restaurants: 'restaurants/availability',
+  restaurantSlots: (restaurantId: number | string) => `restaurants/${restaurantId}/slots`,
+};

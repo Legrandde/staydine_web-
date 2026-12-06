@@ -28,11 +28,11 @@ function RateEditor({ type, id, rate, custom, onSaved }: { type: 'hotels'; id: n
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Input type="number" min={0} max={50} step={0.5} value={value} onChange={(e) => setValue(e.target.value)} className="w-24" aria-label="Taux de commission (%)" />
-      <Button size="xs" variant="secondary" disabled={busy || Number(value) === rate} onClick={() => void save(Number(value))}>
+      <Button variant="secondary" disabled={busy || Number(value) === rate} onClick={() => void save(Number(value))}>
         Appliquer
       </Button>
       {custom ? (
-        <Button size="xs" variant="ghost" disabled={busy} onClick={() => void save(null)}>
+        <Button variant="ghost" disabled={busy} onClick={() => void save(null)}>
           Taux par défaut
         </Button>
       ) : null}
@@ -78,7 +78,7 @@ export function AdminCommissionsPage() {
               ['Commission Staydine', data.totals.commission],
               ['À reverser aux établissements', data.totals.payout],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-line bg-surface p-4">
+              <div key={label} className="rounded border border-line bg-surface p-4">
                 <p className="text-xs font-semibold text-ink-secondary">{label}</p>
                 <p className="mt-1 text-2xl font-extrabold text-ink">{formatFCFA(Number(value))}</p>
               </div>
@@ -87,7 +87,7 @@ export function AdminCommissionsPage() {
           <p className="text-xs text-ink-muted">
             Taux par défaut : {data.default_rate} %. Le taux est figé sur chaque paiement au moment de l’encaissement.
           </p>
-          <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+          <div className="overflow-x-auto rounded border border-line bg-surface">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-linen text-xs text-ink-secondary">
                 <tr>

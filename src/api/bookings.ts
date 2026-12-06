@@ -9,7 +9,8 @@ import type {
   CreateTableReservationPayload,
   PaymentMethod,
 } from '../shared/apiContract';
-import type { Hotel, PreOrderItem, Reservation, Restaurant } from '../types';
+import type { DiningAreaKind, Hotel, PreOrderItem, Reservation, Restaurant } from '../types';
+import { areaName, toAreaKind } from '../lib/areas';
 
 /**
  * Booking failure with a user-facing French message.
@@ -37,7 +38,10 @@ export interface BookingResult {
   totalPrice?: number;
   /** Table the server assigned (C4): may differ from the one the guest preferred. */
   tableId?: number;
-  tableNumber?: number;
+  tableNumber?: number | string;
+  /** Dining area the booking was made in, and its supplement (FCFA, paid on site). */
+  area?: DiningAreaKind;
+  supplement?: number;
   /** Set when the booking exists but a secondary step (payment, pre-order) failed. */
   notice?: string;
 }
@@ -46,7 +50,23 @@ interface ServerReservation {
   id: number;
   booking_code?: string;
   total_price?: number | string;
-  table?: { id?: number; table_number?: number };
+  table?: { id?: number; table_number?: number | string; label?: string | null };
+  area?: string | null;
+  supplement?: number | string | null;
+}
+
+/** Fields GuestHub adds to table bookings for dining areas (not yet in the shared contract). */
+type AreaFields = {
+  area?: string | null;
+  supplement?: number | string | null;
+  table?: { label?: string | null };
+};
+
+/** Area name and supplement of a table booking; the name only when it is not the main room. */
+function areaOf(row: AreaFields): Pick<Reservation, 'areaLabel' | 'supplement'> {
+  const area = toAreaKind(row.area);
+  const supplement = row.supplement != null && Number(row.supplement) > 0 ? Number(row.supplement) : undefined;
+  return { areaLabel: area === 'main' ? undefined : areaName(area, row.table?.label), supplement };
 }
 
 const LOGIN_REQUIRED = 'Connectez-vous pour réserver : la réservation est liée à votre compte.';
@@ -115,6 +135,8 @@ export async function bookTable(input: {
   time: string;
   guests: number;
   preferredTableId?: number;
+  /** Dining area to book in; without it GuestHub books the main room. */
+  area?: DiningAreaKind;
   items: { menuItemId: string; quantity: number }[];
 }): Promise<BookingResult> {
   requireAuth();
@@ -127,9 +149,10 @@ export async function bookTable(input: {
     throw new BookingError('Pré-commande indisponible : la carte de ce restaurant n’est pas encore en ligne.');
   }
 
-  const payload: CreateTableReservationPayload = {
+  const payload: CreateTableReservationPayload & { area?: DiningAreaKind } = {
     restaurant_id: restaurantId,
     table_id: input.preferredTableId ?? null,
+    ...(input.area ? { area: input.area } : {}),
     reservation_date: input.date,
     reservation_time: input.time,
     number_of_people: input.guests,
@@ -139,6 +162,8 @@ export async function bookTable(input: {
   result.totalPrice = undefined;
   result.tableId = data.table?.id;
   result.tableNumber = data.table?.table_number;
+  result.area = data.area ? toAreaKind(data.area) : input.area;
+  result.supplement = data.supplement != null && Number(data.supplement) > 0 ? Number(data.supplement) : undefined;
 
   if (orderItems.length) {
     const order: CreateOrderPayload = {
@@ -194,7 +219,7 @@ export async function fetchMyReservations(
 
   const [hotelRes, tableRes] = await Promise.all([
     api.get<ApiHotelReservation[]>(ENDPOINTS.hotelReservations).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    api.get<ApiTableReservation[]>(ENDPOINTS.tableReservations).then((r) => (Array.isArray(r.data) ? r.data : [])),
+    api.get<(ApiTableReservation & AreaFields)[]>(ENDPOINTS.tableReservations).then((r) => (Array.isArray(r.data) ? r.data : [])),
   ]);
 
   const mappedHotels: Reservation[] = hotelRes.map((row) => {
@@ -257,6 +282,7 @@ export async function fetchMyReservations(
       timeOrNights: time,
       guests: Number(row.number_of_people) || 2,
       tableName: table.table_number != null ? `Table ${table.table_number}` : undefined,
+      ...areaOf(row),
       preOrderItems: preOrderItems.length ? preOrderItems : undefined,
       totalPrice: preOrderItems.length ? preOrderItems.reduce((s, i) => s + i.price * i.quantity, 0) : undefined,
       status: toReservationStatus(row.status),

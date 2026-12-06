@@ -68,7 +68,7 @@ function ReviewForm({ booking, onDone }: { booking: ReviewableBooking; onDone: (
   };
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-line bg-surface p-5">
+    <form onSubmit={submit} className="rounded border border-line bg-surface p-5">
       <p className="font-semibold text-ink">{booking.venue_name ?? 'Établissement'}</p>
       <p className="mb-3 text-xs text-ink-secondary">
         {booking.kind === 'hotel' ? 'Séjour' : 'Table'} du {new Date(`${booking.date}T12:00:00`).toLocaleDateString('fr-FR')} · Réf. {booking.booking_code}
@@ -82,7 +82,7 @@ function ReviewForm({ booking, onDone }: { booking: ReviewableBooking; onDone: (
           onChange={(e) => setComment(e.target.value)}
           maxLength={1000}
           rows={3}
-          className="w-full rounded-md border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
+          className="w-full rounded border border-line bg-surface px-[13px] py-2.5 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"
           placeholder="Accueil, propreté, cuisine…"
         />
       </Field>
@@ -102,7 +102,7 @@ export function MyReviewsPage() {
     return (
       <Alert tone="danger" className="justify-between">
         <span>{error}</span>
-        <Button variant="ghost" size="xs" onClick={() => void reload()}>
+        <Button variant="ghost" onClick={() => void reload()}>
           Réessayer
         </Button>
       </Alert>
@@ -134,14 +134,14 @@ export function MyReviewsPage() {
         ) : (
           <div className="flex flex-col gap-3">
             {data.data.map((r) => (
-              <article key={r.id} className="rounded-xl border border-line bg-surface p-4">
+              <article key={r.id} className="rounded border border-line bg-surface p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-ink">{r.venue_name}</span>
                   <Stars value={r.rating} />
                 </div>
                 {r.comment ? <p className="mt-2 text-sm text-ink">{r.comment}</p> : null}
                 {r.host_reply ? (
-                  <p className="mt-2 rounded-lg bg-linen p-3 text-sm text-ink-secondary">Réponse : {r.host_reply}</p>
+                  <p className="mt-2 rounded bg-linen p-3 text-sm text-ink-secondary">Réponse : {r.host_reply}</p>
                 ) : null}
               </article>
             ))}

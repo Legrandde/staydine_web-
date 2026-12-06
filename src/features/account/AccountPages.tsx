@@ -7,7 +7,7 @@ import { useDeleteAccount, useProfileForm } from './hooks';
 
 function Panel({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-xl border border-line bg-surface p-5 ${className ?? ''}`}>
+    <div className={`rounded border border-line bg-surface p-5 ${className ?? ''}`}>
       <h2 className="mb-4 text-base font-bold text-ink">{title}</h2>
       {children}
     </div>
@@ -16,8 +16,8 @@ function Panel({ title, children, className }: { title: string; children: ReactN
 
 function Shortcut({ to, icon, label, hint }: { to: string; icon: ReactNode; label: string; hint: string }) {
   return (
-    <Link to={to} className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4 hover:bg-linen">
-      <span className="grid size-9 place-items-center rounded-full bg-linen text-espresso">{icon}</span>
+    <Link to={to} className="flex items-center gap-3 rounded border border-line bg-surface p-4 hover:bg-linen">
+      <span className="grid size-9 place-items-center rounded bg-linen text-espresso">{icon}</span>
       <span>
         <span className="block text-sm font-semibold text-ink">{label}</span>
         <span className="block text-xs text-ink-secondary">{hint}</span>

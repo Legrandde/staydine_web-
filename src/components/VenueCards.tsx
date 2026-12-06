@@ -9,7 +9,7 @@ import { Button, IconButton, RatingBadge } from './ui';
 
 export function CardShell({ children }: { children: ReactNode }) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-line-strong">
+    <article className="flex flex-col overflow-hidden rounded border border-line bg-surface transition-colors hover:border-line-strong">
       {children}
     </article>
   );

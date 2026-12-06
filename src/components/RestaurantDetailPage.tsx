@@ -1,12 +1,10 @@
-﻿import { Check, Minus, Plus, Users } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { bookTable, BookingError } from '../api/bookings';
-import { fetchRestaurantDetail, toApiId } from '../api/client';
-import { cx, formatFCFA, todayISO } from '../lib/utils';
-import type { MenuItem, Reservation, Restaurant, RestaurantTable, TableOption } from '../types';
-import type { ApiOpening } from '../shared/apiContract';
+import { formatFCFA, todayISO } from '../lib/utils';
+import { guestBounds } from '../lib/areas';
+import type { DiningAreaKind, Reservation, Restaurant } from '../types';
 import { slotsForDate } from '../lib/slots';
-import { Button, Field, IconButton, Input, SlotButton } from './ui';
+import { Button, Field, Input, SlotButton } from './ui';
 import {
   BookingFeedback,
   BookingHint,
@@ -15,47 +13,14 @@ import {
   PriceBox,
   PriceLine,
 } from './VenueDetail';
+import { AreaPicker, AreasInfo } from './AreaPicker';
+import { GuestsStepper } from './GuestsStepper';
 import { VerifiedReviews } from '../features/reviews/VerifiedReviews';
 import { favKey } from '../hooks/useFavorites';
 import { ContactVenueButton } from '../features/messages/ContactVenueButton';
-
-/** Opening hours, tables and menu from GuestHub (the list endpoint carries the menu only). */
-function useRestaurantRemote(restaurant: Restaurant): {
-  menu: MenuItem[];
-  tables: TableOption[];
-  opening: ApiOpening[] | null;
-} {
-  const [remote, setRemote] = useState<{
-    id: string;
-    opening: ApiOpening[];
-    menu: MenuItem[];
-    tables: RestaurantTable[];
-  } | null>(null);
-  const apiId = toApiId(restaurant.id);
-
-  useEffect(() => {
-    if (!apiId) return;
-    let active = true;
-    fetchRestaurantDetail(apiId, restaurant.image)
-      .then((d) => active && setRemote({ id: String(apiId), ...d }))
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [apiId, restaurant.image]);
-
-  const current = remote?.id === restaurant.id ? remote : null;
-  return {
-    menu: current?.menu.length ? current.menu : restaurant.menu,
-    tables: (current?.tables ?? []).map((t) => ({
-      id: String(t.id),
-      serverId: t.id,
-      name: `Table n° ${t.table_number}`,
-      capacity: t.capacity,
-    })),
-    opening: current ? current.opening : null,
-  };
-}
+import { useRestaurantRemote } from '../features/booking/useRestaurantRemote';
+import { TablePicker } from '../features/booking/TablePicker';
+import { PreOrderMenu } from '../features/booking/PreOrderMenu';
 
 export function RestaurantDetailPage({
   restaurant,
@@ -72,10 +37,15 @@ export function RestaurantDetailPage({
   onBack: () => void;
   onToggleFavorite: (id: string) => void;
   onBooked: (res: Reservation) => void;
-  onRequireAuth: () => void;
+  onRequireAuth: (mode?: 'login' | 'register') => void;
 }) {
-  const { menu, tables, opening } = useRestaurantRemote(restaurant);
+  const { menu, tables, areas, opening } = useRestaurantRemote(restaurant);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const [areaChoice, setAreaChoice] = useState<DiningAreaKind>('main');
+  // Default: the main room (or the only area the restaurant has).
+  const area = areas.find((a) => a.area === areaChoice) ?? areas.find((a) => a.area === 'main') ?? areas[0];
+  const areaTables = area ? tables.filter((t) => t.area === area.area) : tables;
+  const supplement = area?.supplement ?? 0;
 
   const [date, setDate] = useState(todayISO);
   const [time, setTime] = useState(presetTime || '');
@@ -83,6 +53,9 @@ export function RestaurantDetailPage({
   // Hours known but no time left that day: closed (or fully past) for this date.
   const closedThatDay = opening !== null && opening.length > 0 && slots.length === 0;
   const [guests, setGuests] = useState(2);
+  // The party size always fits the chosen area (its minimum party up to its largest table).
+  const bounds = guestBounds(area);
+  const partySize = Math.min(bounds.max, Math.max(bounds.min, guests));
   const [cart, setCart] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -90,7 +63,7 @@ export function RestaurantDetailPage({
   const [needsEmail, setNeedsEmail] = useState(false);
 
   // No table chosen: the restaurant seats the party (C4).
-  const selectedTable = tables.find((t) => t.id === selectedTableId);
+  const selectedTable = areaTables.find((t) => t.id === selectedTableId);
 
   const preOrderTotal = useMemo(
     () => menu.reduce((sum, item) => sum + (cart[item.id] ?? 0) * item.price, 0),
@@ -100,6 +73,11 @@ export function RestaurantDetailPage({
 
   const updateCart = (id: string, delta: number) =>
     setCart((prev) => ({ ...prev, [id]: Math.max(0, (prev[id] ?? 0) + delta) }));
+
+  const chooseArea = (next: DiningAreaKind) => {
+    setAreaChoice(next);
+    setSelectedTableId(null);
+  };
 
   const handleBook = async () => {
     if (!time) {
@@ -115,8 +93,9 @@ export function RestaurantDetailPage({
         restaurantId: restaurant.id,
         date,
         time,
-        guests,
+        guests: partySize,
         preferredTableId: selectedTable?.serverId,
+        area: area?.area,
         items: menu.map((item) => ({ menuItemId: item.id, quantity: cart[item.id] ?? 0 })),
       });
       const chosenItems = menu
@@ -139,7 +118,7 @@ export function RestaurantDetailPage({
         venueImage: restaurant.image,
         dateLabel: date,
         timeOrNights: time,
-        guests,
+        guests: partySize,
         totalPrice: result.totalPrice ?? (preOrderTotal > 0 ? preOrderTotal : undefined),
         // The server may seat the party elsewhere when the preferred table is taken (C4).
         tableName:
@@ -148,6 +127,8 @@ export function RestaurantDetailPage({
             : result.tableNumber != null
               ? `Table ${result.tableNumber}`
               : undefined,
+        areaLabel: area && area.area !== 'main' ? area.label : undefined,
+        supplement: result.supplement ?? (supplement || undefined),
         preOrderItems: chosenItems.length ? chosenItems : undefined,
         notice: result.notice,
         status: 'upcoming',
@@ -164,6 +145,12 @@ export function RestaurantDetailPage({
 
   const sidebar = (
     <>
+      {areas.length > 1 && area ? (
+        <Field label="Espace" group>
+          <AreaPicker areas={areas} value={area.area} onChange={chooseArea} />
+        </Field>
+      ) : null}
+
       <div className="mb-3">
         <div className="text-[11px] text-ink-muted">Table sélectionnée</div>
         <div className="text-base font-bold text-ink">{selectedTable?.name ?? 'Attribuée par le restaurant'}</div>
@@ -176,14 +163,8 @@ export function RestaurantDetailPage({
         <Field label="Date">
           <Input type="date" min={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <Field label="Couverts">
-          <Input
-            type="number"
-            min={1}
-            max={12}
-            value={guests}
-            onChange={(e) => setGuests(Math.max(1, Number(e.target.value)))}
-          />
+        <Field label="Couverts" group>
+          <GuestsStepper value={partySize} min={bounds.min} max={bounds.max} onChange={setGuests} />
         </Field>
       </div>
 
@@ -205,24 +186,43 @@ export function RestaurantDetailPage({
         </Field>
       )}
 
-      {preOrderCount > 0 ? (
+      {preOrderCount > 0 || supplement > 0 ? (
         <PriceBox>
-          <PriceLine>
-            <span>
-              Pré-commande ({preOrderCount} plat{preOrderCount > 1 ? 's' : ''})
-            </span>
-            <span>{formatFCFA(preOrderTotal)}</span>
-          </PriceLine>
-          <PriceLine total>
-            <span>Total pré-commande estimé</span>
-            <span>{formatFCFA(preOrderTotal)}</span>
-          </PriceLine>
+          {supplement > 0 && area ? (
+            <PriceLine>
+              <span>Supplément {area.label}, réglé sur place</span>
+              <span>{formatFCFA(supplement)}</span>
+            </PriceLine>
+          ) : null}
+          {preOrderCount > 0 ? (
+            <PriceLine>
+              <span>
+                Pré-commande ({preOrderCount} plat{preOrderCount > 1 ? 's' : ''})
+              </span>
+              <span>{formatFCFA(preOrderTotal)}</span>
+            </PriceLine>
+          ) : null}
+          {preOrderCount > 0 ? (
+            <PriceLine total>
+              <span>{supplement > 0 ? 'Total estimé' : 'Total pré-commande estimé'}</span>
+              <span>{formatFCFA(preOrderTotal + supplement)}</span>
+            </PriceLine>
+          ) : null}
         </PriceBox>
       ) : null}
 
-      <BookingFeedback error={error} needsAuth={needsAuth} needsEmailVerification={needsEmail} onLogin={onRequireAuth} />
+      <BookingFeedback
+        error={error}
+        needsAuth={needsAuth}
+        needsEmailVerification={needsEmail}
+        onLogin={onRequireAuth}
+        onDismiss={() => {
+          setError('');
+          setNeedsAuth(false);
+        }}
+      />
 
-      <Button size="lg" block onClick={handleBook} disabled={submitting || !time || closedThatDay}>
+      <Button block onClick={handleBook} disabled={submitting || !time || closedThatDay}>
         {submitting
           ? 'Confirmation...'
           : !time
@@ -255,99 +255,20 @@ export function RestaurantDetailPage({
         <p className="text-[15px] leading-[1.65] text-ink-secondary">{restaurant.description}</p>
       </DetailBlock>
 
-      {tables.length ? (
-        <DetailBlock title="Choisissez votre table (facultatif)">
-          <p className="mt-0.5 mb-3.5 text-sm text-ink-secondary">
-            Sans choix de votre part, le restaurant vous attribue une table. S’il n’est plus libre, vous serez placé à une autre table.
-          </p>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {tables.map((t) => {
-              const isSelected = t.id === selectedTable?.id;
-              const tooSmall = guests > t.capacity;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  disabled={tooSmall}
-                  onClick={() => setSelectedTableId(isSelected ? null : t.id)}
-                  className={cx(
-                    'flex items-center justify-between gap-3 rounded-xl p-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                    isSelected ? 'border-2 border-espresso bg-linen/60' : 'border border-line bg-surface hover:border-line-strong'
-                  )}
-                >
-                  <span>
-                    <span className="block text-[15px] font-bold text-ink">{t.name}</span>
-                    <span className="mt-0.5 inline-flex items-center gap-1 text-xs text-ink-secondary">
-                      <Users size={12} /> Jusqu’à {t.capacity} couverts
-                    </span>
-                  </span>
-                  {isSelected ? <Check size={16} className="text-espresso" /> : null}
-                </button>
-              );
-            })}
-          </div>
+      {areas.some((a) => a.area !== 'main') ? (
+        <DetailBlock title="Salles disponibles">
+          <AreasInfo areas={areas} />
+        </DetailBlock>
+      ) : null}
+
+      {areaTables.length ? (
+        <DetailBlock title={area && areas.length > 1 ? `Choisissez votre table · ${area.label} (facultatif)` : 'Choisissez votre table (facultatif)'}>
+          <TablePicker tables={areaTables} guests={partySize} selectedId={selectedTable?.id ?? null} onSelect={setSelectedTableId} />
         </DetailBlock>
       ) : null}
 
       <DetailBlock title="Choisissez votre menu (inclus dans votre QR code)">
-        <p className="mt-0.5 mb-3.5 text-sm text-ink-secondary">
-          {menu.length
-            ? 'Sélectionnez vos plats maintenant : le serveur scannera votre QR code sur votre téléphone pour retrouver immédiatement votre table et votre commande.'
-            : 'La carte de ce restaurant n’est pas encore disponible en ligne.'}
-        </p>
-        <div className="flex flex-col gap-3">
-          {menu.map((item) => {
-            const qty = cart[item.id] ?? 0;
-            return (
-              <div
-                key={item.id}
-                className={cx(
-                  'flex items-center justify-between gap-3.5 rounded-xl border bg-surface p-3 transition-colors',
-                  qty > 0 ? 'border-espresso bg-linen/50' : 'border-line'
-                )}
-              >
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="size-16 shrink-0 rounded-lg object-cover sm:size-[72px]"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[15px] font-bold text-ink">{item.name}</span>
-                    <span className="rounded bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary">
-                      {item.category}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 text-[13px] text-ink-secondary">{item.description}</div>
-                  <div className="mt-1 text-sm font-bold text-ink">{formatFCFA(item.price)}</div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {qty > 0 ? (
-                    <>
-                      <IconButton
-                        small
-                        tone="linen"
-                        aria-label={`Retirer ${item.name}`}
-                        onClick={() => updateCart(item.id, -1)}
-                      >
-                        <Minus size={14} />
-                      </IconButton>
-                      <span className="min-w-4 text-center text-sm font-bold">{qty}</span>
-                    </>
-                  ) : null}
-                  <IconButton
-                    small
-                    tone="espresso"
-                    aria-label={`Ajouter ${item.name}`}
-                    onClick={() => updateCart(item.id, 1)}
-                  >
-                    <Plus size={14} />
-                  </IconButton>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <PreOrderMenu menu={menu} cart={cart} onChange={updateCart} />
       </DetailBlock>
 
       <VerifiedReviews kind="restaurant" venueId={restaurant.id} title="Avis des clients" />

@@ -63,7 +63,7 @@ export function NotificationsPage() {
     return (
       <Alert tone="danger" className="justify-between">
         <span>{n.error}</span>
-        <Button variant="ghost" size="xs" onClick={() => void n.retry()}>
+        <Button variant="ghost" onClick={() => void n.retry()}>
           Réessayer
         </Button>
       </Alert>
@@ -72,7 +72,7 @@ export function NotificationsPage() {
   if (!n.items) return <p className="text-sm text-ink-secondary">Chargement…</p>;
   if (n.items.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-line bg-surface p-8 text-center">
+      <div className="rounded border border-dashed border-line bg-surface p-8 text-center">
         <BellOff className="mx-auto text-ink-muted" size={22} aria-hidden="true" />
         <p className="mt-2 font-semibold text-ink">Aucune notification</p>
         <p className="mt-1 text-sm text-ink-secondary">Vous serez prévenu ici de chaque confirmation, modification ou annulation.</p>
@@ -85,7 +85,7 @@ export function NotificationsPage() {
       <div className="flex items-center justify-between">
         <p className="text-sm text-ink-secondary">{n.unread > 0 ? `${n.unread} non lue${n.unread > 1 ? 's' : ''}` : 'Tout est lu'}</p>
         {n.unread > 0 ? (
-          <Button variant="ghost" size="xs" onClick={() => void n.markAll()}>
+          <Button variant="ghost" onClick={() => void n.markAll()}>
             Tout marquer comme lu
           </Button>
         ) : null}
@@ -97,7 +97,7 @@ export function NotificationsPage() {
               type="button"
               onClick={() => !item.read_at && void n.markRead(item.id)}
               className={cx(
-                'flex w-full items-start gap-3 rounded-xl border p-4 text-left',
+                'flex w-full items-start gap-3 rounded border p-4 text-left',
                 item.read_at ? 'border-line bg-surface' : 'border-accent bg-accent-soft/40'
               )}
             >

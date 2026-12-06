@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { extractError, verifyQrApi } from '../api/client';
 import { formatFCFA } from '../lib/utils';
+import { areaName, toAreaKind } from '../lib/areas';
 import type { ApiOrder } from '../shared/apiContract';
 import type { Reservation } from '../types';
 import { PaymentActions, PaymentBadge } from './PaymentStatus';
@@ -78,7 +79,7 @@ export function BookingsView({
             <XCircle size={15} className="shrink-0" /> {cancelError}
           </span>
           {onDismissCancelError ? (
-            <Button variant="ghost" size="xs" onClick={onDismissCancelError}>
+            <Button variant="ghost" onClick={onDismissCancelError}>
               Fermer
             </Button>
           ) : null}
@@ -86,7 +87,7 @@ export function BookingsView({
       ) : null}
 
       {visible.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-canvas p-10 text-center text-sm text-ink-secondary">
+        <div className="rounded border border-line bg-canvas p-10 text-center text-sm text-ink-secondary">
           Aucune réservation dans cette catégorie.
         </div>
       ) : (
@@ -94,7 +95,7 @@ export function BookingsView({
           {visible.map((item) => (
             <article
               key={item.id}
-              className="overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-line-strong"
+              className="overflow-hidden rounded border border-line bg-surface transition-colors hover:border-line-strong"
             >
               <div className="flex flex-col lg:flex-row">
                 {/* Venue Photo */}
@@ -104,7 +105,7 @@ export function BookingsView({
                     alt={item.venueName}
                     className="size-full object-cover"
                   />
-                  <span className="absolute top-3 left-3 rounded-md bg-espresso/90 px-2.5 py-1 text-[11px] font-bold text-white">
+                  <span className="absolute top-3 left-3 rounded bg-espresso/90 px-2.5 py-1 text-[11px] font-bold text-white">
                     {item.kind === 'hotel' ? 'Hôtel' : 'Restaurant'}
                   </span>
                 </div>
@@ -136,16 +137,16 @@ export function BookingsView({
                       <span className="inline-flex items-center gap-1.5">
                         <Users size={14} className="text-ink-muted" /> {item.guests} pers.
                       </span>
-                      {item.roomName || item.tableName ? (
+                      {item.roomName || item.tableName || item.areaLabel ? (
                         <span className="inline-flex items-center gap-1.5 text-ink-secondary">
                           <UtensilsCrossed size={13} className="text-ink-muted" />
-                          {item.roomName || item.tableName}
+                          {item.roomName || [item.areaLabel, item.tableName].filter(Boolean).join(' · ')}
                         </span>
                       ) : null}
                     </div>
 
                     {item.preOrderItems?.length ? (
-                      <div className="mt-3 rounded-lg bg-canvas px-3 py-2 text-xs text-ink-secondary">
+                      <div className="mt-3 rounded bg-canvas px-3 py-2 text-xs text-ink-secondary">
                         <strong className="text-ink">Menu inclus :</strong>{' '}
                         {item.preOrderItems.map((p) => `${p.quantity} × ${p.name}`).join(', ')}
                       </div>
@@ -177,7 +178,7 @@ export function BookingsView({
                       <Button variant="secondary" block onClick={() => onShowPass(item)}>
                         <QrCode size={15} /> Voir le Pass QR
                       </Button>
-                      <Button variant="danger" size="xs" block onClick={() => onCancel(item.id)}>
+                      <Button variant="danger" block onClick={() => onCancel(item.id)}>
                         Annuler
                       </Button>
                     </div>
@@ -213,6 +214,13 @@ function paymentLabel(status: string | undefined): string {
   if (status === 'failed') return 'Paiement échoué';
   if (status === 'refunded') return 'Remboursé';
   return 'À régler sur place';
+}
+
+/** Dining area of a table booking (VIP, private room), empty for the main room. */
+function tableAreaLabel(reservation: object | undefined): string {
+  const r = reservation as { area?: string | null; table?: { label?: string | null } } | undefined;
+  const area = toAreaKind(r?.area);
+  return area === 'main' ? '' : areaName(area, r?.table?.label);
 }
 
 function preOrderLabel(orders: ApiOrder[] | undefined): string | undefined {
@@ -270,9 +278,9 @@ export function ProScannerView({
       const kind = isHotel ? 'Séjour Hôtel' : 'Table Restaurant';
       const unit = isHotel
         ? [r?.room?.type, r?.room?.room_number ? `n° ${r.room.room_number}` : ''].filter(Boolean).join(' ')
-        : r?.table?.table_number != null
-          ? `Table ${r.table.table_number}`
-          : '';
+        : [tableAreaLabel(r), r?.table?.table_number != null ? `Table ${r.table.table_number}` : '']
+            .filter(Boolean)
+            .join(' · ');
       setResult({
         valid: res.found && status !== 'cancelled' && status !== 'completed',
         code,
@@ -375,11 +383,11 @@ export function ProScannerView({
 
       <div className="mb-4">
         {cameraOpen ? (
-          <div className="overflow-hidden rounded-xl border border-line bg-espresso">
+          <div className="overflow-hidden rounded border border-line bg-espresso">
             <video ref={videoRef} className="h-[260px] w-full object-cover" muted playsInline />
             <div className="flex items-center justify-between px-4 py-2.5 text-xs text-white">
               <span>Placez le Pass QR devant la caméra…</span>
-              <Button variant="white" size="xs" onClick={stopCamera}>
+              <Button variant="white" onClick={stopCamera}>
                 <CameraOff size={14} /> Arrêter
               </Button>
             </div>
@@ -409,7 +417,7 @@ export function ProScannerView({
       ) : null}
 
       {result ? (
-        <div className="mt-5 rounded-xl border border-line bg-surface p-[18px]">
+        <div className="mt-5 rounded border border-line bg-surface p-[18px]">
           <Badge tone={result.valid || result.message === 'Check-in validé' ? 'ok' : 'danger'}>
             <CheckCircle2 size={14} /> {result.message}
           </Badge>

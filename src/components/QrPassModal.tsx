@@ -8,7 +8,7 @@ import { Alert, Badge, Button, Modal } from './ui';
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-linen p-3">
+    <div className="rounded bg-linen p-3">
       <div className="text-[11px] text-ink-muted">{label}</div>
       <div className="text-sm font-semibold">{value}</div>
     </div>
@@ -42,7 +42,7 @@ export function QrPassModal({
     reservation.dateLabel,
     reservation.timeOrNights,
     `${reservation.guests}P`,
-    reservation.tableName || reservation.roomName || '',
+    [reservation.areaLabel, reservation.tableName || reservation.roomName].filter(Boolean).join(' '),
     orderSummary,
   ]
     .filter(Boolean)
@@ -84,7 +84,7 @@ export function QrPassModal({
           </Badge>
           <PaymentBadge reservation={reservation} />
         </div>
-        <div className="inline-block rounded-xl border border-line bg-surface p-3.5">
+        <div className="inline-block rounded border border-line bg-surface p-3.5">
           {qrUrl ? <img src={qrUrl} alt={reservation.code} width={210} height={210} /> : null}
         </div>
         <div>
@@ -113,8 +113,20 @@ export function QrPassModal({
         />
       </div>
 
-      {!isHotel && (reservation.tableName || reservation.preOrderItems?.length) ? (
-        <div className="mb-4 rounded-xl border border-line bg-canvas p-3.5 text-sm">
+      {!isHotel && (reservation.tableName || reservation.areaLabel || reservation.supplement || reservation.preOrderItems?.length) ? (
+        <div className="mb-4 rounded border border-line bg-canvas p-3.5 text-sm">
+          {reservation.areaLabel ? (
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-ink-muted">Espace</span>
+              <span className="text-xs font-bold text-ink">{reservation.areaLabel}</span>
+            </div>
+          ) : null}
+          {reservation.supplement ? (
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-ink-muted">Supplément, réglé sur place</span>
+              <span className="text-xs font-bold text-ink">{formatFCFA(reservation.supplement)}</span>
+            </div>
+          ) : null}
           {reservation.tableName ? (
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-ink-muted">Table réservée</span>

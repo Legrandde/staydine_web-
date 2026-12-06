@@ -41,7 +41,7 @@ export function HoursPanel({ restaurantId, openings, onSaved }: { restaurantId: 
   };
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-line bg-surface p-4">
+    <form onSubmit={submit} className="rounded border border-line bg-surface p-4">
       <div className="flex flex-col divide-y divide-line">
         {days.map((d, i) => (
           <div key={d.day} className="flex flex-wrap items-center gap-3 py-2.5">

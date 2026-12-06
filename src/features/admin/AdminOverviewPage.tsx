@@ -10,7 +10,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { extractError } from '../../api/client';
 import {
@@ -44,11 +44,11 @@ function KpiCard({
   return (
     <Link
       to={to}
-      className="group flex flex-col justify-between rounded-2xl border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all hover:-translate-y-0.5 hover:border-[#2F80ED]/40 hover:shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
+      className="group flex flex-col justify-between rounded border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] transition-all hover:-translate-y-0.5 hover:border-[#2F80ED]/40 hover:shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="text-xs font-semibold text-[#64748B]">{label}</span>
-        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${accent}`}>
+        <span className={`grid size-10 shrink-0 place-items-center rounded ${accent}`}>
           <Icon size={18} />
         </span>
       </div>
@@ -70,31 +70,34 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    setError('');
-    setLoading(true);
-    try {
-      const [pv, res, comm, users] = await Promise.all([
-        fetchAdminVenues('pending'),
-        fetchAdminReservations({}),
-        fetchCommissionStatement(monthStart(), todayISO()),
-        fetchAdminUsers({ page: 1 }),
-      ]);
-      setPendingVenues(pv);
-      onPendingCountChange?.(pv.length);
-      setReservations(res);
-      setCommissions(comm);
-      setUsersTotal(users.meta.total);
-    } catch (err) {
-      setError(extractError(err, 'Impossible de charger les indicateurs.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [onPendingCountChange]);
-
+  // Loads once on mount (`loading` starts true). State is only set after the awaits,
+  // and never after unmount.
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    Promise.all([
+      fetchAdminVenues('pending'),
+      fetchAdminReservations({}),
+      fetchCommissionStatement(monthStart(), todayISO()),
+      fetchAdminUsers({ page: 1 }),
+    ])
+      .then(([pv, res, comm, users]) => {
+        if (!active) return;
+        setPendingVenues(pv);
+        onPendingCountChange?.(pv.length);
+        setReservations(res);
+        setCommissions(comm);
+        setUsersTotal(users.meta.total);
+      })
+      .catch((err) => {
+        if (active) setError(extractError(err, 'Impossible de charger les indicateurs.'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [onPendingCountChange]);
 
   const quickApprove = async (venue: AdminVenue) => {
     const key = `${venue.type}-${venue.id}`;
@@ -184,7 +187,7 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
         {/* Left column: Validation queue + Recent bookings */}
         <div className="flex flex-col gap-6">
           {/* Quick Validation Queue */}
-          <section className="rounded-2xl border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+          <section className="rounded border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-[16px] font-bold text-[#0F172A]">File de validation rapide</h2>
@@ -201,7 +204,7 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
             {loading ? (
               <p className="py-6 text-center text-sm text-[#64748B]">Chargement…</p>
             ) : pendingVenues.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#E8EEF5] bg-[#F7F9FC] p-6 text-center">
+              <div className="rounded border border-dashed border-[#E8EEF5] bg-[#F7F9FC] p-6 text-center">
                 <CheckCircle2 size={24} className="mx-auto text-emerald-500" />
                 <p className="mt-2 text-sm font-semibold text-[#0F172A]">Tout est à jour</p>
                 <p className="text-xs text-[#64748B]">Aucun établissement en attente de validation.</p>
@@ -214,7 +217,7 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
                   return (
                     <div
                       key={key}
-                      className="flex flex-col justify-between gap-3 rounded-xl border border-[#E8EEF5] bg-[#F7F9FC]/60 p-4 sm:flex-row sm:items-center"
+                      className="flex flex-col justify-between gap-3 rounded border border-[#E8EEF5] bg-[#F7F9FC]/60 p-4 sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -232,7 +235,7 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
                           type="button"
                           disabled={busy}
                           onClick={() => void quickApprove(v)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2F80ED] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#1D6FE0] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded bg-[#2F80ED] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#1D6FE0] disabled:opacity-50"
                         >
                           <CheckCircle2 size={14} /> Publier
                         </button>
@@ -240,7 +243,7 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
                           type="button"
                           disabled={busy}
                           onClick={() => void quickReject(v)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#FEE2E2] px-3 py-2 text-xs font-bold text-[#EF4444] transition-colors hover:bg-[#FECACA] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded bg-[#FEE2E2] px-3 py-2 text-xs font-bold text-[#EF4444] transition-colors hover:bg-[#FECACA] disabled:opacity-50"
                         >
                           <XCircle size={14} /> Refuser
                         </button>
@@ -253,7 +256,7 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
           </section>
 
           {/* Recent Reservations Table */}
-          <section className="rounded-2xl border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+          <section className="rounded border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-[16px] font-bold text-[#0F172A]">Dernières réservations</h2>
@@ -322,16 +325,16 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
 
         {/* Right column: Financial split + Quick admin actions */}
         <div className="flex flex-col gap-6">
-          <section className="rounded-2xl border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+          <section className="rounded border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-[16px] font-bold text-[#0F172A]">Répartition financière</h2>
-              <span className="rounded-full bg-[#EBF3FE] px-2.5 py-0.5 text-xs font-bold text-[#2F80ED]">
+              <span className="rounded bg-[#EBF3FE] px-2.5 py-0.5 text-xs font-bold text-[#2F80ED]">
                 Mois en cours
               </span>
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-xl bg-[#F7F9FC] p-4">
+              <div className="rounded bg-[#F7F9FC] p-4">
                 <div className="text-xs font-semibold text-[#64748B]">Total encaissé</div>
                 <div className="mt-1 text-2xl font-extrabold text-[#0F172A]">{formatFCFA(collected)}</div>
               </div>
@@ -341,9 +344,9 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
                   <span className="text-[#64748B]">Commission Staydine ({commissionPct}%)</span>
                   <span className="font-bold text-[#2F80ED]">{formatFCFA(staydineCommission)}</span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFF4FB]">
+                <div className="h-2 w-full overflow-hidden rounded bg-[#EFF4FB]">
                   <div
-                    className="h-full rounded-full bg-[#2F80ED]"
+                    className="h-full rounded bg-[#2F80ED]"
                     style={{ width: `${Math.min(Math.max(commissionPct, 6), 100)}%` }}
                   />
                 </div>
@@ -354,9 +357,9 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
                   <span className="text-[#64748B]">Reversement partenaires</span>
                   <span className="font-bold text-[#0F172A]">{formatFCFA(partnerPayout)}</span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFF4FB]">
+                <div className="h-2 w-full overflow-hidden rounded bg-[#EFF4FB]">
                   <div
-                    className="h-full rounded-full bg-emerald-500"
+                    className="h-full rounded bg-emerald-500"
                     style={{ width: `${Math.max(100 - commissionPct, 0)}%` }}
                   />
                 </div>
@@ -365,13 +368,13 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
 
             <Link
               to="/admin/commissions"
-              className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#2F80ED] text-xs font-bold text-white shadow-[0_6px_16px_rgba(47,128,237,0.22)] transition-colors hover:bg-[#1D6FE0]"
+              className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded bg-[#2F80ED] text-xs font-bold text-white shadow-[0_6px_16px_rgba(47,128,237,0.22)] transition-colors hover:bg-[#1D6FE0]"
             >
               <Percent size={15} /> Gérer les commissions
             </Link>
           </section>
 
-          <section className="rounded-2xl border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+          <section className="rounded border border-[#E8EEF5] bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
             <h2 className="mb-3 text-[16px] font-bold text-[#0F172A]">Actions rapides</h2>
             <div className="flex flex-col gap-2">
               {[
@@ -383,9 +386,9 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="flex items-center gap-3 rounded-xl border border-[#E8EEF5] p-3 transition-colors hover:border-[#2F80ED]/40 hover:bg-[#F7F9FC]"
+                  className="flex items-center gap-3 rounded border border-[#E8EEF5] p-3 transition-colors hover:border-[#2F80ED]/40 hover:bg-[#F7F9FC]"
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#EBF3FE] text-[#2F80ED]">
+                  <span className="grid size-9 shrink-0 place-items-center rounded bg-[#EBF3FE] text-[#2F80ED]">
                     <item.icon size={16} />
                   </span>
                   <div className="min-w-0 flex-1">

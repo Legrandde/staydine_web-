@@ -46,9 +46,9 @@ function VenueCard({ venue }: { venue: ProVenue }) {
   const hotel = venue.kind === 'hotel';
   const count = hotel ? venue.rooms_count : venue.tables_count;
   return (
-    <article className="rounded-xl border border-line bg-surface p-4">
+    <article className="rounded border border-line bg-surface p-4">
       <div className="flex items-center gap-3">
-        <span className="grid size-9 place-items-center rounded-full bg-linen text-espresso">
+        <span className="grid size-9 place-items-center rounded bg-linen text-espresso">
           {hotel ? <BedDouble size={17} /> : <UtensilsCrossed size={17} />}
         </span>
         <div className="min-w-0 flex-1">
@@ -90,7 +90,7 @@ function ProVenuesPage() {
     return (
       <Alert tone="danger" className="justify-between">
         <span>{error}</span>
-        <Button variant="ghost" size="xs" onClick={() => void retry()}>
+        <Button variant="ghost" onClick={() => void retry()}>
           Réessayer
         </Button>
       </Alert>
@@ -99,7 +99,7 @@ function ProVenuesPage() {
   if (!venues) return <p className="text-sm text-ink-secondary">Chargement de vos établissements…</p>;
   if (venues.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-line bg-surface p-8 text-center">
+      <div className="rounded border border-dashed border-line bg-surface p-8 text-center">
         <p className="font-semibold text-ink">Aucun établissement rattaché</p>
         <p className="mt-1 text-sm text-ink-secondary">
           Contactez l’équipe Staydine pour finaliser votre partenariat.

@@ -31,7 +31,7 @@ function BlockForm({ rooms, onDone }: { rooms: HostPlanning['rooms']; onDone: ()
   };
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-dashed border-line bg-surface p-4">
+    <form onSubmit={submit} className="rounded border border-dashed border-line bg-surface p-4">
       <p className="mb-3 font-semibold text-ink">Fermer une chambre à la réservation</p>
       <div className="grid gap-x-3 sm:grid-cols-4">
         <Field label="Chambre">
@@ -48,7 +48,7 @@ function BlockForm({ rooms, onDone }: { rooms: HostPlanning['rooms']; onDone: ()
         <Field label="Motif (facultatif)"><Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={120} placeholder="Travaux" /></Field>
       </div>
       {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
-      <Button type="submit" size="sm" variant="secondary" disabled={busy || !roomId || to <= from}>
+      <Button type="submit" variant="secondary" disabled={busy || !roomId || to <= from}>
         Fermer ces dates
       </Button>
     </form>
@@ -89,7 +89,7 @@ export function PlanningPanel({ hotelId }: { hotelId: number }) {
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <p className="text-sm text-ink-secondary">Les 60 prochains jours, mis à jour à chaque réservation.</p>
       {plan.rooms.map((room) => (
-        <article key={room.id} className="rounded-xl border border-line bg-surface p-4">
+        <article key={room.id} className="rounded border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold text-ink">
               n° {room.room_number} · {room.type}
@@ -111,7 +111,7 @@ export function PlanningPanel({ hotelId }: { hotelId: number }) {
                   <Badge tone="subtle">Fermée</Badge>
                   {fmt(b.from)} → {fmt(b.to)}
                   {b.reason ? ` · ${b.reason}` : ''}
-                  <Button size="xs" variant="ghost" onClick={() => void reopen(b.id)}>
+                  <Button variant="ghost" onClick={() => void reopen(b.id)}>
                     Rouvrir
                   </Button>
                 </li>
