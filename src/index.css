@@ -27,22 +27,22 @@
    */
 
   /* 60 % — dominant */
-  --color-canvas: #f8faf8;
+  --color-canvas: #fbf9f7;
   --color-surface: #ffffff;
-  --color-linen: #eef4f0;
-  --color-linen-hover: #e1ebe4;
-  --color-line: #e3e9e5;
-  --color-line-strong: #c9d6cd;
-  --color-line-subtle: #eef2ef;
+  --color-linen: #f4f1ee;
+  --color-linen-hover: #eae5e0;
+  --color-line: #ece8e4;
+  --color-line-strong: #d8d1cb;
+  --color-line-subtle: #f3f0ec;
 
   /* 30 % — secondary */
-  --color-espresso: #1f4d3a;
-  --color-espresso-hover: #163a2c;
-  --color-ink: #1c2a23;
-  --color-ink-secondary: #5d6b64;
-  --color-ink-muted: #8c9992;
-  --color-scrim: #0f1f18;
-  --color-backdrop: #0b1712;
+  --color-espresso: #362b28;
+  --color-espresso-hover: #241c1a;
+  --color-ink: #2e2522;
+  --color-ink-secondary: #6b6360;
+  --color-ink-muted: #98908c;
+  --color-scrim: #1e1613;
+  --color-backdrop: #181210;
 
   /* 10 % — accent */
   --color-accent: #f2b705;
@@ -50,8 +50,8 @@
   --color-accent-soft: #fdf4d6;
 
   /* Semantic — statuses only */
-  --color-success: #2f855a;
-  --color-success-soft: #eaf6ef;
+  --color-success: #2e6f54;
+  --color-success-soft: #ecf5f0;
   --color-danger: #b83a3a;
   --color-danger-soft: #fceeee;
 
