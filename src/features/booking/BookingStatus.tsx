@@ -1,7 +1,7 @@
-import { Hourglass, Timer, XCircle } from 'lucide-react';
+import { Ban, Hourglass, Timer, XCircle } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Badge } from '../../components/ui';
-import { awaitsPayment, BOOKING_STATE, cancelledUnpaid } from '../../lib/paymentPolicy';
+import { awaitsPayment, BOOKING_STATE, cancellationLabel, passValidity, type PassValidity } from '../../lib/paymentPolicy';
 import { cx, formatFCFA } from '../../lib/utils';
 import type { Reservation } from '../../types';
 
@@ -13,8 +13,12 @@ const LEGACY: Record<Reservation['status'], { label: string; tone: 'ok' | 'dange
   cancelled: { label: 'Annulée', tone: 'danger' },
 };
 
+/** Long reasons stay in the notice below; the badge keeps them when they fit. */
+const BADGE_MAX = 48;
+
 export function BookingStateBadge({ reservation }: { reservation: Reservation }) {
-  if (cancelledUnpaid(reservation)) return <Badge tone="danger">Annulée : paiement non reçu</Badge>;
+  const cancelled = cancellationLabel(reservation);
+  if (cancelled) return <Badge tone="danger">{cancelled.length <= BADGE_MAX ? cancelled : 'Annulée'}</Badge>;
   const state = reservation.state ? BOOKING_STATE[reservation.state] : LEGACY[reservation.status];
   return <Badge tone={state.tone}>{state.label}</Badge>;
 }
@@ -84,7 +88,12 @@ export function PaymentDue({
   );
 }
 
-/** Waiting for the venue, or cancelled for lack of payment. */
+const formatDay = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+};
+
+/** Waiting for the venue, or cancelled (with the server's reason when it sent one). */
 export function BookingStateNotice({ reservation, className }: { reservation: Reservation; className?: string }) {
   if (reservation.state === 'availability_checked') {
     return (
@@ -94,14 +103,39 @@ export function BookingStateNotice({ reservation, className }: { reservation: Re
       </Alert>
     );
   }
-  if (cancelledUnpaid(reservation)) {
+  const cancelled = cancellationLabel(reservation);
+  if (cancelled) {
+    const day = reservation.statusChangedAt ? formatDay(reservation.statusChangedAt) : '';
     return (
       <Alert tone="danger" className={className}>
-        <XCircle size={15} className="shrink-0" /> Annulée : paiement non reçu avant la limite.
+        <XCircle size={15} className="shrink-0" />
+        <span>
+          {cancelled}
+          {day ? <span className="text-ink-secondary"> (le {day})</span> : null}
+        </span>
       </Alert>
     );
   }
   return null;
+}
+
+const PASS_NOTICE: Record<Exclude<PassValidity, 'valid'>, { text: string; tone: 'warning' | 'danger' }> = {
+  awaiting_payment: { text: 'Pass pas encore valable — paiement en attente', tone: 'warning' },
+  awaiting_venue: { text: 'Pass pas encore valable — en attente de confirmation de l’établissement', tone: 'warning' },
+  cancelled: { text: 'Pass annulé', tone: 'danger' },
+};
+
+/** Why the QR pass cannot be shown at the venue yet (nothing for a valid pass). */
+export function PassValidityNotice({ reservation, className }: { reservation: Reservation; className?: string }) {
+  const validity = passValidity(reservation);
+  if (validity === 'valid') return null;
+  const notice = PASS_NOTICE[validity];
+  const Icon = validity === 'cancelled' ? Ban : Hourglass;
+  return (
+    <Alert tone={notice.tone} className={className}>
+      <Icon size={15} className="shrink-0" /> {notice.text}
+    </Alert>
+  );
 }
 
 /** Paid online / due online / due on site, as computed by GuestHub. */

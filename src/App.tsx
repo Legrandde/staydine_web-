@@ -4,7 +4,8 @@ import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams, u
 import { AddEstablishmentPage } from './components/AddEstablishmentPage';
 import { AuthModal } from './components/AuthModal';
 import { AuthPage, type ActorRole } from './components/AuthPage';
-import { BookingsView, ProScannerView } from './components/BookingsViews';
+import { BookingsView } from './components/BookingsViews';
+import { ProScannerView } from './features/pro/ProScanner';
 import { HotelDetailPage } from './components/HotelDetailPage';
 import { HotelRoomsPage } from './components/HotelRoomsPage';
 import { LandingView } from './components/LandingView';

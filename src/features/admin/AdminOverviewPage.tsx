@@ -22,7 +22,23 @@ import {
 } from '../../api/spaces';
 import { Alert, Badge } from '../../components/ui';
 import { formatFCFA, todayISO } from '../../lib/utils';
-import type { AdminReservation, AdminVenue, CommissionStatement } from '../../shared/apiContract';
+import {
+  RESERVATION_STATUS_LABELS,
+  type AdminReservation,
+  type AdminVenue,
+  type ApiReservationStatus,
+  type CommissionStatement,
+} from '../../shared/apiContract';
+
+const STATUS_TONE: Record<ApiReservationStatus, 'ok' | 'warning' | 'danger' | 'subtle'> = {
+  pending: 'warning',
+  availability_checked: 'warning',
+  payment_pending: 'warning',
+  confirmed: 'ok',
+  completed: 'ok',
+  cancelled: 'danger',
+  no_show: 'danger',
+};
 
 const monthStart = () => `${todayISO().slice(0, 8)}01`;
 
@@ -293,16 +309,8 @@ export function AdminOverviewPage({ onPendingCountChange }: { onPendingCountChan
                       </td>
                       <td className="py-3 pr-3 text-xs text-[#64748B]">{r.guest.name}</td>
                       <td className="py-3 pr-3">
-                        <Badge
-                          tone={
-                            r.status === 'confirmed' || r.status === 'completed'
-                              ? 'ok'
-                              : r.status === 'cancelled'
-                                ? 'danger'
-                                : 'subtle'
-                          }
-                        >
-                          {r.status}
+                        <Badge tone={STATUS_TONE[r.status] ?? 'subtle'}>
+                          {RESERVATION_STATUS_LABELS[r.status] ?? r.status}
                         </Badge>
                       </td>
                       <td className="py-3 text-right font-bold text-[#0F172A]">

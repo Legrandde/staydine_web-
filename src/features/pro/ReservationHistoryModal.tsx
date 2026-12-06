@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { extractError } from '../../api/client';
 import { fetchReservationEvents } from '../../api/spaces';
 import { Alert, Modal } from '../../components/ui';
-import { BOOKING_STATE, toBookingState } from '../../lib/paymentPolicy';
+import { RESERVATION_STATUS_LABELS } from '../../shared/apiContract';
 import type { ReservationEvent } from '../../types';
 
 const ACTOR: Record<string, string> = {
@@ -13,10 +13,8 @@ const ACTOR: Record<string, string> = {
   payment: 'Paiement',
 };
 
-function stateLabel(value: unknown): string {
-  const state = toBookingState(value);
-  return state ? BOOKING_STATE[state].label : String(value ?? '');
-}
+const stateLabel = (value: string): string =>
+  RESERVATION_STATUS_LABELS[value as keyof typeof RESERVATION_STATUS_LABELS] ?? value;
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -60,6 +58,7 @@ export function ReservationHistoryModal({ code, onClose }: { code: string; onClo
               <p className="text-xs text-ink-secondary">
                 {formatWhen(e.created_at)}
                 {e.actor ? ` · ${ACTOR[e.actor] ?? e.actor}` : ''}
+                {e.actor_name ? ` (${e.actor_name})` : ''}
               </p>
               {e.reason ? <p className="mt-0.5 text-xs text-ink-secondary">Motif : {e.reason}</p> : null}
             </li>

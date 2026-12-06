@@ -85,7 +85,11 @@ export function ProDashboardPage() {
             <Tile label="Taux d’annulation" value={pct(data.bookings.cancellation_rate)} hint={`${data.bookings.by_status.no_show} non présentés`} />
             <Tile label="Couverts" value={String(data.covers)} hint="Tables honorées" />
             <Tile label="Arrivées aujourd’hui" value={String(data.today.arrivals)} hint={`${data.today.departures} départs`} />
-            <Tile label="En attente de confirmation" value={String(data.bookings.by_status.pending)} />
+            <Tile
+              label="En attente de confirmation"
+              value={String((data.bookings.by_status.pending ?? 0) + (data.bookings.by_status.availability_checked ?? 0))}
+              hint={`${data.bookings.by_status.payment_pending ?? 0} en attente de paiement`}
+            />
           </div>
 
           <div className="grid gap-3 lg:grid-cols-2">

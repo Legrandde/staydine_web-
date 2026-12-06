@@ -1,4 +1,5 @@
 import type { BookingAmounts, BookingState, OfferPaymentRule, PaymentMethod, PaymentPolicy, Reservation } from '../types';
+import type { StatusActor } from '../shared/apiContract';
 import { formatFCFA } from './utils';
 
 /* Payment / guarantee rules of offers and bookings (plain-French wording shared by guest and pro views). */
@@ -115,12 +116,45 @@ export function awaitsPayment(res: Reservation, now = Date.now()): boolean {
   return !res.paymentDeadline || Date.parse(res.paymentDeadline) > now;
 }
 
-/** Booking auto-cancelled because the online payment never arrived. */
+/** Booking auto-cancelled because the online payment never arrived (inferred when no reason is sent). */
 export function cancelledUnpaid(res: Reservation): boolean {
   if (res.state !== 'cancelled' || !res.paymentDeadline) return false;
-  if (res.statusReason && /paiement/i.test(res.statusReason)) return true;
+  if (res.statusReason) return /paiement/i.test(res.statusReason);
   const { dueOnline = 0, paidOnline = 0 } = res.amounts ?? {};
   return dueOnline > 0 && paidOnline === 0 && Date.parse(res.paymentDeadline) <= Date.now();
+}
+
+const isCancelled = (res: Reservation) => res.state === 'cancelled' || (!res.state && res.status === 'cancelled');
+
+/** "Annulée : <raison>": the server's reason first, the unpaid inference only as a fallback. */
+export function cancellationLabel(res: Reservation): string | null {
+  if (!isCancelled(res)) return null;
+  if (res.statusReason) return `Annulée : ${res.statusReason}`;
+  if (cancelledUnpaid(res)) return 'Annulée : paiement non reçu';
+  return null;
+}
+
+/**
+ * Whether the QR pass can be honoured at the venue: only a confirmed booking (or an already
+ * checked-in one) is valid; pending ones are not yet, cancelled / no-show ones never.
+ */
+export type PassValidity = 'valid' | 'awaiting_payment' | 'awaiting_venue' | 'cancelled';
+
+export function passValidity(res: Reservation): PassValidity {
+  switch (res.state) {
+    case 'payment_pending':
+      return 'awaiting_payment';
+    case 'pending':
+    case 'availability_checked':
+      return 'awaiting_venue';
+    case 'cancelled':
+    case 'no_show':
+      return 'cancelled';
+    case undefined:
+      return res.status === 'cancelled' ? 'cancelled' : 'valid';
+    default:
+      return 'valid';
+  }
 }
 
 type Num = number | string | null | undefined;
@@ -136,11 +170,13 @@ export interface ApiPaymentFields {
   amount_paid_online?: Num;
   payment_deadline?: string | null;
   status_reason?: string | null;
+  status_changed_by?: StatusActor | null;
+  status_changed_at?: string | null;
 }
 
 export function paymentFieldsOf(row: ApiPaymentFields): Pick<
   Reservation,
-  'state' | 'paymentPolicy' | 'amounts' | 'paymentDeadline' | 'statusReason'
+  'state' | 'paymentPolicy' | 'amounts' | 'paymentDeadline' | 'statusReason' | 'statusChangedAt' | 'statusChangedBy'
 > {
   const amounts: BookingAmounts = {
     total: num(row.amount_total),
@@ -155,6 +191,8 @@ export function paymentFieldsOf(row: ApiPaymentFields): Pick<
     amounts: hasAmounts ? amounts : undefined,
     paymentDeadline: row.payment_deadline ?? null,
     statusReason: row.status_reason?.trim() || undefined,
+    statusChangedAt: row.status_changed_at || undefined,
+    statusChangedBy: row.status_changed_by || undefined,
   };
 }
 

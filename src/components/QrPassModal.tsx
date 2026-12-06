@@ -1,11 +1,18 @@
 ﻿import { AlertTriangle, Download } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
-import { formatFCFA, themeColor } from '../lib/utils';
+import { passValidity } from '../lib/paymentPolicy';
+import { cx, formatFCFA, themeColor } from '../lib/utils';
 import type { Reservation } from '../types';
 import { PaymentActions, PaymentBadge } from './PaymentStatus';
 import { Alert, Button, Modal } from './ui';
-import { BookingAmountLines, BookingStateBadge, BookingStateNotice, PaymentDue } from '../features/booking/BookingStatus';
+import {
+  BookingAmountLines,
+  BookingStateBadge,
+  BookingStateNotice,
+  PassValidityNotice,
+  PaymentDue,
+} from '../features/booking/BookingStatus';
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
@@ -70,6 +77,8 @@ export function QrPassModal({
   };
 
   const isHotel = reservation.kind === 'hotel';
+  const validity = passValidity(reservation);
+  const valid = validity === 'valid';
 
   return (
     <Modal
@@ -83,9 +92,30 @@ export function QrPassModal({
           <BookingStateBadge reservation={reservation} />
           <PaymentBadge reservation={reservation} />
         </div>
-        <div className="inline-block rounded border border-line bg-surface p-3.5">
-          {qrUrl ? <img src={qrUrl} alt={reservation.code} width={210} height={210} /> : null}
+        <div className="relative inline-block rounded border border-line bg-surface p-3.5">
+          {qrUrl ? (
+            <img
+              src={qrUrl}
+              alt={valid ? reservation.code : `${reservation.code} (pass non valable)`}
+              width={210}
+              height={210}
+              className={cx(!valid && 'opacity-25 blur-[3px] select-none')}
+            />
+          ) : null}
+          {!valid ? (
+            <span className="absolute inset-0 grid place-items-center">
+              <span
+                className={cx(
+                  'rounded border bg-surface px-3 py-1.5 text-xs font-bold',
+                  validity === 'cancelled' ? 'border-danger text-danger' : 'border-line-strong text-ink'
+                )}
+              >
+                {validity === 'cancelled' ? 'Pass annulé' : 'Pas encore valable'}
+              </span>
+            </span>
+          ) : null}
         </div>
+        <PassValidityNotice reservation={reservation} className="justify-center" />
         <div>
           <div className="text-lg font-extrabold tracking-[0.12em]">{reservation.code}</div>
           <p className="mt-1 text-xs text-ink-secondary">
@@ -96,7 +126,7 @@ export function QrPassModal({
         </div>
       </div>
 
-      <BookingStateNotice reservation={reservation} className="mb-[18px]" />
+      {validity !== 'awaiting_venue' ? <BookingStateNotice reservation={reservation} className="mb-[18px]" /> : null}
 
       {reservation.notice ? (
         <Alert tone="danger" className="mb-[18px]">
@@ -174,7 +204,13 @@ export function QrPassModal({
       </PaymentDue>
 
       <div className="flex gap-2.5">
-        <Button variant="linen" className="flex-1" onClick={handleDownload}>
+        <Button
+          variant="linen"
+          className="flex-1"
+          onClick={handleDownload}
+          disabled={!valid}
+          title={valid ? undefined : 'Disponible une fois la réservation confirmée'}
+        >
           <Download size={16} /> Télécharger QR (PNG)
         </Button>
         <Button variant="secondary" className="flex-1" onClick={onClose}>

@@ -1,4 +1,4 @@
-import type { PaymentMethod, PaymentStatus, ReservationStatus } from './shared/apiContract';
+import type { ApiReservationStatus, PaymentMethod, PaymentPolicy, PaymentStatus, ReservationStatus, StatusActor } from './shared/apiContract';
 
 /*
  * API shapes come from the shared contract (generated from GuestHub, identical on mobile).
@@ -10,32 +10,20 @@ export type {
   HostVenues,
   MeResponse,
   PaymentMethod,
+  PaymentPolicy,
   PaymentStatus,
   ReservationStatus,
+  ReservationStatusEvent as ReservationEvent,
   Space,
   UserRole,
 } from './shared/apiContract';
 
 export type VenueKind = 'hotel' | 'restaurant';
 
-/*
- * Payment / guarantee rules (GuestHub, not yet in the shared contract: typed here).
- */
+/* Payment / guarantee rules. */
 
 /** Detailed booking status sent by GuestHub (`ReservationStatus` above is the simplified guest view). */
-export type BookingState =
-  | 'pending'
-  /** Availability checked: the venue still has to confirm. */
-  | 'availability_checked'
-  /** The guest must pay online before `payment_deadline`, otherwise the booking is auto-cancelled. */
-  | 'payment_pending'
-  | 'confirmed'
-  | 'cancelled'
-  | 'completed'
-  | 'no_show';
-
-/** How an offer (room, table, dining area) is paid: on site, fully online, deposit online, or guest's choice. */
-export type PaymentPolicy = 'on_site' | 'prepay' | 'deposit' | 'choice';
+export type BookingState = ApiReservationStatus;
 
 /** Payment rule of an offer. Rooms use `depositPercent` (10–90), tables `depositPerGuest` (FCFA ≥ 500). */
 export interface OfferPaymentRule {
@@ -50,15 +38,6 @@ export interface BookingAmounts {
   dueOnline?: number;
   dueOnSite?: number;
   paidOnline?: number;
-}
-
-/** One entry of GET host/reservations/{bookingCode}/events. */
-export interface ReservationEvent {
-  from_status: BookingState | null;
-  to_status: BookingState;
-  actor: string | null;
-  reason: string | null;
-  created_at: string;
 }
 
 export interface ReservationPayment {
@@ -233,6 +212,9 @@ export interface Reservation {
   paymentDeadline?: string | null;
   /** Reason of the last status change (e.g. cancellation), when GuestHub sends it. */
   statusReason?: string;
+  /** ISO time of the last status change. */
+  statusChangedAt?: string;
+  statusChangedBy?: StatusActor;
   createdAt: string;
 }
 

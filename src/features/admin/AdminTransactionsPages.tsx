@@ -4,17 +4,15 @@ import { downloadAdminPaymentsCsv, fetchAdminPayments, fetchAdminReservations } 
 import { Alert, Badge, Button, Field, Input, Select } from '../../components/ui';
 import { formatFCFA } from '../../lib/utils';
 import { RefundButton } from './RefundButton';
-import type { AdminPaymentsResponse, AdminReservation, ApiReservationStatus, PaymentStatus } from '../../shared/apiContract';
+import {
+  RESERVATION_STATUS_LABELS,
+  type AdminPaymentsResponse,
+  type AdminReservation,
+  type ApiReservationStatus,
+  type PaymentStatus,
+} from '../../shared/apiContract';
 
-const BOOKING_STATUS: Record<ApiReservationStatus, string> = {
-  pending: 'En attente',
-  availability_checked: 'À confirmer',
-  payment_pending: 'Paiement attendu',
-  confirmed: 'Confirmée',
-  completed: 'Terminée',
-  cancelled: 'Annulée',
-  no_show: 'Non présenté',
-};
+const BOOKING_STATUS = RESERVATION_STATUS_LABELS;
 const PAYMENT_STATUS: Record<PaymentStatus, string> = {
   pending: 'En cours',
   completed: 'Payé',
