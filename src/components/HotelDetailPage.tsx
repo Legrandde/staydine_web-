@@ -6,6 +6,7 @@ import { Button } from './ui';
 import { PriceStrike, PriceValue } from './VenueCards';
 import { VerifiedReviews } from '../features/reviews/VerifiedReviews';
 import { DetailBlock, DetailPageFrame } from './VenueDetail';
+import { VenueLocation } from './VenueLocation';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
 import { favKey } from '../hooks/useFavorites';
 import { ContactVenueButton } from '../features/messages/ContactVenueButton';
@@ -107,6 +108,8 @@ export function HotelDetailPage({
           </Button>
         </div>
       </DetailBlock>
+
+      <VenueLocation position={hotel.position} address={[hotel.address, hotel.city].filter(Boolean).join(', ')} />
 
       <VerifiedReviews kind="hotel" venueId={hotel.id} title="Avis des voyageurs" />
 

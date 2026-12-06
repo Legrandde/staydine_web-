@@ -69,6 +69,17 @@ export interface TableOption {
   minGuests: number | null;
 }
 
+/** WGS84 position of a venue (GuestHub `latitude` / `longitude`). */
+export interface GeoPoint {
+  latitude: number;
+  longitude: number;
+}
+
+/** One match of GET host/geocode. */
+export interface GeocodeResult extends GeoPoint {
+  label: string;
+}
+
 export interface ReviewItem {
   id: string;
   author: string;
@@ -94,6 +105,8 @@ export interface Hotel {
   amenities: string[];
   rooms: RoomType[];
   reviews: ReviewItem[];
+  /** Null until the host places the venue on the map. */
+  position?: GeoPoint | null;
 }
 
 export interface MenuItem {
@@ -125,6 +138,8 @@ export interface Restaurant {
   availableSlots: string[];
   menu: MenuItem[];
   reviews: ReviewItem[];
+  /** Null until the host places the venue on the map. */
+  position?: GeoPoint | null;
 }
 
 export interface PreOrderItem {

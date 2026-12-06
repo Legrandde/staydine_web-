@@ -6,25 +6,30 @@ import { fetchHostVenueDetail } from '../../../api/spaces';
 import { Alert, Button } from '../../../components/ui';
 import { cx } from '../../../lib/utils';
 import type { HostVenueDetail } from '../../../shared/apiContract';
+import { pointOf } from '../../../lib/geo';
+import type { GeoPoint } from '../../../types';
 import { HoursPanel } from './HoursPanel';
+import { LocationPanel } from './LocationPanel';
 import { MenuPanel } from './MenuPanel';
 import { PlanningPanel } from './PlanningPanel';
 import { RoomsPanel } from './RoomsPanel';
 import { TablesPanel } from './TablesPanel';
 import { TeamPanel } from './TeamPanel';
 
-type Tab = 'rooms' | 'planning' | 'menu' | 'tables' | 'hours' | 'team';
+type Tab = 'rooms' | 'planning' | 'menu' | 'tables' | 'hours' | 'location' | 'team';
 
 const TABS: Record<'hotels' | 'restaurants', { id: Tab; label: string }[]> = {
   hotels: [
     { id: 'rooms', label: 'Chambres' },
     { id: 'planning', label: 'Disponibilités' },
+    { id: 'location', label: 'Emplacement' },
     { id: 'team', label: 'Équipe' },
   ],
   restaurants: [
     { id: 'menu', label: 'Carte' },
     { id: 'tables', label: 'Tables & salles' },
     { id: 'hours', label: 'Horaires' },
+    { id: 'location', label: 'Emplacement' },
     { id: 'team', label: 'Équipe' },
   ],
 };
@@ -57,6 +62,8 @@ export function ProVenuePage() {
   const venue = detail?.venue;
   const update = (patch: Partial<HostVenueDetail['venue']>) =>
     setDetail((d) => (d ? { ...d, venue: { ...d.venue, ...patch } } : d));
+  // latitude / longitude are not in the shared contract yet: kept on the venue object as sent by GuestHub.
+  const updatePosition = (p: GeoPoint) => setDetail((d) => (d ? { ...d, venue: { ...d.venue, ...p } } : d));
 
   return (
     <div className="flex flex-col gap-4">
@@ -101,6 +108,16 @@ export function ProVenuePage() {
 
           {tab === 'rooms' ? <RoomsPanel hotelId={venue.id} rooms={venue.rooms ?? []} onChange={(rooms) => update({ rooms })} /> : null}
           {tab === 'planning' ? <PlanningPanel hotelId={venue.id} /> : null}
+          {tab === 'location' ? (
+            <LocationPanel
+              type={type}
+              venueId={venue.id}
+              address={venue.address}
+              city={venue.city}
+              initial={pointOf(venue)}
+              onSaved={updatePosition}
+            />
+          ) : null}
           {tab === 'team' ? <TeamPanel type={type} venueId={venue.id} /> : null}
           {tab === 'menu' ? (
             <MenuPanel restaurantId={venue.id} items={venue.menu_items ?? []} onChange={(menu_items) => update({ menu_items })} />

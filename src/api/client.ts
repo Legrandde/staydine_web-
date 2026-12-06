@@ -3,6 +3,7 @@ import { API_TIMEOUT_MS, ENDPOINTS, normalizeBaseUrl, toApiError } from '../shar
 import type { AccountExport, ApiOpening, ApiVerifyResponse } from '../shared/apiContract';
 import type { AuthUser, DiningArea, Hotel, MenuItem, Restaurant, RestaurantTable, RoomType } from '../types';
 import { mapArea, mapTable } from '../lib/areas';
+import { pointOf } from '../lib/geo';
 
 export { ApiError, isApiErrorKind, toApiError } from '../shared/apiContract';
 export type { ApiErrorKind } from '../shared/apiContract';
@@ -109,6 +110,7 @@ export async function fetchHotels(): Promise<{ items: Hotel[]; offline: boolean 
         amenities: Array.isArray(raw.amenities) ? (raw.amenities as string[]) : [],
         rooms,
         reviews: [],
+        position: pointOf(raw),
       };
     });
     return { items, offline: false };
@@ -158,6 +160,7 @@ export async function fetchRestaurants(): Promise<{ items: Restaurant[]; offline
         availableSlots: [],
         menu,
         reviews: [],
+        position: pointOf(raw),
       };
     });
     return { items, offline: false };
