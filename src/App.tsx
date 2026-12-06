@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AddEstablishmentPage } from './components/AddEstablishmentPage';
+import { AuthModal } from './components/AuthModal';
 import { AuthPage, type ActorRole } from './components/AuthPage';
 import { BookingsView, ProScannerView } from './components/BookingsViews';
 import { HotelDetailPage } from './components/HotelDetailPage';
@@ -223,13 +224,33 @@ export default function App() {
     scrollToTop();
   };
 
-  /** Booking needs a session: remember the venue page, then open login or registration. */
-  const requireLogin = async (mode: 'login' | 'register' = 'login') => {
-    if (user) await logout();
+  /** Booking needs a session: open the sign-in modal on top of the current page (the guest stays on the venue). */
+  const [authModal, setAuthModal] = useState<'login' | 'register' | null>(null);
+  /** Registration happens on its own page; the guest comes back to this venue afterwards. */
+  const openRegisterFromBooking = () => {
+    setAuthModal(null);
     rememberReturnPath(location.pathname + location.search);
-    navigate(mode === 'register' ? '/inscription' : '/connexion');
-    scrollToTop();
+    openRegister();
   };
+  const requireLogin = async (mode: 'login' | 'register' = 'login') => {
+    if (user) await logout(); // stale session (401): sign in again
+    if (mode === 'register') return openRegisterFromBooking();
+    setAuthModal('login');
+  };
+  const authModalUi =
+    authModal && !user ? (
+      <AuthModal
+        initialMode={authModal}
+        onAuthenticated={session.login}
+        onUserUpdate={session.updateUser}
+        onPartner={() => {
+          setAuthModal(null);
+          openAddEstablishment();
+        }}
+        onRegisterPage={openRegisterFromBooking}
+        onClose={() => setAuthModal(null)}
+      />
+    ) : null;
 
   const isAuthRoute =
     location.pathname === '/connexion' ||
@@ -580,6 +601,7 @@ export default function App() {
           onClose={() => setActiveTicketId(null)}
         />
       ) : null}
+      {authModalUi}
       {googleUi}
     </div>
   );

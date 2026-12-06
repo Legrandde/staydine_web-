@@ -1,10 +1,9 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Images, MapPin, X, XCircle } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, RatingBadge } from './ui';
 import { buttonClass } from './buttonStyles';
 import { CardMeta, FavoriteHeart } from './VenueCards';
-import { LoginRequiredModal } from './LoginRequiredModal';
 
 /** Shared page frame for hotel & restaurant detail pages (Booking.com 2-column layout). */
 export function DetailPageFrame({
@@ -243,13 +242,15 @@ export function BookingFeedback({
   /** Clears the error (closes the login modal). */
   onDismiss: () => void;
 }) {
-  if (!error) return null;
-  // No session: a proper modal instead of an inline error.
-  if (needsAuth) {
-    return (
-      <LoginRequiredModal onLogin={() => onLogin('login')} onRegister={() => onLogin('register')} onClose={onDismiss} />
-    );
-  }
+  // No session: open the app-wide sign-in modal once, and clear the error.
+  useEffect(() => {
+    if (error && needsAuth) {
+      onLogin('login');
+      onDismiss();
+    }
+  }, [error, needsAuth, onLogin, onDismiss]);
+
+  if (!error || needsAuth) return null;
   return (
     <Alert tone="danger" className="mb-3.5 flex-wrap">
       <XCircle size={15} className="shrink-0" />
