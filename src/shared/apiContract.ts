@@ -247,6 +247,11 @@ export interface HostReservation {
   amount_paid_online: number;
   /** ISO 8601, set while `payment_pending`. */
   payment_deadline: string | null;
+  special_requests: string | null;
+  /** HH:MM announced by the guest (stays only). */
+  arrival_time: string | null;
+  cancellation_policy: CancellationPolicy | null;
+  free_cancellation_until: string | null;
   /** Only what the reception needs: no e-mail. */
   guest: { name: string | null; phone: string | null };
 }
@@ -511,6 +516,10 @@ export interface CreateHotelReservationPayload {
    * booking is created `payment_pending`: pay through `POST payments` before `payment_deadline`.
    */
   payment_method?: PaymentMethod;
+  /** ≤ 500 characters, shown to the venue. */
+  special_requests?: string | null;
+  /** HH:MM. */
+  arrival_time?: string | null;
 }
 
 /* ------------------------------------------------------------------ Dining areas */
@@ -543,6 +552,12 @@ export interface ApiRestaurantTable {
   payment_policy: PaymentPolicy;
   /** FCFA per guest, set when `payment_policy` is `deposit` (≥ 500). */
   deposit_per_guest: number | null;
+  /** Default `flexible` (see CancellationPolicy). */
+  cancellation_policy: CancellationPolicy;
+  /** Free cancellation until this many hours before arrival; null = platform default (48 h). 0–720. */
+  free_cancellation_hours: number | null;
+  /** % of the online payment kept after the free delay (flexible). 0–100, default 100. */
+  late_cancellation_fee_percent: number;
 }
 
 /**
@@ -560,6 +575,9 @@ export interface ApiRestaurantArea {
   supplement: number | null;
   payment_policy: PaymentPolicy;
   deposit_per_guest: number | null;
+  /** `non_refundable` when one table of the area is; else the longest free-cancellation notice. */
+  cancellation_policy: CancellationPolicy;
+  free_cancellation_hours: number | null;
 }
 
 /** Extra fields of `GET restaurants/{id}` for dining areas. */
@@ -585,6 +603,12 @@ export interface HostTableInput {
   payment_policy?: PaymentPolicy;
   /** FCFA, 500 minimum; required when `payment_policy` is `deposit`. */
   deposit_per_guest?: number | null;
+  /** Default `flexible` (see CancellationPolicy). */
+  cancellation_policy?: CancellationPolicy;
+  /** Free cancellation until this many hours before arrival; null = platform default (48 h). 0–720. */
+  free_cancellation_hours?: number | null;
+  /** % of the online payment kept after the free delay (flexible). 0–100, default 100. */
+  late_cancellation_fee_percent?: number;
 }
 
 /** `POST host/hotels/{id}/rooms` (PATCH host/rooms/{id}: every field optional). */
@@ -599,6 +623,12 @@ export interface HostRoomInput {
   payment_policy?: PaymentPolicy;
   /** 10–90; required when `payment_policy` is `deposit`. */
   deposit_percent?: number | null;
+  /** Default `flexible` (see CancellationPolicy). */
+  cancellation_policy?: CancellationPolicy;
+  /** Free cancellation until this many hours before arrival; null = platform default (48 h). 0–720. */
+  free_cancellation_hours?: number | null;
+  /** % of the online payment kept after the free delay (flexible). 0–100, default 100. */
+  late_cancellation_fee_percent?: number;
 }
 
 /**
@@ -616,6 +646,8 @@ export interface CreateTableReservationPayload {
   number_of_people: number;
   /** Checked against the assigned table's `payment_policy` (see CreateHotelReservationPayload). */
   payment_method?: PaymentMethod;
+  /** ≤ 500 characters, shown to the venue. */
+  special_requests?: string | null;
 }
 
 /**
@@ -639,7 +671,7 @@ export interface ApiOrder {
   items?: { id: number; quantity: number; price: number | string; menu_item?: { id: number; name: string } | null }[];
 }
 
-export interface ApiHotelReservation extends ReservationPaymentFields {
+export interface ApiHotelReservation extends ReservationPaymentFields, ReservationPolicyFields {
   id: number;
   booking_code?: string | null;
   room_id?: number;
@@ -651,12 +683,14 @@ export interface ApiHotelReservation extends ReservationPaymentFields {
   payment_method?: PaymentMethod;
   status?: ApiReservationStatus;
   created_at?: string;
+  /** HH:MM announced by the guest. */
+  arrival_time?: string | null;
   room?: { id?: number; hotel_id?: number; type?: string; room_number?: string };
   /** Latest non-cancelled payment attempt (server source of truth). */
   payment?: Pick<ApiPayment, 'id' | 'status' | 'payment_method' | 'checkout_url'> | null;
 }
 
-export interface ApiTableReservation extends ReservationPaymentFields {
+export interface ApiTableReservation extends ReservationPaymentFields, ReservationPolicyFields {
   id: number;
   booking_code?: string | null;
   table_id?: number;
@@ -843,6 +877,12 @@ export interface ApiRoom {
   payment_policy: PaymentPolicy;
   /** % of the stay paid online when `payment_policy` is `deposit` (10–90). */
   deposit_percent: number | null;
+  /** Default `flexible` (see CancellationPolicy). */
+  cancellation_policy: CancellationPolicy;
+  /** Free cancellation until this many hours before arrival; null = platform default (48 h). 0–720. */
+  free_cancellation_hours: number | null;
+  /** % of the online payment kept after the free delay (flexible). 0–100, default 100. */
+  late_cancellation_fee_percent: number;
 }
 
 export interface ApiMenuItem {
@@ -1050,7 +1090,10 @@ export const adminRefundPath = (paymentId: number) => `admin/payments/${paymentI
 export interface RefundQuote {
   paid: number;
   refundable: number;
+  cancellation_policy: CancellationPolicy;
   free_cancellation_until: string | null;
+  late_cancellation_fee_percent: number;
+  /** One sentence, e.g. "Annulation gratuite jusqu’au 12/12/2026 à 14:00, puis 50 % du montant payé retenus." */
   policy: string;
 }
 
@@ -1257,3 +1300,105 @@ export const AVAILABILITY_ENDPOINTS = {
   restaurants: 'restaurants/availability',
   restaurantSlots: (restaurantId: number | string) => `restaurants/${restaurantId}/slots`,
 };
+
+/* ------------------------------------------------------------------ Cancellation, changes, PIN */
+
+/**
+ * Cancellation policy of an offer (room, table), copied on the booking when it is made:
+ *  - `flexible`        free until `free_cancellation_until`, then `late_cancellation_fee_percent` of
+ *                      the online payment is kept (100 = nothing back);
+ *  - `non_refundable`  nothing paid online comes back; dates and party cannot be changed.
+ * A cancellation by the venue is always fully refunded.
+ */
+export type CancellationPolicy = 'flexible' | 'non_refundable';
+
+export const CANCELLATION_POLICY_LABELS: Record<CancellationPolicy, string> = {
+  flexible: 'Annulation gratuite',
+  non_refundable: 'Non remboursable',
+};
+
+/** Fields of a booking about its cancellation policy and the guest's notes. */
+export interface ReservationPolicyFields {
+  cancellation_policy?: CancellationPolicy | null;
+  /** ISO 8601; null for `non_refundable` or bookings made before policies. */
+  free_cancellation_until?: string | null;
+  late_cancellation_fee_percent?: number | null;
+  special_requests?: string | null;
+}
+
+/**
+ * `PATCH me/bookings/{code}`: only the fields sent change.
+ * Dates / time / party only while cancellation is free and not `non_refundable`, on the same room
+ * or a table of the same restaurant and area (the server may move the booking to another table).
+ * Once something was paid online, a change that would alter the online amount is refused (422 `status`).
+ * Notes (`special_requests`, `arrival_time`) can change until arrival. Answer: the updated booking.
+ */
+export interface ChangeHotelReservationPayload {
+  check_in_date?: string;
+  check_out_date?: string;
+  guests?: number;
+  arrival_time?: string | null;
+  special_requests?: string | null;
+}
+
+export interface ChangeTableReservationPayload {
+  reservation_date?: string;
+  reservation_time?: string;
+  number_of_people?: number;
+  special_requests?: string | null;
+}
+
+/** Field → before / after (amount_total, table, dates, time, party, notes). */
+export type ReservationChangeSet = Record<string, { from: string | number | null; to: string | number | null }>;
+
+export interface ReservationChangeEntry {
+  id: number;
+  actor: 'guest' | 'host';
+  actor_name: string | null;
+  changes: ReservationChangeSet;
+  created_at: string | null;
+}
+
+/** `GET me/bookings/{code}/changes`: what may change now (and why not), plus the history. */
+export interface ReservationChangeOptions {
+  can_change_notes: boolean;
+  can_change_schedule: boolean;
+  /** Why dates / party are locked (shown as is), null when they may change. */
+  reason: string | null;
+  cancellation: RefundQuote;
+  history: ReservationChangeEntry[];
+}
+
+/** `POST bookings/manage` and `POST bookings/manage/cancel` (no account; throttled; 422 on `pin`). */
+export interface ManageBookingInput {
+  booking_code: string;
+  /** 6 digits, from the confirmation e-mail. */
+  pin: string;
+}
+
+/** A booking opened with code + PIN: no account data. */
+export interface ManagedBooking {
+  booking_code: string;
+  kind: 'hotel' | 'restaurant';
+  venue: { id: number | null; name: string | null; address: string | null; city: string | null };
+  unit: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  /** Table time, or the arrival time announced for a stay. */
+  time: string | null;
+  guests: number;
+  status: ApiReservationStatus;
+  special_requests: string | null;
+  amount_total: number;
+  amount_paid_online: number;
+  amount_due_on_site: number;
+  cancellation: RefundQuote;
+}
+
+export const BOOKING_CHANGE_ENDPOINTS = {
+  options: (code: string) => `me/bookings/${encodeURIComponent(code)}/changes`,
+  change: (code: string) => `me/bookings/${encodeURIComponent(code)}`,
+  manage: 'bookings/manage',
+  manageCancel: 'bookings/manage/cancel',
+  hostHistory: (code: string) => `host/reservations/${encodeURIComponent(code)}/changes`,
+} as const;

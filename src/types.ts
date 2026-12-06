@@ -1,4 +1,4 @@
-import type { ApiReservationStatus, PaymentMethod, PaymentPolicy, PaymentStatus, ReservationStatus, StatusActor } from './shared/apiContract';
+import type { ApiReservationStatus, CancellationPolicy, PaymentMethod, PaymentPolicy, PaymentStatus, ReservationStatus, StatusActor } from './shared/apiContract';
 
 /*
  * API shapes come from the shared contract (generated from GuestHub, identical on mobile).
@@ -30,6 +30,15 @@ export interface OfferPaymentRule {
   policy: PaymentPolicy;
   depositPercent?: number | null;
   depositPerGuest?: number | null;
+}
+
+/** Cancellation rule of an offer (copied on the booking by GuestHub). Defaults: flexible, 48 h, 100 %. */
+export interface OfferCancellationRule {
+  policy?: CancellationPolicy;
+  /** Free cancellation until this many hours before arrival; null = platform default. */
+  freeHours?: number | null;
+  /** % of the online payment kept after the free delay. */
+  lateFeePercent?: number;
 }
 
 /** Amounts computed by GuestHub for a booking (FCFA). */
@@ -66,6 +75,7 @@ export interface RoomType {
   /** Undefined when GuestHub does not send it (older API): every method is offered. */
   paymentPolicy?: PaymentPolicy;
   depositPercent?: number | null;
+  cancellation?: OfferCancellationRule;
 }
 
 /** Dining area of a restaurant (main room, VIP room, private room). */
@@ -85,6 +95,7 @@ export interface DiningArea {
   paymentPolicy?: PaymentPolicy;
   /** FCFA per guest, paid online (deposit / prepay). */
   depositPerGuest?: number | null;
+  cancellation?: OfferCancellationRule;
 }
 
 /** A bookable restaurant table, in the area it belongs to. */
@@ -215,6 +226,11 @@ export interface Reservation {
   /** ISO time of the last status change. */
   statusChangedAt?: string;
   statusChangedBy?: StatusActor;
+  cancellationPolicy?: CancellationPolicy;
+  /** ISO time until which cancelling (and changing dates / party) is free. */
+  freeCancellationUntil?: string | null;
+  /** HH:MM announced for a stay. */
+  arrivalTime?: string;
   createdAt: string;
 }
 
@@ -229,6 +245,9 @@ export interface RestaurantTable {
   supplement: number | null;
   payment_policy?: PaymentPolicy;
   deposit_per_guest?: number | null;
+  cancellation_policy?: CancellationPolicy;
+  free_cancellation_hours?: number | null;
+  late_cancellation_fee_percent?: number | null;
 }
 
 /** A table as the host manages it (host/restaurants/{id}/tables). */
@@ -247,6 +266,9 @@ export interface HostTableInput {
   supplement: number | null;
   payment_policy?: PaymentPolicy;
   deposit_per_guest?: number | null;
+  cancellation_policy?: CancellationPolicy;
+  free_cancellation_hours?: number | null;
+  late_cancellation_fee_percent?: number | null;
 }
 
 export type ReviewDraft = Omit<ReviewItem, 'id' | 'date'>;

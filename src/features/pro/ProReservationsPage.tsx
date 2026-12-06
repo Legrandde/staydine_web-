@@ -105,6 +105,10 @@ function ReservationCard({
         {r.status === 'payment_pending' && r.payment_deadline ? <span>Paiement avant {hhmm(r.payment_deadline)}</span> : null}
       </div>
       {r.status_reason ? <p className="mt-2 text-xs text-ink-secondary">Motif : {r.status_reason}</p> : null}
+      {r.arrival_time ? <p className="mt-2 text-xs text-ink-secondary">Arrivée prévue vers {r.arrival_time}</p> : null}
+      {r.special_requests ? (
+        <p className="mt-2 rounded bg-linen px-2.5 py-1.5 text-xs text-ink">Demandes du client : {r.special_requests}</p>
+      ) : null}
 
       <div className="mt-3 flex flex-wrap gap-2">
         {allowed(r, 'confirm') ? (

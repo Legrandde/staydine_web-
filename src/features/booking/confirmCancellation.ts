@@ -11,7 +11,10 @@ export async function buildCancellationMessage(reservation: Reservation): Promis
   if (reservation.serverId && reservation.payment?.status === 'completed') {
     try {
       const quote = await fetchRefundQuote(reservation.code);
-      refundLine = quote.refundable > 0 ? `\n\nRemboursement : ${formatFCFA(quote.refundable)}.` : `\n\nAucun remboursement : ${quote.policy}`;
+      refundLine =
+        quote.refundable > 0
+          ? `\n\nRemboursement : ${formatFCFA(quote.refundable)} sur ${formatFCFA(quote.paid)}. ${quote.policy}`
+          : `\n\nAucun remboursement. ${quote.policy}`;
     } catch {
       refundLine = '';
     }

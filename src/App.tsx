@@ -5,6 +5,8 @@ import { AddEstablishmentPage } from './components/AddEstablishmentPage';
 import { AuthModal } from './components/AuthModal';
 import { AuthPage, type ActorRole } from './components/AuthPage';
 import { BookingsView } from './components/BookingsViews';
+import { ChangeBookingModal } from './features/booking/ChangeBookingModal';
+import { ManageBookingPage } from './features/manage/ManageBookingPage';
 import { ProScannerView } from './features/pro/ProScanner';
 import { HotelDetailPage } from './components/HotelDetailPage';
 import { HotelRoomsPage } from './components/HotelRoomsPage';
@@ -165,6 +167,7 @@ export default function App() {
   const [sortBy, setSortBy] = useState<SortBy>('recommended');
   const [cancelError, setCancelError] = useState('');
   const [pendingCancel, setPendingCancel] = useState<{ reservation: Reservation; message: string } | null>(null);
+  const [changingBooking, setChangingBooking] = useState<Reservation | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [offlineDismissed, setOfflineDismissed] = useState(false);
 
@@ -513,6 +516,7 @@ export default function App() {
               }
             />
             <Route path="/reservations" element={<Navigate to="/compte/reservations" replace />} />
+            <Route path="/gerer-ma-reservation" element={<ManageBookingPage />} />
             <Route
               path="/compte/*"
               element={
@@ -551,6 +555,7 @@ export default function App() {
                         const message = await buildCancellationMessage(reservation);
                         setPendingCancel({ reservation, message });
                       }}
+                      onChange={setChangingBooking}
                       onShowPass={showPass}
                       paymentBusyId={payments.busyId}
                       onPay={payments.start}
@@ -586,6 +591,14 @@ export default function App() {
           scrollToTop();
         }}
       />
+
+      {changingBooking ? (
+        <ChangeBookingModal
+          reservation={changingBooking}
+          onClose={() => setChangingBooking(null)}
+          onChanged={data.reloadReservations}
+        />
+      ) : null}
 
       {pendingCancel ? (
         <ConfirmModal

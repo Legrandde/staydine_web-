@@ -90,6 +90,15 @@ async function post<T>(url: string, body: object, fallback: string): Promise<T> 
   }
 }
 
+/** Special requests and arrival time, only when filled in. */
+function notesPayload(specialRequests?: string, arrivalTime?: string) {
+  const requests = specialRequests?.trim();
+  return {
+    ...(requests ? { special_requests: requests } : {}),
+    ...(arrivalTime ? { arrival_time: arrivalTime } : {}),
+  };
+}
+
 function toResult(data: ServerReservation): BookingResult {
   if (!data?.booking_code) throw new BookingError('Réponse serveur invalide : code de réservation absent.');
   return {
@@ -110,6 +119,10 @@ export async function bookHotelRoom(input: {
   checkOut: string;
   guests: number;
   paymentMethod: PaymentMethod;
+  /** Sent to the venue; empty = none. */
+  specialRequests?: string;
+  /** HH:MM, empty = not announced. */
+  arrivalTime?: string;
 }): Promise<BookingResult> {
   requireAuth();
   const roomId = toApiId(input.roomId);
@@ -121,6 +134,7 @@ export async function bookHotelRoom(input: {
     check_out_date: input.checkOut,
     guests: input.guests,
     payment_method: input.paymentMethod,
+    ...notesPayload(input.specialRequests, input.arrivalTime),
   };
   return toResult(
     await post<ServerReservation>(
@@ -147,6 +161,8 @@ export async function bookTable(input: {
   /** 422 when it does not match the offer's payment policy. */
   paymentMethod: PaymentMethod;
   items: { menuItemId: string; quantity: number }[];
+  /** Sent to the venue; empty = none. */
+  specialRequests?: string;
 }): Promise<BookingResult> {
   requireAuth();
   const restaurantId = toApiId(input.restaurantId);
@@ -166,6 +182,7 @@ export async function bookTable(input: {
     reservation_time: input.time,
     number_of_people: input.guests,
     payment_method: input.paymentMethod,
+    ...notesPayload(input.specialRequests),
   };
   const data = await post<ServerReservation>(ENDPOINTS.tableReservations, payload, 'Réservation de la table impossible.');
   const result = toResult(data);

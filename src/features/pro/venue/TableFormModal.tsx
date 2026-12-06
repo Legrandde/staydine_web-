@@ -6,6 +6,8 @@ import { AREA_DEFAULT_LABELS, AREA_ORDER, toAreaKind } from '../../../lib/areas'
 import { policyPayload } from '../../../lib/paymentPolicy';
 import type { DiningAreaKind, HostTable, HostTableInput, PaymentPolicy } from '../../../types';
 import { PaymentPolicyFields } from './PaymentPolicyFields';
+import { CancellationPolicyFields } from './CancellationPolicyFields';
+import { cancellationDraftOf, cancellationPayload, type CancellationDraft } from '../../../lib/cancellation';
 
 type Form = Record<
   'table_number' | 'capacity' | 'label' | 'description' | 'min_guests' | 'supplement' | 'deposit_per_guest',
@@ -13,6 +15,7 @@ type Form = Record<
 > & {
   area: DiningAreaKind;
   payment_policy: PaymentPolicy;
+  cancellation: CancellationDraft;
 };
 
 const text = (v: string | number | null | undefined) => (v == null ? '' : String(v));
@@ -28,6 +31,7 @@ function toForm(table: HostTable | null): Form {
     supplement: text(table?.supplement),
     payment_policy: table?.payment_policy ?? 'on_site',
     deposit_per_guest: text(table?.deposit_per_guest),
+    cancellation: cancellationDraftOf(table),
   };
 }
 
@@ -42,6 +46,7 @@ function toInput(form: Form): HostTableInput {
     min_guests: optionalInt(form.min_guests),
     supplement: optionalInt(form.supplement),
     ...policyPayload('perGuest', form.payment_policy, form.deposit_per_guest),
+    ...cancellationPayload(form.cancellation),
   };
 }
 
@@ -135,6 +140,7 @@ export function TableFormModal({
             onPolicy={(payment_policy) => setForm((f) => ({ ...f, payment_policy }))}
             onAmount={set('deposit_per_guest')}
           />
+          <CancellationPolicyFields value={form.cancellation} onChange={(cancellation) => setForm((f) => ({ ...f, cancellation }))} />
         </div>
         <Field label="Description (facultatif)">
           <Input value={form.description} onChange={(e) => set('description')(e.target.value)} placeholder="Terrasse privative, vue sur mer…" maxLength={1000} />

@@ -21,6 +21,7 @@ export function BookingsView({
   cancelError,
   onDismissCancelError,
   onCancel,
+  onChange,
   onShowPass,
   paymentBusyId,
   onPay,
@@ -31,6 +32,8 @@ export function BookingsView({
   cancelError?: string;
   onDismissCancelError?: () => void;
   onCancel: (id: string) => void;
+  /** "Modifier": dates / party / requests (GuestHub decides what may change). */
+  onChange?: (res: Reservation) => void;
   onShowPass: (res: Reservation) => void;
   paymentBusyId: string | null;
   onPay: (res: Reservation) => void;
@@ -182,6 +185,11 @@ export function BookingsView({
                       <Button variant="secondary" block onClick={() => onShowPass(item)}>
                         <QrCode size={15} /> {passValidity(item) === 'valid' ? 'Voir le Pass QR' : 'Pass QR (pas encore valable)'}
                       </Button>
+                      {onChange && item.serverId ? (
+                        <Button variant="linen" block onClick={() => onChange(item)}>
+                          Modifier
+                        </Button>
+                      ) : null}
                       <Button variant="danger" block onClick={() => onCancel(item.id)}>
                         Annuler
                       </Button>

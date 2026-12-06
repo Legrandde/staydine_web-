@@ -11,6 +11,7 @@ import { BookingFeedback, BookingHint, PriceBox, PriceLine } from './VenueDetail
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
 import { RoomAvailabilityNotice } from '../features/booking/RoomAvailabilityNotice';
 import { PaymentGuaranteeStep } from '../features/booking/PaymentGuaranteeStep';
+import { BookingNotesFields, CancellationNotice } from '../features/booking/BookingNotes';
 import { allowedMethod } from '../lib/paymentPolicy';
 
 export function HotelRoomsPage({
@@ -34,6 +35,8 @@ export function HotelRoomsPage({
   const [nights, setNights] = useState(2);
   const [guests, setGuests] = useState(2);
   const [paymentChoice, setPayment] = useState<PaymentMethod>('on_site');
+  const [specialRequests, setSpecialRequests] = useState('');
+  const [arrivalTime, setArrivalTime] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [needsAuth, setNeedsAuth] = useState(false);
@@ -71,6 +74,8 @@ export function HotelRoomsPage({
         checkOut: addDaysISO(checkIn, nights),
         guests,
         paymentMethod: payment,
+        specialRequests,
+        arrivalTime,
       });
       onBooked({
         ...result.payment,
@@ -316,6 +321,14 @@ export function HotelRoomsPage({
                 total={estimate}
                 guests={guests}
               />
+
+              <BookingNotesFields
+                requests={specialRequests}
+                onRequestsChange={setSpecialRequests}
+                arrivalTime={arrivalTime}
+                onArrivalTimeChange={setArrivalTime}
+              />
+              <CancellationNotice rule={room.cancellation} />
 
               <PriceBox>
                 <PriceLine>

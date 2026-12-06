@@ -3,6 +3,7 @@ import { bookTable, BookingError } from '../api/bookings';
 import { isOnlineMethod, releaseCheckoutWindow, reserveCheckoutWindow } from '../api/payments';
 import { allowedMethod } from '../lib/paymentPolicy';
 import { PaymentGuaranteeStep } from '../features/booking/PaymentGuaranteeStep';
+import { BookingNotesFields, CancellationNotice } from '../features/booking/BookingNotes';
 import { formatFCFA, todayISO } from '../lib/utils';
 import { guestBounds } from '../lib/areas';
 import type { DiningAreaKind, OfferPaymentRule, PaymentMethod, Reservation, Restaurant } from '../types';
@@ -72,6 +73,7 @@ export function RestaurantDetailPage({
   // Payment rule of the chosen area (none sent by GuestHub: paid on site, as before).
   const rule: OfferPaymentRule = { policy: area?.paymentPolicy ?? 'on_site', depositPerGuest: area?.depositPerGuest };
   const [paymentChoice, setPayment] = useState<PaymentMethod>('on_site');
+  const [specialRequests, setSpecialRequests] = useState('');
   const payment = allowedMethod(rule.policy, paymentChoice);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -115,6 +117,7 @@ export function RestaurantDetailPage({
         area: area?.area,
         paymentMethod: payment,
         items: menu.map((item) => ({ menuItemId: item.id, quantity: cart[item.id] ?? 0 })),
+        specialRequests,
       });
       const chosenItems = menu
         .filter((item) => (cart[item.id] ?? 0) > 0)
@@ -248,6 +251,9 @@ export function RestaurantDetailPage({
         total={preOrderTotal + supplement}
         guests={partySize}
       />
+
+      <BookingNotesFields requests={specialRequests} onRequestsChange={setSpecialRequests} />
+      <CancellationNotice rule={area?.cancellation} />
 
       <BookingFeedback
         error={error}

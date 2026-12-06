@@ -1,5 +1,5 @@
 import type { DiningArea, DiningAreaKind, RestaurantTable } from '../types';
-import { toPaymentPolicy } from './paymentPolicy';
+import { cancellationRuleOf, toPaymentPolicy } from './paymentPolicy';
 
 /** Dining areas in display order (same order as GuestHub). */
 export const AREA_ORDER: DiningAreaKind[] = ['main', 'vip', 'private'];
@@ -60,6 +60,7 @@ export function mapArea(raw: Raw): DiningArea {
     supplement: optionalInt(raw.supplement),
     paymentPolicy: toPaymentPolicy(raw.payment_policy),
     depositPerGuest: optionalInt(raw.deposit_per_guest),
+    cancellation: cancellationRuleOf(raw),
   };
 }
 

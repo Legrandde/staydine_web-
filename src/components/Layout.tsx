@@ -1,5 +1,6 @@
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import type { ActiveView } from './SiteHeader';
 import { Container, StaydineLogo } from './ui';
 import { buttonClass } from './buttonStyles';
@@ -104,6 +105,7 @@ export function SiteFooter({
             <button onClick={() => onNavigate('hotels')}>Hôtels</button>
             <button onClick={() => onNavigate('restaurants')}>Restaurants</button>
             <button onClick={() => onNavigate('bookings')}>Mes réservations</button>
+            <Link to="/gerer-ma-reservation">Gérer une réservation (code + PIN)</Link>
             {onOpenAuth ? <button onClick={onOpenAuth}>Mon compte</button> : null}
           </FooterColumn>
 

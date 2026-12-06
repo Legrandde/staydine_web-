@@ -1,5 +1,5 @@
-import type { BookingAmounts, BookingState, OfferPaymentRule, PaymentMethod, PaymentPolicy, Reservation } from '../types';
-import type { StatusActor } from '../shared/apiContract';
+import type { BookingAmounts, BookingState, OfferCancellationRule, OfferPaymentRule, PaymentMethod, PaymentPolicy, Reservation } from '../types';
+import type { CancellationPolicy, StatusActor } from '../shared/apiContract';
 import { formatFCFA } from './utils';
 
 /* Payment / guarantee rules of offers and bookings (plain-French wording shared by guest and pro views). */
@@ -172,11 +172,25 @@ export interface ApiPaymentFields {
   status_reason?: string | null;
   status_changed_by?: StatusActor | null;
   status_changed_at?: string | null;
+  cancellation_policy?: string | null;
+  free_cancellation_until?: string | null;
+  special_requests?: string | null;
+  arrival_time?: string | null;
 }
 
 export function paymentFieldsOf(row: ApiPaymentFields): Pick<
   Reservation,
-  'state' | 'paymentPolicy' | 'amounts' | 'paymentDeadline' | 'statusReason' | 'statusChangedAt' | 'statusChangedBy'
+  | 'state'
+  | 'paymentPolicy'
+  | 'amounts'
+  | 'paymentDeadline'
+  | 'statusReason'
+  | 'statusChangedAt'
+  | 'statusChangedBy'
+  | 'cancellationPolicy'
+  | 'freeCancellationUntil'
+  | 'specialRequests'
+  | 'arrivalTime'
 > {
   const amounts: BookingAmounts = {
     total: num(row.amount_total),
@@ -193,6 +207,25 @@ export function paymentFieldsOf(row: ApiPaymentFields): Pick<
     statusReason: row.status_reason?.trim() || undefined,
     statusChangedAt: row.status_changed_at || undefined,
     statusChangedBy: row.status_changed_by || undefined,
+    cancellationPolicy: toCancellationPolicy(row.cancellation_policy),
+    freeCancellationUntil: row.free_cancellation_until ?? null,
+    specialRequests: row.special_requests?.trim() || undefined,
+    arrivalTime: row.arrival_time?.slice(0, 5) || undefined,
+  };
+}
+
+export function toCancellationPolicy(value: unknown): CancellationPolicy | undefined {
+  return value === 'flexible' || value === 'non_refundable' ? value : undefined;
+}
+
+/** Cancellation rule of an offer row (room, table, area) as sent by GuestHub. */
+export function cancellationRuleOf(raw: Record<string, unknown>): OfferCancellationRule | undefined {
+  const policy = toCancellationPolicy(raw.cancellation_policy);
+  if (!policy) return undefined;
+  return {
+    policy,
+    freeHours: raw.free_cancellation_hours != null ? Number(raw.free_cancellation_hours) : null,
+    lateFeePercent: raw.late_cancellation_fee_percent != null ? Number(raw.late_cancellation_fee_percent) : undefined,
   };
 }
 

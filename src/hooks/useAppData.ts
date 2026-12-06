@@ -100,6 +100,8 @@ export function useAppData(isAuthenticated: boolean) {
     readStorage<Reservation[]>(KEYS.reservations, []).filter((r) => r.serverId != null)
   );
   const [syncingBookings, setSyncingBookings] = useState(false);
+  // Bumped to read the bookings again from GuestHub (after a change made on the server).
+  const [syncTick, setSyncTick] = useState(0);
 
   useEffect(() => {
     writeStorage(KEYS.reservations, reservations);
@@ -140,7 +142,7 @@ export function useAppData(isAuthenticated: boolean) {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, isOffline, hotels, restaurants]);
+  }, [isAuthenticated, isOffline, hotels, restaurants, syncTick]);
 
   /** Functional update of every matching reservation (safe from async callbacks). */
   const patchReservations = useCallback(
@@ -160,6 +162,8 @@ export function useAppData(isAuthenticated: boolean) {
     reservations,
     addReservation: (res: Reservation) => setReservations((prev) => [res, ...prev]),
     patchReservations,
+    /** Reads the bookings again from GuestHub. */
+    reloadReservations: () => setSyncTick((n) => n + 1),
     /** Drops the previous account's bookings from this browser (logout). */
     resetReservations: () => setReservations([]),
     /** Cancels on GuestHub first (when synced); throws a BookingError if the server refuses. */

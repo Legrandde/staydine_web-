@@ -136,6 +136,8 @@ export async function fetchHostVenueDetail(type: 'hotels' | 'restaurants', id: n
 }
 
 /** A room as the host manages it, with its payment rule (not yet in the shared contract). */
+import type { CancellationFields } from '../lib/cancellation';
+
 export type HostRoom = ApiRoom & { payment_policy?: PaymentPolicy | null; deposit_percent?: number | null };
 
 type RoomInput = {
@@ -147,7 +149,7 @@ type RoomInput = {
   payment_policy?: PaymentPolicy;
   /** 10–90, only with `deposit`. */
   deposit_percent?: number | null;
-};
+} & CancellationFields;
 
 export async function createRoom(
   hotelId: number,

@@ -6,6 +6,8 @@ import { formatFCFA } from '../../../lib/utils';
 import { describeRule, policyPayload, toPaymentPolicy } from '../../../lib/paymentPolicy';
 import type { PaymentPolicy } from '../../../types';
 import { PaymentPolicyFields } from './PaymentPolicyFields';
+import { CancellationPolicyFields } from './CancellationPolicyFields';
+import { cancellationDraftOf, cancellationPayload, sameCancellation } from '../../../lib/cancellation';
 
 const policyOf = (room: HostRoom): PaymentPolicy => toPaymentPolicy(room.payment_policy) ?? 'on_site';
 const percentOf = (room: HostRoom) => (room.deposit_percent != null ? String(room.deposit_percent) : '30');
@@ -15,6 +17,7 @@ function RoomRow({ room, onSaved }: { room: HostRoom; onSaved: (room: HostRoom) 
   const [capacity, setCapacity] = useState(String(room.capacity));
   const [policy, setPolicy] = useState<PaymentPolicy>(policyOf(room));
   const [percent, setPercent] = useState(percentOf(room));
+  const [cancellation, setCancellation] = useState(cancellationDraftOf(room));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const maintenance = room.status === 'maintenance';
@@ -36,7 +39,8 @@ function RoomRow({ room, onSaved }: { room: HostRoom; onSaved: (room: HostRoom) 
     Number(price) !== Number(room.price) ||
     Number(capacity) !== room.capacity ||
     policy !== policyOf(room) ||
-    (rule.deposit_percent ?? null) !== (policy === 'deposit' ? (room.deposit_percent ?? null) : null);
+    (rule.deposit_percent ?? null) !== (policy === 'deposit' ? (room.deposit_percent ?? null) : null) ||
+    !sameCancellation(cancellation, cancellationDraftOf(room));
 
   return (
     <article className="rounded border border-line bg-surface p-4">
@@ -54,7 +58,7 @@ function RoomRow({ room, onSaved }: { room: HostRoom; onSaved: (room: HostRoom) 
           <Input type="number" min={1} max={20} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
         </Field>
         <div className="mb-3.5 flex gap-2">
-          <Button disabled={!dirty || busy} onClick={() => void save({ price: Number(price), capacity: Number(capacity), ...rule })}>
+          <Button disabled={!dirty || busy} onClick={() => void save({ price: Number(price), capacity: Number(capacity), ...rule, ...cancellationPayload(cancellation) })}>
             Enregistrer
           </Button>
           <Button variant="outline" disabled={busy} onClick={() => void save({ status: maintenance ? 'available' : 'maintenance' })}>
@@ -64,6 +68,9 @@ function RoomRow({ room, onSaved }: { room: HostRoom; onSaved: (room: HostRoom) 
       </div>
       <div className="grid gap-x-3 sm:grid-cols-2">
         <PaymentPolicyFields kind="percent" policy={policy} amount={percent} onPolicy={setPolicy} onAmount={setPercent} />
+      </div>
+      <div className="grid gap-x-3 sm:grid-cols-3">
+        <CancellationPolicyFields value={cancellation} onChange={setCancellation} />
       </div>
       <p className="text-xs text-ink-muted">
         Prix actuel : {formatFCFA(Number(room.price))} / nuit ·{' '}
@@ -75,11 +82,19 @@ function RoomRow({ room, onSaved }: { room: HostRoom; onSaved: (room: HostRoom) 
 }
 
 function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: HostRoom) => void }) {
-  const empty = { room_number: '', type: '', capacity: '2', price: '', policy: 'on_site' as PaymentPolicy, percent: '30' };
+  const empty = {
+    room_number: '',
+    type: '',
+    capacity: '2',
+    price: '',
+    policy: 'on_site' as PaymentPolicy,
+    percent: '30',
+    cancellation: cancellationDraftOf(null),
+  };
   const [form, setForm] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const set = (k: Exclude<keyof typeof form, 'policy'>) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k: Exclude<keyof typeof form, 'policy' | 'cancellation'>) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -93,6 +108,7 @@ function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: Ho
           capacity: Number(form.capacity),
           price: Number(form.price),
           ...policyPayload('percent', form.policy, form.percent),
+          ...cancellationPayload(form.cancellation),
         })
       );
       setForm(empty);
@@ -120,6 +136,9 @@ function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: Ho
           onPolicy={(policy) => setForm((f) => ({ ...f, policy }))}
           onAmount={set('percent')}
         />
+      </div>
+      <div className="grid gap-x-3 sm:grid-cols-3">
+        <CancellationPolicyFields value={form.cancellation} onChange={(cancellation) => setForm((f) => ({ ...f, cancellation }))} />
       </div>
       {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
       <Button type="submit" variant="secondary" disabled={busy}>
