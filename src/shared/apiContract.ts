@@ -49,7 +49,10 @@ export const ENDPOINTS = {
   payments: 'payments',
   verifyPass: 'reservations/verify',
   hostVenues: 'host/venues',
-  /** GET ?status=&from=&to=&venue_type=&venue_id= · PATCH `${hostReservations}/${code}` { action, reason? } */
+  /**
+   * GET ?status=&from=&to=&venue_type=&venue_id= · PATCH `${hostReservations}/${code}` { action, reason? }
+   * · GET hostReservationEventsPath(code) → { data: ReservationStatusEvent[] }
+   */
   hostReservations: 'host/reservations',
   /** GET → { data, unread_count } · POST `${myNotifications}/${id}/read` · POST `${myNotifications}/read-all` */
   myNotifications: 'me/notifications',
@@ -93,6 +96,11 @@ export const ENDPOINTS = {
   hostStaff: 'host/staff',
 } as const;
 
+/** `GET` → { data: ReservationStatusEvent[] }: status history, oldest first (owner, manager, admin; 404 otherwise). */
+export function hostReservationEventsPath(bookingCode: string): string {
+  return `host/reservations/${encodeURIComponent(bookingCode)}/events`;
+}
+
 /** `GET` → { data: StaffMember[] } · `POST` StaffInput → { data: StaffMember } (venue owner and admins only). */
 export function venueStaffPath(type: 'hotels' | 'restaurants', venueId: number | string): string {
   return `host/venues/${type}/${venueId}/staff`;
@@ -107,9 +115,9 @@ export function venueReviewsPath(kind: 'hotel' | 'restaurant', venueId: number |
 export const HOST_CATALOG = {
   /** GET → HostVenueDetail */
   venue: (type: 'hotels' | 'restaurants', id: number) => `host/venues/${type}/${id}`,
-  /** POST { room_number, type, capacity, price, status? } */
+  /** POST HostRoomInput */
   rooms: (hotelId: number) => `host/hotels/${hotelId}/rooms`,
-  /** PATCH { type?, capacity?, price?, status?: 'available' | 'maintenance' } */
+  /** PATCH Partial<HostRoomInput> (`deposit_percent` stays required while the policy is `deposit`) */
   room: (roomId: number) => `host/rooms/${roomId}`,
   /** GET ?from=&to= → HostPlanning */
   planning: (hotelId: number) => `host/hotels/${hotelId}/availability`,
@@ -225,16 +233,38 @@ export interface HostReservation {
   guests: number;
   status: ApiReservationStatus;
   status_reason: string | null;
-  status_changed_by: 'guest' | 'host' | null;
+  status_changed_by: StatusActor | null;
+  /** ISO 8601 date of the latest status change. */
+  status_changed_at: string | null;
   total_price: number | null;
+  /** Latest non-cancelled online payment attempt (stays and tables). */
   payment_status: PaymentStatus | null;
+  payment_method: PaymentMethod;
+  payment_policy: PaymentPolicy | null;
+  amount_total: number;
+  amount_due_online: number;
+  amount_due_on_site: number;
+  amount_paid_online: number;
+  /** ISO 8601, set while `payment_pending`. */
+  payment_deadline: string | null;
   /** Only what the reception needs: no e-mail. */
   guest: { name: string | null; phone: string | null };
 }
 
 /* ------------------------------------------------------------------ Notifications */
 
-export type BookingNotificationEvent = 'created' | 'confirmed' | 'cancelled_by_host' | 'cancelled_by_guest' | 'no_show';
+/**
+ * `payment_required`: the venue accepted the booking, pay online before `payment_deadline`.
+ * `expired`: no payment received in time, the booking was cancelled automatically.
+ */
+export type BookingNotificationEvent =
+  | 'created'
+  | 'confirmed'
+  | 'payment_required'
+  | 'cancelled_by_host'
+  | 'cancelled_by_guest'
+  | 'no_show'
+  | 'expired';
 /** Moderation of a venue you proposed (step 5). */
 export type VenueNotificationEvent = 'venue_published' | 'venue_rejected' | 'venue_suspended';
 /** Refunds and claims (step 7). */
@@ -316,8 +346,65 @@ export type OnlinePaymentMethod = Exclude<PaymentMethod, 'on_site'>;
 /** `refunded` = fully refunded (a partial refund keeps `completed`, see `refunded_amount`). */
 export type PaymentStatus = 'pending' | 'completed' | 'refunded' | 'failed' | 'cancelled';
 
-/** `no_show`: the host marked the guest absent (from the booking day on). */
-export type ApiReservationStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show';
+/**
+ * Booking lifecycle (server state machine, every change is in the status history):
+ *  - `pending`              initiated (transient while the booking is created; legacy bookings)
+ *  - `availability_checked` availability verified; waits for the venue's confirmation
+ *  - `payment_pending`      waits for the online payment until `payment_deadline` (30 min), then `cancelled`
+ *  - `confirmed`            → `completed` (check-in, or the day after the stay / meal), `cancelled`, `no_show`
+ *  - `cancelled`, `completed`, `no_show` are final.
+ * The first four hold the room / table.
+ */
+export type ApiReservationStatus =
+  | 'pending'
+  | 'availability_checked'
+  | 'payment_pending'
+  | 'confirmed'
+  | 'cancelled'
+  | 'completed'
+  | 'no_show';
+
+export const ACTIVE_RESERVATION_STATUSES: readonly ApiReservationStatus[] = ['pending', 'availability_checked', 'payment_pending', 'confirmed'];
+
+export const RESERVATION_STATUS_LABELS: Record<ApiReservationStatus, string> = {
+  pending: 'Initiée',
+  availability_checked: 'En attente de confirmation',
+  payment_pending: 'Paiement en attente',
+  confirmed: 'Confirmée',
+  cancelled: 'Annulée',
+  completed: 'Terminée',
+  no_show: 'Non présenté',
+};
+
+/**
+ * Statuses from which each host action is accepted (`PATCH host/reservations/{code}`), to show the
+ * right buttons. `confirm` leads to `confirmed`, or to `payment_pending` when something is due online.
+ * `no_show` also needs the booking day to have come.
+ */
+export const HOST_ACTION_FROM: Record<HostReservationAction, readonly ApiReservationStatus[]> = {
+  confirm: ['pending', 'availability_checked'],
+  cancel: ['pending', 'availability_checked', 'payment_pending', 'confirmed'],
+  no_show: ['confirmed'],
+};
+
+/** Who made a status change. */
+export type StatusActor = 'guest' | 'host' | 'system' | 'payment';
+
+/** One row of a booking's status history (`GET hostReservationEventsPath(code)`). */
+export interface ReservationStatusEvent {
+  id: number;
+  /** null for the creation of the booking. */
+  from_status: ApiReservationStatus | null;
+  to_status: ApiReservationStatus;
+  actor: StatusActor;
+  /** Name of the guest / host user who acted (null for system and payment). */
+  actor_name: string | null;
+  /** e.g. "Paiement non reçu dans le délai de 30 minutes", the venue's cancellation reason. */
+  reason: string | null;
+  /** ISO 8601. */
+  created_at: string;
+}
+
 /** Status shown to guests on both clients. */
 export type ReservationStatus = 'upcoming' | 'completed' | 'cancelled';
 
@@ -326,6 +413,45 @@ export function toReservationStatus(status?: ApiReservationStatus | null): Reser
   if (status === 'cancelled' || status === 'no_show') return 'cancelled';
   if (status === 'completed') return 'completed';
   return 'upcoming';
+}
+
+/**
+ * "Paiement ou garantie" of a room or table:
+ *  - `on_site`  everything is paid at the venue (online methods refused);
+ *  - `prepay`   everything online (a table with nothing to prepay — no pre-order, no supplement — is on site);
+ *  - `deposit`  part online: `deposit_percent` % of the stay, or `deposit_per_guest` FCFA × guests for a table;
+ *  - `choice`   the guest picks: online method → everything online, `on_site` → everything on site.
+ * Rooms default to `choice`, tables to `on_site`.
+ */
+export type PaymentPolicy = 'on_site' | 'prepay' | 'deposit' | 'choice';
+
+export const PAYMENT_POLICY_LABELS: Record<PaymentPolicy, string> = {
+  on_site: 'Paiement sur place',
+  prepay: 'Paiement en ligne à la réservation',
+  deposit: 'Acompte en ligne',
+  choice: 'En ligne ou sur place, au choix',
+};
+
+/** 422 messages on `payment_method` when creating a booking. */
+export const PAYMENT_POLICY_ERRORS = {
+  mustPayOnline: 'Cette offre exige un paiement en ligne.',
+  onSiteOnly: 'Cette offre se règle uniquement sur place.',
+} as const;
+
+/** Payment split of a booking (FCFA, computed by the server; on_site = total − online). */
+export interface ReservationPaymentFields {
+  payment_policy?: PaymentPolicy | null;
+  amount_total?: number;
+  amount_due_online?: number;
+  amount_due_on_site?: number;
+  amount_paid_online?: number;
+  /** ISO 8601: the booking is cancelled if not paid by then (only while `payment_pending`). */
+  payment_deadline?: string | null;
+  /** Reason of the latest status change (expiry, venue's cancellation reason…). */
+  status_reason?: string | null;
+  status_changed_by?: StatusActor | null;
+  /** ISO 8601. */
+  status_changed_at?: string | null;
 }
 
 export interface ApiPayment {
@@ -347,17 +473,30 @@ export function isOnlinePaymentMethod(method?: PaymentMethod | null): method is 
 }
 
 /**
- * Single "Pay" rule for both clients (C7): an upcoming booking whose chosen method is online,
- * with no payment yet or only a failed / cancelled attempt. Pending attempts reuse their checkout
- * page; completed or refunded payments are final.
+ * Single "Pay" rule for both clients: `POST payments` is only accepted while the booking is
+ * `payment_pending` (pass `apiStatus`), with no payment yet or only a failed / cancelled attempt.
+ * Pending attempts reuse their checkout page; completed or refunded payments are final.
+ * Without `apiStatus` (older screens): an upcoming booking whose chosen method is online.
  */
 export function canStartPayment(input: {
   status: ReservationStatus;
   method?: PaymentMethod | null;
   paymentStatus?: PaymentStatus | null;
+  apiStatus?: ApiReservationStatus | null;
 }): boolean {
-  if (input.status !== 'upcoming' || !isOnlinePaymentMethod(input.method)) return false;
+  if (input.apiStatus !== undefined) {
+    if (input.apiStatus !== 'payment_pending') return false;
+  } else if (input.status !== 'upcoming' || !isOnlinePaymentMethod(input.method)) {
+    return false;
+  }
   return input.paymentStatus == null || ['pending', 'failed', 'cancelled'].includes(input.paymentStatus);
+}
+
+/** `POST payments` (hotel and table bookings): the amount is `amount_due_online`, never sent by the client. */
+export interface StartPaymentPayload {
+  booking_code: string;
+  payment_method: OnlinePaymentMethod;
+  return_url?: string;
 }
 
 /** `POST hotel-reservations`: price, code and availability are decided by the server. */
@@ -366,7 +505,11 @@ export interface CreateHotelReservationPayload {
   check_in_date: string;
   check_out_date: string;
   guests: number;
-  /** Stored on the booking (default `on_site`); online methods then go through `POST /payments`. */
+  /**
+   * Checked against the room's `payment_policy` (422 on `payment_method`, see PAYMENT_POLICY_ERRORS).
+   * Required (online) for `prepay` / `deposit`; default `on_site`. When something is due online the
+   * booking is created `payment_pending`: pay through `POST payments` before `payment_deadline`.
+   */
   payment_method?: PaymentMethod;
 }
 
@@ -396,11 +539,17 @@ export interface ApiRestaurantTable {
   min_guests: number | null;
   /** FCFA, per booking. */
   supplement: number | null;
+  /** Default `on_site`. */
+  payment_policy: PaymentPolicy;
+  /** FCFA per guest, set when `payment_policy` is `deposit` (≥ 500). */
+  deposit_per_guest: number | null;
 }
 
 /**
  * `GET restaurants/{id}` → `areas`: ordered main → vip → private, only areas with at least one table.
- * `min_guests` / `supplement` are the smallest non-null values of the area's tables.
+ * `min_guests` / `supplement` are the smallest non-null values of the area's tables;
+ * `payment_policy` is the most restrictive of its tables (prepay > deposit > choice > on_site) and
+ * `deposit_per_guest` the highest.
  */
 export interface ApiRestaurantArea {
   area: DiningArea;
@@ -409,6 +558,8 @@ export interface ApiRestaurantArea {
   max_capacity: number;
   min_guests: number | null;
   supplement: number | null;
+  payment_policy: PaymentPolicy;
+  deposit_per_guest: number | null;
 }
 
 /** Extra fields of `GET restaurants/{id}` for dining areas. */
@@ -430,6 +581,24 @@ export interface HostTableInput {
   /** ≤ capacity. */
   min_guests?: number | null;
   supplement?: number | null;
+  /** Default `on_site`. */
+  payment_policy?: PaymentPolicy;
+  /** FCFA, 500 minimum; required when `payment_policy` is `deposit`. */
+  deposit_per_guest?: number | null;
+}
+
+/** `POST host/hotels/{id}/rooms` (PATCH host/rooms/{id}: every field optional). */
+export interface HostRoomInput {
+  room_number: string;
+  type: string;
+  /** 1–20. */
+  capacity: number;
+  price: number;
+  status?: 'available' | 'maintenance';
+  /** Default `choice`. */
+  payment_policy?: PaymentPolicy;
+  /** 10–90; required when `payment_policy` is `deposit`. */
+  deposit_percent?: number | null;
 }
 
 /**
@@ -445,9 +614,15 @@ export interface CreateTableReservationPayload {
   reservation_date: string;
   reservation_time: string;
   number_of_people: number;
+  /** Checked against the assigned table's `payment_policy` (see CreateHotelReservationPayload). */
+  payment_method?: PaymentMethod;
 }
 
-/** `POST orders` (C3): with `booking_code` the pre-order is attached to that table booking. */
+/**
+ * `POST orders` (C3): with `booking_code` the pre-order is attached to that table booking and its
+ * total is added to the booking's `amount_total` (on site, or online while `payment_pending` for
+ * `prepay` / `choice`: the checkout must then be restarted).
+ */
 export interface CreateOrderPayload {
   booking_code?: string;
   /** Required without `booking_code`; must match the booking's restaurant otherwise. */
@@ -464,7 +639,7 @@ export interface ApiOrder {
   items?: { id: number; quantity: number; price: number | string; menu_item?: { id: number; name: string } | null }[];
 }
 
-export interface ApiHotelReservation {
+export interface ApiHotelReservation extends ReservationPaymentFields {
   id: number;
   booking_code?: string | null;
   room_id?: number;
@@ -481,7 +656,7 @@ export interface ApiHotelReservation {
   payment?: Pick<ApiPayment, 'id' | 'status' | 'payment_method' | 'checkout_url'> | null;
 }
 
-export interface ApiTableReservation {
+export interface ApiTableReservation extends ReservationPaymentFields {
   id: number;
   booking_code?: string | null;
   table_id?: number;
@@ -493,6 +668,9 @@ export interface ApiTableReservation {
   /** Area and supplement (FCFA) as booked; null on bookings made before dining areas. */
   area?: DiningArea | null;
   supplement?: number | null;
+  payment_method?: PaymentMethod;
+  /** Latest non-cancelled payment attempt (deposit or prepayment). */
+  payment?: Pick<ApiPayment, 'id' | 'status' | 'payment_method' | 'checkout_url'> | null;
   table?: {
     id?: number;
     restaurant_id?: number;
@@ -661,6 +839,10 @@ export interface ApiRoom {
   capacity: number;
   price: string | number;
   status: 'available' | 'reserved' | 'maintenance';
+  /** Default `choice`. */
+  payment_policy: PaymentPolicy;
+  /** % of the stay paid online when `payment_policy` is `deposit` (10–90). */
+  deposit_percent: number | null;
 }
 
 export interface ApiMenuItem {
