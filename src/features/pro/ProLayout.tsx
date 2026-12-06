@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ADMIN_URL } from '../../config/urls';
 import { cx } from '../../lib/utils';
 import type { AuthUser } from '../../types';
 
@@ -160,15 +161,15 @@ export function ProLayout({
 
       {/* Bottom quick switchers & logout */}
       <div className="mt-6 flex flex-col gap-1 border-t border-[#E8EEF5] pt-4">
-        {isAdmin ? (
-          <Link
-            to="/admin"
-            onClick={onNavigate}
+        {isAdmin && ADMIN_URL ? (
+          // Separate application with its own login (2FA): plain link to its subdomain.
+          <a
+            href={ADMIN_URL}
             className="flex items-center gap-3 rounded px-3 py-2 text-[13px] font-semibold text-[#64748B] transition-colors hover:bg-[#F7F9FC] hover:text-[#0F172A]"
           >
             <ShieldCheck size={16} className="text-[#94A3B8]" />
             <span>Backoffice Admin</span>
-          </Link>
+          </a>
         ) : null}
         <Link
           to="/compte"

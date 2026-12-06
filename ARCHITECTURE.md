@@ -45,8 +45,26 @@ src/types.ts               Types du domaine
 | `/pro` | Espace Pro : vérification du pass (`POST /reservations/verify`, rôles host/admin) |
 | `*` | Redirection vers `/` |
 
+## Espaces
+| Espace | Application | Chargement | Session |
+|---|---|---|---|
+| Client (`/`, `/compte`) | Site public (`index.html` → `src/main.tsx`, `npm run build` → `dist/`) | Catalogue dans le bundle principal ; `/compte` chargé à la demande (`React.lazy`) | Token public (localStorage) |
+| Pro (`/pro`) | Site public | **Lazy** (`src/app/lazySpaces.tsx`) : le code n'est téléchargé que par les pros | Même session que le client, rôle relu par `GET /me` |
+| Admin | **Application séparée** (`admin/index.html` → `src/admin/main.tsx`, `vite.admin.config.ts`, `npm run dev:admin` port 5174, `npm run build:admin` → `dist-admin/`) | Bundle à part, jamais inclus dans le site public | Session admin dédiée |
+
+- **Admin = déploiement séparé** sur son sous-domaine (ex. `admin.staydine.sn`, `VITE_ADMIN_URL`). Sur le site public,
+  `/admin*` redirige vers `VITE_ADMIN_URL` (sinon « Page introuvable ») ; aucun module admin n'y est importé.
+- **Connexion admin** : `POST /api/admin/auth/login { email, password, totp_code }` → `{ token, user, expires_at }`.
+  La **2FA est obligatoire** (403 `admin_totp_required` : l'activer depuis Mon espace › Sécurité du site public),
+  403 `admin_ip_denied` si l'IP n'est pas autorisée. Déconnexion : `POST /api/admin/auth/logout`.
+- **Token admin** en `sessionStorage` (`staydine_admin_session`, fermé avec l'onglet), déconnexion automatique à
+  `expires_at` et sur 401 `admin_session_required`. Client axios propre (`src/admin/adminApi.ts`) : les pages
+  `src/features/admin/*` passent par `src/api/http.ts`, que l'application admin branche sur ce client au démarrage.
+  Le token du site public n'est jamais partagé.
+- Journal d'audit : `/admin/journal` (`GET /api/admin/audit-logs`, paginé).
+
 ## Espaces personnels & UI/UX
-Les espaces `/compte` (client), `/pro` (host) et `/admin` (admin), leurs gardes (`RequireAuth`, `RequireRole`) et
+Les espaces `/compte` (client), `/pro` (host) et `/admin` (admin, application séparée ci-dessus), leurs gardes (`RequireAuth`, `RequireRole`) et
 `SpaceLayout` sont décrits dans `Staydine/Staydine/ESPACES_PERSONNELS.md`. Écrans, états et vocabulaire des statuts :
 `Staydine/Staydine/UI_UX_PLAN.md`.
 
@@ -68,4 +86,4 @@ puis, au retour, relit `GET /payments/{id}`. Seul ce statut serveur fait foi. Le
 `PAYMENT_ALLOWED_RETURN_PREFIXES` côté GuestHub (ex. `https://staydine.sn/`).
 
 ## Vérifications
-`npm run lint` · `npm run build` (`tsc -b` + Vite)
+`npm run lint` · `npm run build` (`tsc -b` + Vite, site public) · `npm run build:admin` (application admin)

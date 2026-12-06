@@ -5,7 +5,6 @@ import { AddEstablishmentPage } from './components/AddEstablishmentPage';
 import { AuthModal } from './components/AuthModal';
 import { AuthPage, type ActorRole } from './components/AuthPage';
 import { BookingsView } from './components/BookingsViews';
-import { ProScannerView } from './features/pro/ProScanner';
 import { HotelDetailPage } from './components/HotelDetailPage';
 import { HotelRoomsPage } from './components/HotelRoomsPage';
 import { LandingView } from './components/LandingView';
@@ -15,13 +14,11 @@ import { QrPassModal } from './components/QrPassModal';
 import { RestaurantDetailPage } from './components/RestaurantDetailPage';
 import { Alert, Button, ConfirmModal, Container } from './components/ui';
 import { isOnlineMethod, releaseCheckoutWindow } from './api/payments';
-import { AccountSpace } from './features/account/AccountSpace';
-import { FavoritesPage } from './features/account/FavoritesPage';
 import { GoogleOneTap, GoogleSignInButton, GoogleSignInFeedback } from './features/auth/GoogleSignIn';
 import { useGoogleSignIn } from './features/auth/useGoogleSignIn';
 import { disableGoogleAutoSelect, isGoogleSignInConfigured } from './features/auth/googleIdentity';
-import { ProSpace } from './features/pro/ProSpace';
-import { AdminSpace } from './features/admin/AdminSpace';
+import { AccountSpace, FavoritesPage, ProScannerView, ProSpace, SpaceSuspense } from './app/lazySpaces';
+import { AdminRedirect } from './app/AdminRedirect';
 import { buildCancellationMessage } from './features/booking/confirmCancellation';
 import { useAppData, useSession } from './hooks/useAppData';
 import { usePayment } from './hooks/usePayment';
@@ -278,36 +275,33 @@ export default function App() {
   if (location.pathname.startsWith('/pro')) {
     return (
       <>
-        <Routes>
-          <Route
-            path="/pro/*"
-            element={
-              <ProSpace
-                user={user}
-                onUserUpdate={session.updateUser}
-                onLogout={logout}
-                checkIn={<ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />}
-              />
-            }
-          />
-        </Routes>
+        <SpaceSuspense>
+          <Routes>
+            <Route
+              path="/pro/*"
+              element={
+                <ProSpace
+                  user={user}
+                  onUserUpdate={session.updateUser}
+                  onLogout={logout}
+                  checkIn={
+                    <SpaceSuspense>
+                      <ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />
+                    </SpaceSuspense>
+                  }
+                />
+              }
+            />
+          </Routes>
+        </SpaceSuspense>
         {googleUi}
       </>
     );
   }
 
-  if (location.pathname.startsWith('/admin')) {
-    return (
-      <>
-        <Routes>
-          <Route
-            path="/admin/*"
-            element={<AdminSpace user={user} onUserUpdate={session.updateUser} onLogout={logout} />}
-          />
-        </Routes>
-        {googleUi}
-      </>
-    );
+  // The back office is a separate application (admin/ entry, own login with 2FA): never bundled here.
+  if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) {
+    return <AdminRedirect />;
   }
 
   if (location.pathname === '/ajouter-etablissement') {
@@ -399,182 +393,189 @@ export default function App() {
           </Container>
         ) : null}
 
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <LandingView
-                hotels={data.hotels}
-                restaurants={data.restaurants}
-                favorites={favs.favorites}
-                isLoggedIn={Boolean(user)}
-                onToggleFavorite={favs.toggleFavorite}
-                onSelectHotel={openHotel}
-                onSelectRestaurant={openRestaurant}
-                onOpenAuth={openAuth}
-                onAddEstablishment={openAddEstablishment}
-                recentSearches={recent.searches}
-                onRemoveSearch={recent.remove}
-                onClearSearches={recent.clear}
-                onSearchSubmit={({ mode, destination, table }) => {
-                  recent.record({ query: destination, type: mode === 'hotels' ? 'hotel' : 'restaurant' });
-                  setQuery(destination);
-                  if (mode === 'restaurants') setTableSearch(table ?? null);
-                  navigateTo(mode);
-                }}
+        <SpaceSuspense>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <LandingView
+                  hotels={data.hotels}
+                  restaurants={data.restaurants}
+                  favorites={favs.favorites}
+                  isLoggedIn={Boolean(user)}
+                  onToggleFavorite={favs.toggleFavorite}
+                  onSelectHotel={openHotel}
+                  onSelectRestaurant={openRestaurant}
+                  onOpenAuth={openAuth}
+                  onAddEstablishment={openAddEstablishment}
+                  recentSearches={recent.searches}
+                  onRemoveSearch={recent.remove}
+                  onClearSearches={recent.clear}
+                  onSearchSubmit={({ mode, destination, table }) => {
+                    recent.record({ query: destination, type: mode === 'hotels' ? 'hotel' : 'restaurant' });
+                    setQuery(destination);
+                    if (mode === 'restaurants') setTableSearch(table ?? null);
+                    navigateTo(mode);
+                  }}
+                />
+              }
+            />
+            <Route
+              element={
+                <Container>
+                  <Outlet />
+                </Container>
+              }
+            >
+              <Route
+                path="/hotels"
+                element={
+                  <ListingView
+                    mode="hotels"
+                    hotels={data.hotels}
+                    restaurants={data.restaurants}
+                    favorites={favs.favorites}
+                    query={query}
+                    sortBy={sortBy}
+                    onQueryChange={setQuery}
+                    onSortChange={setSortBy}
+                    onToggleFavorite={favs.toggleFavorite}
+                    onSelectHotel={openHotel}
+                    onSelectRestaurant={openRestaurant}
+                  />
+                }
               />
-            }
-          />
-          <Route
-            element={
-              <Container>
-                <Outlet />
-              </Container>
-            }
-          >
-            <Route
-              path="/hotels"
-              element={
-                <ListingView
-                  mode="hotels"
-                  hotels={data.hotels}
-                  restaurants={data.restaurants}
-                  favorites={favs.favorites}
-                  query={query}
-                  sortBy={sortBy}
-                  onQueryChange={setQuery}
-                  onSortChange={setSortBy}
-                  onToggleFavorite={favs.toggleFavorite}
-                  onSelectHotel={openHotel}
-                  onSelectRestaurant={openRestaurant}
-                />
-              }
-            />
-            <Route
-              path="/hotels/:id"
-              element={
-                <HotelRoute
-                  hotels={data.hotels}
-                  favorites={favs.favorites}
-                  onBack={() => navigate('/hotels')}
-                  onViewRooms={(hotelId) => {
-                    navigate(`/hotels/${encodeURIComponent(hotelId)}/chambres`);
-                    scrollToTop();
-                  }}
-                  onToggleFavorite={favs.toggleFavorite}
-                />
-              }
-            />
-            <Route
-              path="/hotels/:id/chambres"
-              element={
-                <HotelRoomsRoute
-                  hotels={data.hotels}
-                  onBackToHotel={(hotelId) => {
-                    navigate(`/hotels/${encodeURIComponent(hotelId)}`);
-                    scrollToTop();
-                  }}
-                  onBooked={handleBooked}
-                  onRequireAuth={requireLogin}
-                />
-              }
-            />
-            <Route
-              path="/restaurants"
-              element={
-                <ListingView
-                  mode="restaurants"
-                  hotels={data.hotels}
-                  restaurants={data.restaurants}
-                  favorites={favs.favorites}
-                  query={query}
-                  sortBy={sortBy}
-                  onQueryChange={setQuery}
-                  onSortChange={setSortBy}
-                  onToggleFavorite={favs.toggleFavorite}
-                  onSelectHotel={openHotel}
-                  onSelectRestaurant={openRestaurant}
-                  tableSearch={tableSearch}
-                  onTableSearchChange={setTableSearch}
-                />
-              }
-            />
-            <Route
-              path="/restaurants/:id"
-              element={
-                <RestaurantRoute
-                  restaurants={data.restaurants}
-                  favorites={favs.favorites}
-                  onBack={() => navigate(-1)}
-                  onToggleFavorite={favs.toggleFavorite}
-                  onBooked={handleBooked}
-                  onRequireAuth={requireLogin}
-                />
-              }
-            />
-            <Route path="/reservations" element={<Navigate to="/compte/reservations" replace />} />
-            <Route
-              path="/compte/*"
-              element={
-                <AccountSpace
-                  user={user}
-                  reservations={data.reservations}
-                  onUserUpdate={session.updateUser}
-                  onAccountDeleted={onAccountDeleted}
-                  favorites={
-                    <FavoritesPage
-                      hotels={data.hotels}
-                      restaurants={data.restaurants}
-                      favorites={favs.favorites}
-                      onToggleFavorite={favs.toggleFavorite}
-                      onOpenHotel={openHotel}
-                      onOpenRestaurant={openRestaurant}
-                      searches={recent.searches}
-                      onPickSearch={(s) => {
-                        setQuery(s.query);
-                        navigateTo(s.type === 'restaurant' ? 'restaurants' : 'hotels');
-                      }}
-                      onRemoveSearch={recent.remove}
-                      onClearSearches={recent.clear}
-                    />
-                  }
-                  bookings={
-                    <BookingsView
-                      reservations={data.reservations}
-                      syncing={data.syncingBookings}
-                      cancelError={cancelError}
-                      onDismissCancelError={() => setCancelError('')}
-                      onCancel={async (id) => {
-                        const reservation = data.reservations.find((r) => r.id === id);
-                        if (!reservation) return;
-                        setCancelError('');
-                        const message = await buildCancellationMessage(reservation);
-                        setPendingCancel({ reservation, message });
-                      }}
-                      onShowPass={showPass}
-                      paymentBusyId={payments.busyId}
-                      onPay={payments.start}
-                      onRefreshPayment={payments.refresh}
-                    />
-                  }
-                />
-              }
-            />
-            <Route
-              path="/pro/*"
-              element={
-                <ProSpace
-                  user={user}
-                  onUserUpdate={session.updateUser}
-                  onLogout={logout}
-                  checkIn={<ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />}
-                />
-              }
-            />
-            <Route path="/admin/*" element={<AdminSpace user={user} onUserUpdate={session.updateUser} onLogout={logout} />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
+              <Route
+                path="/hotels/:id"
+                element={
+                  <HotelRoute
+                    hotels={data.hotels}
+                    favorites={favs.favorites}
+                    onBack={() => navigate('/hotels')}
+                    onViewRooms={(hotelId) => {
+                      navigate(`/hotels/${encodeURIComponent(hotelId)}/chambres`);
+                      scrollToTop();
+                    }}
+                    onToggleFavorite={favs.toggleFavorite}
+                  />
+                }
+              />
+              <Route
+                path="/hotels/:id/chambres"
+                element={
+                  <HotelRoomsRoute
+                    hotels={data.hotels}
+                    onBackToHotel={(hotelId) => {
+                      navigate(`/hotels/${encodeURIComponent(hotelId)}`);
+                      scrollToTop();
+                    }}
+                    onBooked={handleBooked}
+                    onRequireAuth={requireLogin}
+                  />
+                }
+              />
+              <Route
+                path="/restaurants"
+                element={
+                  <ListingView
+                    mode="restaurants"
+                    hotels={data.hotels}
+                    restaurants={data.restaurants}
+                    favorites={favs.favorites}
+                    query={query}
+                    sortBy={sortBy}
+                    onQueryChange={setQuery}
+                    onSortChange={setSortBy}
+                    onToggleFavorite={favs.toggleFavorite}
+                    onSelectHotel={openHotel}
+                    onSelectRestaurant={openRestaurant}
+                    tableSearch={tableSearch}
+                    onTableSearchChange={setTableSearch}
+                  />
+                }
+              />
+              <Route
+                path="/restaurants/:id"
+                element={
+                  <RestaurantRoute
+                    restaurants={data.restaurants}
+                    favorites={favs.favorites}
+                    onBack={() => navigate(-1)}
+                    onToggleFavorite={favs.toggleFavorite}
+                    onBooked={handleBooked}
+                    onRequireAuth={requireLogin}
+                  />
+                }
+              />
+              <Route path="/reservations" element={<Navigate to="/compte/reservations" replace />} />
+              <Route
+                path="/compte/*"
+                element={
+                  <AccountSpace
+                    user={user}
+                    reservations={data.reservations}
+                    onUserUpdate={session.updateUser}
+                    onAccountDeleted={onAccountDeleted}
+                    favorites={
+                      <SpaceSuspense>
+                        <FavoritesPage
+                          hotels={data.hotels}
+                          restaurants={data.restaurants}
+                          favorites={favs.favorites}
+                          onToggleFavorite={favs.toggleFavorite}
+                          onOpenHotel={openHotel}
+                          onOpenRestaurant={openRestaurant}
+                          searches={recent.searches}
+                          onPickSearch={(s) => {
+                            setQuery(s.query);
+                            navigateTo(s.type === 'restaurant' ? 'restaurants' : 'hotels');
+                          }}
+                          onRemoveSearch={recent.remove}
+                          onClearSearches={recent.clear}
+                        />
+                      </SpaceSuspense>
+                    }
+                    bookings={
+                      <BookingsView
+                        reservations={data.reservations}
+                        syncing={data.syncingBookings}
+                        cancelError={cancelError}
+                        onDismissCancelError={() => setCancelError('')}
+                        onCancel={async (id) => {
+                          const reservation = data.reservations.find((r) => r.id === id);
+                          if (!reservation) return;
+                          setCancelError('');
+                          const message = await buildCancellationMessage(reservation);
+                          setPendingCancel({ reservation, message });
+                        }}
+                        onShowPass={showPass}
+                        paymentBusyId={payments.busyId}
+                        onPay={payments.start}
+                        onRefreshPayment={payments.refresh}
+                      />
+                    }
+                  />
+                }
+              />
+              <Route
+                path="/pro/*"
+                element={
+                  <ProSpace
+                    user={user}
+                    onUserUpdate={session.updateUser}
+                    onLogout={logout}
+                    checkIn={
+                      <SpaceSuspense>
+                        <ProScannerView reservations={data.reservations} onCheckedIn={data.markCheckedIn} />
+                      </SpaceSuspense>
+                    }
+                  />
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </SpaceSuspense>
       </main>
 
       <SiteFooter
