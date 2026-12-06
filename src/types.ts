@@ -18,6 +18,49 @@ export type {
 
 export type VenueKind = 'hotel' | 'restaurant';
 
+/*
+ * Payment / guarantee rules (GuestHub, not yet in the shared contract: typed here).
+ */
+
+/** Detailed booking status sent by GuestHub (`ReservationStatus` above is the simplified guest view). */
+export type BookingState =
+  | 'pending'
+  /** Availability checked: the venue still has to confirm. */
+  | 'availability_checked'
+  /** The guest must pay online before `payment_deadline`, otherwise the booking is auto-cancelled. */
+  | 'payment_pending'
+  | 'confirmed'
+  | 'cancelled'
+  | 'completed'
+  | 'no_show';
+
+/** How an offer (room, table, dining area) is paid: on site, fully online, deposit online, or guest's choice. */
+export type PaymentPolicy = 'on_site' | 'prepay' | 'deposit' | 'choice';
+
+/** Payment rule of an offer. Rooms use `depositPercent` (10–90), tables `depositPerGuest` (FCFA ≥ 500). */
+export interface OfferPaymentRule {
+  policy: PaymentPolicy;
+  depositPercent?: number | null;
+  depositPerGuest?: number | null;
+}
+
+/** Amounts computed by GuestHub for a booking (FCFA). */
+export interface BookingAmounts {
+  total?: number;
+  dueOnline?: number;
+  dueOnSite?: number;
+  paidOnline?: number;
+}
+
+/** One entry of GET host/reservations/{bookingCode}/events. */
+export interface ReservationEvent {
+  from_status: BookingState | null;
+  to_status: BookingState;
+  actor: string | null;
+  reason: string | null;
+  created_at: string;
+}
+
 export interface ReservationPayment {
   /** GuestHub payment id (absent when the payment could not be created). */
   id?: number;
@@ -41,6 +84,9 @@ export interface RoomType {
   description?: string;
   amenities?: string[];
   virtualTourUrl?: string;
+  /** Undefined when GuestHub does not send it (older API): every method is offered. */
+  paymentPolicy?: PaymentPolicy;
+  depositPercent?: number | null;
 }
 
 /** Dining area of a restaurant (main room, VIP room, private room). */
@@ -57,6 +103,9 @@ export interface DiningArea {
   minGuests: number | null;
   /** FCFA, paid on site. */
   supplement: number | null;
+  paymentPolicy?: PaymentPolicy;
+  /** FCFA per guest, paid online (deposit / prepay). */
+  depositPerGuest?: number | null;
 }
 
 /** A bookable restaurant table, in the area it belongs to. */
@@ -176,6 +225,14 @@ export interface Reservation {
   payment?: ReservationPayment;
   specialRequests?: string;
   status: ReservationStatus;
+  /** Detailed GuestHub status (absent on bookings cached before it existed). */
+  state?: BookingState;
+  paymentPolicy?: PaymentPolicy;
+  amounts?: BookingAmounts;
+  /** ISO time before which a `payment_pending` booking must be paid. */
+  paymentDeadline?: string | null;
+  /** Reason of the last status change (e.g. cancellation), when GuestHub sends it. */
+  statusReason?: string;
   createdAt: string;
 }
 
@@ -188,6 +245,8 @@ export interface RestaurantTable {
   description: string | null;
   min_guests: number | null;
   supplement: number | null;
+  payment_policy?: PaymentPolicy;
+  deposit_per_guest?: number | null;
 }
 
 /** A table as the host manages it (host/restaurants/{id}/tables). */
@@ -204,6 +263,8 @@ export interface HostTableInput {
   description: string | null;
   min_guests: number | null;
   supplement: number | null;
+  payment_policy?: PaymentPolicy;
+  deposit_per_guest?: number | null;
 }
 
 export type ReviewDraft = Omit<ReviewItem, 'id' | 'date'>;

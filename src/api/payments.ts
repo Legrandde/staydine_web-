@@ -3,6 +3,7 @@ import { BookingError } from './bookings';
 import { canStartPayment, ENDPOINTS, isOnlinePaymentMethod } from '../shared/apiContract';
 import type { ApiPayment, OnlinePaymentMethod } from '../shared/apiContract';
 import type { PaymentMethod, PaymentStatus, Reservation } from '../types';
+import { awaitsPayment } from '../lib/paymentPolicy';
 
 export type { OnlinePaymentMethod } from '../shared/apiContract';
 /** GuestHub `POST /payments` and `GET /payments/{id}` payload (shared contract). */
@@ -24,6 +25,11 @@ export function paymentMethodOf(res: Reservation): PaymentMethod | undefined {
 
 /** True when an online payment can be (re)started for this server booking (shared rule, C7). */
 export function canPayOnline(res: Reservation): boolean {
+  // Bookings under a payment rule are paid only while `payment_pending` (before the deadline):
+  // never while the venue still has to confirm, nor once confirmed or cancelled.
+  if (res.paymentPolicy || res.state === 'payment_pending' || res.state === 'availability_checked') {
+    if (!awaitsPayment(res)) return false;
+  }
   return (
     Boolean(res.serverId) &&
     canStartPayment({ status: res.status, method: paymentMethodOf(res), paymentStatus: res.payment?.status })

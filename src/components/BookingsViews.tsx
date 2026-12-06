@@ -7,12 +7,7 @@ import type { ApiOrder } from '../shared/apiContract';
 import type { Reservation } from '../types';
 import { PaymentActions, PaymentBadge } from './PaymentStatus';
 import { Alert, Badge, Button, Chip, Input, SectionHeader } from './ui';
-
-const STATUS_LABEL: Record<Reservation['status'], string> = {
-  upcoming: 'À venir',
-  completed: 'Check-in validé',
-  cancelled: 'Annulée',
-};
+import { BookingAmountLines, BookingStateBadge, BookingStateNotice, PaymentDue } from '../features/booking/BookingStatus';
 
 type BookingFilter = 'all' | 'upcoming' | 'completed' | 'cancelled';
 
@@ -117,9 +112,7 @@ export function BookingsView({
                       <h2 className="text-lg font-extrabold tracking-[-0.015em] text-ink">
                         {item.venueName}
                       </h2>
-                      <Badge tone={item.status === 'cancelled' ? 'danger' : 'ok'}>
-                        {STATUS_LABEL[item.status]}
-                      </Badge>
+                      <BookingStateBadge reservation={item} />
                       <PaymentBadge reservation={item} />
                     </div>
 
@@ -153,12 +146,15 @@ export function BookingsView({
                     ) : null}
                   </div>
 
-                  <PaymentActions
-                    reservation={item}
-                    busy={paymentBusyId === item.id}
-                    onPay={onPay}
-                    onRefresh={onRefreshPayment}
-                  />
+                  <BookingStateNotice reservation={item} />
+                  <PaymentDue reservation={item}>
+                    <PaymentActions
+                      reservation={item}
+                      busy={paymentBusyId === item.id}
+                      onPay={onPay}
+                      onRefresh={onRefreshPayment}
+                    />
+                  </PaymentDue>
                 </div>
 
                 {/* Right Ticket Stub */}
@@ -169,8 +165,11 @@ export function BookingsView({
                       {item.code}
                     </div>
                     <div className="mt-1.5 text-base font-extrabold text-ink">
-                      {item.totalPrice ? formatFCFA(item.totalPrice) : 'Sur place'}
+                      {item.amounts?.total || item.totalPrice
+                        ? formatFCFA(item.amounts?.total || item.totalPrice || 0)
+                        : 'Sur place'}
                     </div>
+                    <BookingAmountLines reservation={item} className="mt-1 flex flex-col gap-0.5 text-xs text-ink-secondary lg:items-end" />
                   </div>
 
                   {item.status === 'upcoming' ? (

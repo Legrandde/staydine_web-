@@ -1,10 +1,11 @@
-﻿import { AlertTriangle, CheckCircle2, Download } from 'lucide-react';
+﻿import { AlertTriangle, Download } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { formatFCFA, themeColor } from '../lib/utils';
 import type { Reservation } from '../types';
 import { PaymentActions, PaymentBadge } from './PaymentStatus';
-import { Alert, Badge, Button, Modal } from './ui';
+import { Alert, Button, Modal } from './ui';
+import { BookingAmountLines, BookingStateBadge, BookingStateNotice, PaymentDue } from '../features/booking/BookingStatus';
 
 function InfoTile({ label, value }: { label: string; value: string }) {
   return (
@@ -79,9 +80,7 @@ export function QrPassModal({
     >
       <div className="flex flex-col items-center gap-3.5 pt-3 pb-5 text-center">
         <div className="flex flex-wrap justify-center gap-2">
-          <Badge>
-            <CheckCircle2 size={14} /> Confirmée
-          </Badge>
+          <BookingStateBadge reservation={reservation} />
           <PaymentBadge reservation={reservation} />
         </div>
         <div className="inline-block rounded border border-line bg-surface p-3.5">
@@ -97,6 +96,8 @@ export function QrPassModal({
         </div>
       </div>
 
+      <BookingStateNotice reservation={reservation} className="mb-[18px]" />
+
       {reservation.notice ? (
         <Alert tone="danger" className="mb-[18px]">
           <AlertTriangle size={15} className="shrink-0" /> {reservation.notice}
@@ -109,9 +110,18 @@ export function QrPassModal({
         <InfoTile label="Convives" value={`${reservation.guests} pers.`} />
         <InfoTile
           label="Montant"
-          value={reservation.totalPrice ? formatFCFA(reservation.totalPrice) : 'Sur place'}
+          value={
+            reservation.amounts?.total || reservation.totalPrice
+              ? formatFCFA(reservation.amounts?.total || reservation.totalPrice || 0)
+              : 'Sur place'
+          }
         />
       </div>
+
+      <BookingAmountLines
+        reservation={reservation}
+        className="mb-4 flex flex-col gap-1 rounded border border-line bg-canvas p-3.5 text-xs text-ink-secondary"
+      />
 
       {!isHotel && (reservation.tableName || reservation.areaLabel || reservation.supplement || reservation.preOrderItems?.length) ? (
         <div className="mb-4 rounded border border-line bg-canvas p-3.5 text-sm">
@@ -153,13 +163,15 @@ export function QrPassModal({
         </div>
       ) : null}
 
-      <PaymentActions
-        reservation={reservation}
-        busy={paymentBusy}
-        onPay={onPay}
-        onRefresh={onRefreshPayment}
-        className="mb-3"
-      />
+      <PaymentDue reservation={reservation} className="mb-3">
+        <PaymentActions
+          reservation={reservation}
+          busy={paymentBusy}
+          onPay={onPay}
+          onRefresh={onRefreshPayment}
+          className="mb-3"
+        />
+      </PaymentDue>
 
       <div className="flex gap-2.5">
         <Button variant="linen" className="flex-1" onClick={handleDownload}>

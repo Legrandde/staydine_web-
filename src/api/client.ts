@@ -3,6 +3,7 @@ import { API_TIMEOUT_MS, ENDPOINTS, normalizeBaseUrl, toApiError } from '../shar
 import type { AccountExport, ApiOpening, ApiVerifyResponse } from '../shared/apiContract';
 import type { AuthUser, DiningArea, Hotel, MenuItem, Restaurant, RestaurantTable, RoomType } from '../types';
 import { mapArea, mapTable } from '../lib/areas';
+import { toPaymentPolicy } from '../lib/paymentPolicy';
 import { pointOf } from '../lib/geo';
 
 export { ApiError, isApiErrorKind, toApiError } from '../shared/apiContract';
@@ -75,6 +76,8 @@ function mapRoom(raw: Raw): RoomType {
     pricePerNight: Number(raw.price) || 0,
     breakfastIncluded: false,
     image: imageOf(raw),
+    paymentPolicy: toPaymentPolicy(raw.payment_policy),
+    depositPercent: raw.deposit_percent != null ? Number(raw.deposit_percent) : null,
   };
 }
 

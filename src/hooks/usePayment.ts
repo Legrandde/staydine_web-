@@ -49,6 +49,8 @@ export function usePayment(patchReservations: PatchReservations) {
       patchReservations(match, (r) => ({
         ...r,
         notice: undefined,
+        // Paid → GuestHub confirms the booking (refreshed on the next sync).
+        state: dto.status === 'completed' && r.state === 'payment_pending' ? 'confirmed' : r.state,
         payment: {
           id: dto.id,
           method: dto.payment_method,

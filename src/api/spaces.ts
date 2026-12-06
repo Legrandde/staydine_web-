@@ -37,7 +37,7 @@ import type {
   VenueReview,
   VenueReviewsResponse,
 } from '../shared/apiContract';
-import type { HostVenues, MeResponse } from '../types';
+import type { HostVenues, MeResponse, PaymentPolicy, ReservationEvent } from '../types';
 
 /* Personal spaces API. The server decides the role and the spaces; never trust the local copy. */
 
@@ -79,6 +79,14 @@ export async function fetchHostReservations(filters: HostReservationFilters = {}
 export async function hostReservationAction(code: string, action: HostReservationAction, reason?: string) {
   const body = { action, ...(reason ? { reason } : {}) };
   return (await api.patch<{ data: HostReservation }>(`${ENDPOINTS.hostReservations}/${encodeURIComponent(code)}`, body)).data.data;
+}
+
+/** GET /host/reservations/{code}/events — status history, oldest first. */
+export async function fetchReservationEvents(code: string): Promise<ReservationEvent[]> {
+  const { data } = await api.get<{ data: ReservationEvent[] } | ReservationEvent[]>(
+    `${ENDPOINTS.hostReservations}/${encodeURIComponent(code)}/events`
+  );
+  return Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
 }
 
 /* ------------------------------------------------------------------ Client: notification center */
@@ -127,14 +135,29 @@ export async function fetchHostVenueDetail(type: 'hotels' | 'restaurants', id: n
   return (await api.get<HostVenueDetail>(HOST_CATALOG.venue(type, id))).data;
 }
 
-type RoomInput = { room_number?: string; type?: string; capacity?: number; price?: number; status?: 'available' | 'maintenance' };
+/** A room as the host manages it, with its payment rule (not yet in the shared contract). */
+export type HostRoom = ApiRoom & { payment_policy?: PaymentPolicy | null; deposit_percent?: number | null };
 
-export async function createRoom(hotelId: number, room: Required<Omit<RoomInput, 'status'>>) {
-  return (await api.post<{ data: ApiRoom }>(HOST_CATALOG.rooms(hotelId), room)).data.data;
+type RoomInput = {
+  room_number?: string;
+  type?: string;
+  capacity?: number;
+  price?: number;
+  status?: 'available' | 'maintenance';
+  payment_policy?: PaymentPolicy;
+  /** 10–90, only with `deposit`. */
+  deposit_percent?: number | null;
+};
+
+export async function createRoom(
+  hotelId: number,
+  room: Required<Pick<RoomInput, 'room_number' | 'type' | 'capacity' | 'price'>> & RoomInput
+) {
+  return (await api.post<{ data: HostRoom }>(HOST_CATALOG.rooms(hotelId), room)).data.data;
 }
 
 export async function updateRoom(roomId: number, patch: RoomInput) {
-  return (await api.patch<{ data: ApiRoom }>(HOST_CATALOG.room(roomId), patch)).data.data;
+  return (await api.patch<{ data: HostRoom }>(HOST_CATALOG.room(roomId), patch)).data.data;
 }
 
 export async function fetchPlanning(hotelId: number, from?: string, to?: string) {

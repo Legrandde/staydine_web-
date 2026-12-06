@@ -1,9 +1,12 @@
-import { BedDouble, Phone, UtensilsCrossed, Users } from 'lucide-react';
+import { BedDouble, History, Phone, UtensilsCrossed, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Alert, Badge, Button, Field, Input, Modal } from '../../components/ui';
 import { cx, formatFCFA } from '../../lib/utils';
-import type { ApiReservationStatus, HostReservation } from '../../shared/apiContract';
+import type { HostReservation } from '../../shared/apiContract';
+import { toBookingState, type ApiPaymentFields } from '../../lib/paymentPolicy';
+import type { BookingState } from '../../types';
 import { useHostReservations, type ReservationTab } from './useHostReservations';
+import { ReservationHistoryModal } from './ReservationHistoryModal';
 
 const TABS: { id: ReservationTab; label: string }[] = [
   { id: 'upcoming', label: 'À venir' },
@@ -13,13 +16,24 @@ const TABS: { id: ReservationTab; label: string }[] = [
 ];
 
 /** Status vocabulary shared with the mobile app (UI_UX_PLAN.md §3). */
-const STATUS: Record<ApiReservationStatus, { label: string; tone: 'ok' | 'warning' | 'danger' | 'subtle' }> = {
+const STATUS: Record<BookingState, { label: string; tone: 'ok' | 'warning' | 'danger' | 'subtle' }> = {
   pending: { label: 'En attente', tone: 'warning' },
+  availability_checked: { label: 'À confirmer', tone: 'warning' },
+  payment_pending: { label: 'Paiement attendu', tone: 'warning' },
   confirmed: { label: 'Confirmée', tone: 'ok' },
   completed: { label: 'Arrivé·e', tone: 'subtle' },
   cancelled: { label: 'Annulée', tone: 'subtle' },
   no_show: { label: 'Non présenté', tone: 'danger' },
 };
+
+/** States the host can still act on (confirm / cancel / no-show). */
+const ACTIVE: BookingState[] = ['pending', 'availability_checked', 'payment_pending', 'confirmed'];
+const CONFIRMABLE: BookingState[] = ['pending', 'availability_checked'];
+
+/** Payment amounts GuestHub adds to the rows (not yet in the shared contract). */
+type Amounts = Pick<ApiPaymentFields, 'amount_paid_online' | 'amount_due_on_site' | 'payment_deadline'>;
+
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 const PAYMENT: Record<string, string> = { completed: 'Payé', pending: 'Paiement en cours', failed: 'Paiement échoué', refunded: 'Remboursé' };
 
@@ -35,16 +49,21 @@ function ReservationCard({
   onConfirm,
   onCancel,
   onNoShow,
+  onHistory,
 }: {
-  r: HostReservation;
+  r: HostReservation & Amounts;
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   onNoShow: () => void;
+  onHistory: () => void;
 }) {
-  const active = r.status === 'pending' || r.status === 'confirmed';
+  const state = toBookingState(r.status) ?? 'confirmed';
+  const active = ACTIVE.includes(state);
   const started = r.starts_at <= today();
-  const status = STATUS[r.status] ?? STATUS.confirmed;
+  const status = STATUS[state];
+  const paidOnline = Number(r.amount_paid_online) || 0;
+  const dueOnSite = Number(r.amount_due_on_site) || 0;
   return (
     <article className="rounded border border-line bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -79,26 +98,32 @@ function ReservationCard({
         ) : null}
         <span>Réf. {r.booking_code}</span>
         {r.total_price ? <span>{formatFCFA(r.total_price)}</span> : null}
+        {paidOnline ? <span>Payé en ligne {formatFCFA(paidOnline)}</span> : null}
+        {dueOnSite ? <span>Sur place {formatFCFA(dueOnSite)}</span> : null}
+        {state === 'payment_pending' && r.payment_deadline ? <span>Paiement avant {hhmm(r.payment_deadline)}</span> : null}
       </div>
       {r.status_reason ? <p className="mt-2 text-xs text-ink-secondary">Motif : {r.status_reason}</p> : null}
 
-      {active ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {r.status === 'pending' ? (
-            <Button onClick={onConfirm} disabled={busy}>
-              Confirmer
-            </Button>
-          ) : null}
-          {started ? (
-            <Button variant="outline" onClick={onNoShow} disabled={busy}>
-              Non présenté
-            </Button>
-          ) : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {active && CONFIRMABLE.includes(state) ? (
+          <Button onClick={onConfirm} disabled={busy}>
+            Confirmer
+          </Button>
+        ) : null}
+        {active && started ? (
+          <Button variant="outline" onClick={onNoShow} disabled={busy}>
+            Non présenté
+          </Button>
+        ) : null}
+        {active ? (
           <Button variant="danger" onClick={onCancel} disabled={busy}>
             Annuler
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+        <Button variant="ghost" onClick={onHistory}>
+          <History size={15} aria-hidden="true" /> Historique
+        </Button>
+      </div>
     </article>
   );
 }
@@ -127,6 +152,7 @@ function CancelDialog({ code, onClose, onSubmit }: { code: string; onClose: () =
 export function ProReservationsPage() {
   const s = useHostReservations();
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [history, setHistory] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-4">
@@ -181,10 +207,13 @@ export function ProReservationsPage() {
               onConfirm={() => void s.act(r.booking_code, 'confirm')}
               onNoShow={() => void s.act(r.booking_code, 'no_show')}
               onCancel={() => setCancelling(r.booking_code)}
+              onHistory={() => setHistory(r.booking_code)}
             />
           ))}
         </div>
       )}
+
+      {history ? <ReservationHistoryModal code={history} onClose={() => setHistory(null)} /> : null}
 
       {cancelling ? (
         <CancelDialog

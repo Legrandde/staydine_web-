@@ -1,13 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { extractError } from '../../../api/client';
-import { createRoom, updateRoom } from '../../../api/spaces';
+import { createRoom, updateRoom, type HostRoom } from '../../../api/spaces';
 import { Alert, Badge, Button, Field, Input } from '../../../components/ui';
 import { formatFCFA } from '../../../lib/utils';
-import type { ApiRoom } from '../../../shared/apiContract';
+import { describeRule, policyPayload, toPaymentPolicy } from '../../../lib/paymentPolicy';
+import type { PaymentPolicy } from '../../../types';
+import { PaymentPolicyFields } from './PaymentPolicyFields';
 
-function RoomRow({ room, onSaved }: { room: ApiRoom; onSaved: (room: ApiRoom) => void }) {
+const policyOf = (room: HostRoom): PaymentPolicy => toPaymentPolicy(room.payment_policy) ?? 'on_site';
+const percentOf = (room: HostRoom) => (room.deposit_percent != null ? String(room.deposit_percent) : '30');
+
+function RoomRow({ room, onSaved }: { room: HostRoom; onSaved: (room: HostRoom) => void }) {
   const [price, setPrice] = useState(String(Number(room.price)));
   const [capacity, setCapacity] = useState(String(room.capacity));
+  const [policy, setPolicy] = useState<PaymentPolicy>(policyOf(room));
+  const [percent, setPercent] = useState(percentOf(room));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const maintenance = room.status === 'maintenance';
@@ -24,7 +31,12 @@ function RoomRow({ room, onSaved }: { room: ApiRoom; onSaved: (room: ApiRoom) =>
     }
   };
 
-  const dirty = Number(price) !== Number(room.price) || Number(capacity) !== room.capacity;
+  const rule = policyPayload('percent', policy, percent);
+  const dirty =
+    Number(price) !== Number(room.price) ||
+    Number(capacity) !== room.capacity ||
+    policy !== policyOf(room) ||
+    (rule.deposit_percent ?? null) !== (policy === 'deposit' ? (room.deposit_percent ?? null) : null);
 
   return (
     <article className="rounded border border-line bg-surface p-4">
@@ -42,7 +54,7 @@ function RoomRow({ room, onSaved }: { room: ApiRoom; onSaved: (room: ApiRoom) =>
           <Input type="number" min={1} max={20} value={capacity} onChange={(e) => setCapacity(e.target.value)} />
         </Field>
         <div className="mb-3.5 flex gap-2">
-          <Button disabled={!dirty || busy} onClick={() => void save({ price: Number(price), capacity: Number(capacity) })}>
+          <Button disabled={!dirty || busy} onClick={() => void save({ price: Number(price), capacity: Number(capacity), ...rule })}>
             Enregistrer
           </Button>
           <Button variant="outline" disabled={busy} onClick={() => void save({ status: maintenance ? 'available' : 'maintenance' })}>
@@ -50,25 +62,40 @@ function RoomRow({ room, onSaved }: { room: ApiRoom; onSaved: (room: ApiRoom) =>
           </Button>
         </div>
       </div>
-      <p className="text-xs text-ink-muted">Prix actuel : {formatFCFA(Number(room.price))} / nuit</p>
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <PaymentPolicyFields kind="percent" policy={policy} amount={percent} onPolicy={setPolicy} onAmount={setPercent} />
+      </div>
+      <p className="text-xs text-ink-muted">
+        Prix actuel : {formatFCFA(Number(room.price))} / nuit ·{' '}
+        {describeRule({ policy: policyOf(room), depositPercent: room.deposit_percent }, 0, 1)}
+      </p>
       {error ? <Alert tone="danger" className="mt-2">{error}</Alert> : null}
     </article>
   );
 }
 
-function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: ApiRoom) => void }) {
-  const [form, setForm] = useState({ room_number: '', type: '', capacity: '2', price: '' });
+function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: HostRoom) => void }) {
+  const empty = { room_number: '', type: '', capacity: '2', price: '', policy: 'on_site' as PaymentPolicy, percent: '30' };
+  const [form, setForm] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k: Exclude<keyof typeof form, 'policy'>) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError('');
     try {
-      onAdded(await createRoom(hotelId, { room_number: form.room_number.trim(), type: form.type.trim(), capacity: Number(form.capacity), price: Number(form.price) }));
-      setForm({ room_number: '', type: '', capacity: '2', price: '' });
+      onAdded(
+        await createRoom(hotelId, {
+          room_number: form.room_number.trim(),
+          type: form.type.trim(),
+          capacity: Number(form.capacity),
+          price: Number(form.price),
+          ...policyPayload('percent', form.policy, form.percent),
+        })
+      );
+      setForm(empty);
     } catch (err) {
       setError(extractError(err, 'Ajout impossible.'));
     } finally {
@@ -85,6 +112,15 @@ function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: Ap
         <Field label="Capacité"><Input type="number" min={1} max={20} value={form.capacity} onChange={(e) => set('capacity')(e.target.value)} required /></Field>
         <Field label="Prix / nuit"><Input type="number" min={0} value={form.price} onChange={(e) => set('price')(e.target.value)} required /></Field>
       </div>
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <PaymentPolicyFields
+          kind="percent"
+          policy={form.policy}
+          amount={form.percent}
+          onPolicy={(policy) => setForm((f) => ({ ...f, policy }))}
+          onAmount={set('percent')}
+        />
+      </div>
       {error ? <Alert tone="danger" className="mb-3">{error}</Alert> : null}
       <Button type="submit" variant="secondary" disabled={busy}>
         {busy ? 'Ajout…' : 'Ajouter la chambre'}
@@ -94,7 +130,7 @@ function AddRoomForm({ hotelId, onAdded }: { hotelId: number; onAdded: (room: Ap
 }
 
 /** Rooms of a hotel: price, capacity, maintenance, and new rooms. */
-export function RoomsPanel({ hotelId, rooms, onChange }: { hotelId: number; rooms: ApiRoom[]; onChange: (rooms: ApiRoom[]) => void }) {
+export function RoomsPanel({ hotelId, rooms, onChange }: { hotelId: number; rooms: HostRoom[]; onChange: (rooms: HostRoom[]) => void }) {
   return (
     <div className="flex flex-col gap-3">
       {rooms.length === 0 ? <p className="text-sm text-ink-secondary">Aucune chambre pour l’instant.</p> : null}

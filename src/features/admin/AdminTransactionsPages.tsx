@@ -8,8 +8,10 @@ import type { AdminPaymentsResponse, AdminReservation, ApiReservationStatus, Pay
 
 const BOOKING_STATUS: Record<ApiReservationStatus, string> = {
   pending: 'En attente',
+  availability_checked: 'À confirmer',
+  payment_pending: 'Paiement attendu',
   confirmed: 'Confirmée',
-  completed: 'Arrivé·e',
+  completed: 'Terminée',
   cancelled: 'Annulée',
   no_show: 'Non présenté',
 };

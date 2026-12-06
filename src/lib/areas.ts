@@ -1,4 +1,5 @@
 import type { DiningArea, DiningAreaKind, RestaurantTable } from '../types';
+import { toPaymentPolicy } from './paymentPolicy';
 
 /** Dining areas in display order (same order as GuestHub). */
 export const AREA_ORDER: DiningAreaKind[] = ['main', 'vip', 'private'];
@@ -42,6 +43,8 @@ export function mapTable(raw: Raw): RestaurantTable {
     description: optionalText(raw.description),
     min_guests: optionalInt(raw.min_guests),
     supplement: optionalInt(raw.supplement),
+    payment_policy: toPaymentPolicy(raw.payment_policy),
+    deposit_per_guest: optionalInt(raw.deposit_per_guest),
   };
 }
 
@@ -55,6 +58,8 @@ export function mapArea(raw: Raw): DiningArea {
     maxCapacity: Number(raw.max_capacity) || 0,
     minGuests: optionalInt(raw.min_guests),
     supplement: optionalInt(raw.supplement),
+    paymentPolicy: toPaymentPolicy(raw.payment_policy),
+    depositPerGuest: optionalInt(raw.deposit_per_guest),
   };
 }
 

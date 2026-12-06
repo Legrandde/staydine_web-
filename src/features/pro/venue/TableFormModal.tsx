@@ -3,10 +3,16 @@ import { extractError } from '../../../api/client';
 import { createHostTable, updateHostTable } from '../../../api/tables';
 import { Alert, Button, Field, Input, Modal, Select } from '../../../components/ui';
 import { AREA_DEFAULT_LABELS, AREA_ORDER, toAreaKind } from '../../../lib/areas';
-import type { DiningAreaKind, HostTable, HostTableInput } from '../../../types';
+import { policyPayload } from '../../../lib/paymentPolicy';
+import type { DiningAreaKind, HostTable, HostTableInput, PaymentPolicy } from '../../../types';
+import { PaymentPolicyFields } from './PaymentPolicyFields';
 
-type Form = Record<'table_number' | 'capacity' | 'label' | 'description' | 'min_guests' | 'supplement', string> & {
+type Form = Record<
+  'table_number' | 'capacity' | 'label' | 'description' | 'min_guests' | 'supplement' | 'deposit_per_guest',
+  string
+> & {
   area: DiningAreaKind;
+  payment_policy: PaymentPolicy;
 };
 
 const text = (v: string | number | null | undefined) => (v == null ? '' : String(v));
@@ -20,6 +26,8 @@ function toForm(table: HostTable | null): Form {
     description: text(table?.description),
     min_guests: text(table?.min_guests),
     supplement: text(table?.supplement),
+    payment_policy: table?.payment_policy ?? 'on_site',
+    deposit_per_guest: text(table?.deposit_per_guest),
   };
 }
 
@@ -33,6 +41,7 @@ function toInput(form: Form): HostTableInput {
     description: form.description.trim() || null,
     min_guests: optionalInt(form.min_guests),
     supplement: optionalInt(form.supplement),
+    ...policyPayload('perGuest', form.payment_policy, form.deposit_per_guest),
   };
 }
 
@@ -68,6 +77,8 @@ export function TableFormModal({
       description: peer ? text(peer.description) : '',
       supplement: peer ? text(peer.supplement) : '',
       min_guests: peer ? text(peer.min_guests) : f.min_guests,
+      payment_policy: peer?.payment_policy ?? f.payment_policy,
+      deposit_per_guest: peer ? text(peer.deposit_per_guest) : f.deposit_per_guest,
     }));
   };
 
@@ -117,6 +128,13 @@ export function TableFormModal({
           <Field label="Supplément (FCFA, facultatif)">
             <Input type="number" min={0} step={500} value={form.supplement} onChange={(e) => set('supplement')(e.target.value)} />
           </Field>
+          <PaymentPolicyFields
+            kind="perGuest"
+            policy={form.payment_policy}
+            amount={form.deposit_per_guest}
+            onPolicy={(payment_policy) => setForm((f) => ({ ...f, payment_policy }))}
+            onAmount={set('deposit_per_guest')}
+          />
         </div>
         <Field label="Description (facultatif)">
           <Input value={form.description} onChange={(e) => set('description')(e.target.value)} placeholder="Terrasse privative, vue sur mer…" maxLength={1000} />

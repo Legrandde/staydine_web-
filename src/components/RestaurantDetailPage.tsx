@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { bookTable, BookingError } from '../api/bookings';
+import { isOnlineMethod, releaseCheckoutWindow, reserveCheckoutWindow } from '../api/payments';
+import { allowedMethod } from '../lib/paymentPolicy';
+import { PaymentGuaranteeStep } from '../features/booking/PaymentGuaranteeStep';
 import { formatFCFA, todayISO } from '../lib/utils';
 import { guestBounds } from '../lib/areas';
-import type { DiningAreaKind, Reservation, Restaurant } from '../types';
+import type { DiningAreaKind, OfferPaymentRule, PaymentMethod, Reservation, Restaurant } from '../types';
 import { slotsForDate } from '../lib/slots';
 import { Button, Field, Input, SlotButton } from './ui';
 import {
@@ -66,6 +69,10 @@ export function RestaurantDetailPage({
   const fullTimes = useFullTimes(restaurant.id, date, partySize, area?.area);
   const timeFull = Boolean(time && fullTimes?.has(time));
   const [cart, setCart] = useState<Record<string, number>>({});
+  // Payment rule of the chosen area (none sent by GuestHub: paid on site, as before).
+  const rule: OfferPaymentRule = { policy: area?.paymentPolicy ?? 'on_site', depositPerGuest: area?.depositPerGuest };
+  const [paymentChoice, setPayment] = useState<PaymentMethod>('on_site');
+  const payment = allowedMethod(rule.policy, paymentChoice);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [needsAuth, setNeedsAuth] = useState(false);
@@ -97,6 +104,7 @@ export function RestaurantDetailPage({
     setError('');
     setNeedsAuth(false);
     setNeedsEmail(false);
+    if (isOnlineMethod(payment)) reserveCheckoutWindow();
     try {
       const result = await bookTable({
         restaurantId: restaurant.id,
@@ -105,6 +113,7 @@ export function RestaurantDetailPage({
         guests: partySize,
         preferredTableId: selectedTable?.serverId,
         area: area?.area,
+        paymentMethod: payment,
         items: menu.map((item) => ({ menuItemId: item.id, quantity: cart[item.id] ?? 0 })),
       });
       const chosenItems = menu
@@ -117,6 +126,7 @@ export function RestaurantDetailPage({
         }));
 
       onBooked({
+        ...result.payment,
         id: `rst-${result.id}`,
         serverId: result.id,
         code: result.bookingCode,
@@ -140,10 +150,13 @@ export function RestaurantDetailPage({
         supplement: result.supplement ?? (supplement || undefined),
         preOrderItems: chosenItems.length ? chosenItems : undefined,
         notice: result.notice,
+        paymentMethod: payment,
+        payment: isOnlineMethod(payment) ? { method: payment, status: 'pending' } : undefined,
         status: 'upcoming',
         createdAt: new Date().toISOString(),
       });
     } catch (err) {
+      releaseCheckoutWindow();
       setError(err instanceof Error ? err.message : 'Réservation impossible.');
       setNeedsAuth(err instanceof BookingError && err.needsAuth);
       setNeedsEmail(err instanceof BookingError && err.needsEmailVerification);
@@ -228,6 +241,14 @@ export function RestaurantDetailPage({
         </PriceBox>
       ) : null}
 
+      <PaymentGuaranteeStep
+        rule={rule}
+        method={payment}
+        onChange={setPayment}
+        total={preOrderTotal + supplement}
+        guests={partySize}
+      />
+
       <BookingFeedback
         error={error}
         needsAuth={needsAuth}
@@ -250,7 +271,9 @@ export function RestaurantDetailPage({
               ? `Réserver ${time} + pré-commande`
               : `Confirmer la table, ${time}`}
       </Button>
-      <BookingHint>Pass QR immédiat, Aucun frais de réservation</BookingHint>
+      <BookingHint>
+        {rule.policy === 'on_site' ? 'Pass QR immédiat, Aucun frais de réservation' : 'Pass QR après confirmation, Aucun frais de réservation'}
+      </BookingHint>
     </>
   );
 

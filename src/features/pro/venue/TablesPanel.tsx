@@ -5,6 +5,7 @@ import { deleteHostTable, fetchHostTables } from '../../../api/tables';
 import { Alert, Badge, Button, ConfirmModal } from '../../../components/ui';
 import { AREA_ORDER, areaName } from '../../../lib/areas';
 import { formatFCFA } from '../../../lib/utils';
+import { describeRule } from '../../../lib/paymentPolicy';
 import type { HostTable } from '../../../types';
 import { TableFormModal } from './TableFormModal';
 
@@ -17,6 +18,9 @@ function TableRow({ table, onEdit, onDelete }: { table: HostTable; onEdit: () =>
           <Users size={12} /> {table.capacity} pers.
           {table.min_guests ? ` · dès ${table.min_guests} pers.` : ''}
           {table.supplement ? ` · + ${formatFCFA(table.supplement)}` : ''}
+          {table.payment_policy && table.payment_policy !== 'on_site'
+            ? ` · ${describeRule({ policy: table.payment_policy, depositPerGuest: table.deposit_per_guest }, 0, 1)}`
+            : ''}
         </p>
       </div>
       <div className="flex gap-2">

@@ -13,7 +13,7 @@ import { ListingView, type SortBy } from './components/ListingView';
 import { QrPassModal } from './components/QrPassModal';
 import { RestaurantDetailPage } from './components/RestaurantDetailPage';
 import { Alert, Button, ConfirmModal, Container } from './components/ui';
-import { isOnlineMethod } from './api/payments';
+import { isOnlineMethod, releaseCheckoutWindow } from './api/payments';
 import { AccountSpace } from './features/account/AccountSpace';
 import { FavoritesPage } from './features/account/FavoritesPage';
 import { GoogleOneTap, GoogleSignInButton, GoogleSignInFeedback } from './features/auth/GoogleSignIn';
@@ -201,7 +201,11 @@ export default function App() {
     navigate('/compte/reservations');
     scrollToTop();
     setActiveTicketId(res.id);
-    if (isOnlineMethod(res.paymentMethod)) payments.start(res);
+    // Checkout opens only when GuestHub asks for the payment now (`payment_pending`); a booking
+    // awaiting the venue's confirmation (`availability_checked`) is not paid yet. Older API (no rule): online methods pay at once.
+    const payNow = res.paymentPolicy || res.state === 'availability_checked' ? res.state === 'payment_pending' : true;
+    if (payNow && isOnlineMethod(res.paymentMethod)) payments.start(res);
+    else releaseCheckoutWindow();
   };
 
   const logout = async () => {

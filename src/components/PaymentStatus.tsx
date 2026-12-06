@@ -1,15 +1,10 @@
 ﻿import { CircleCheck, Clock, ExternalLink, RefreshCw, Store, Wallet, XCircle } from 'lucide-react';
 import { canPayOnline, isOnlineMethod, paymentMethodOf } from '../api/payments';
 import { cx } from '../lib/utils';
-import type { PaymentMethod, Reservation } from '../types';
+import { PAYMENT_METHOD_LABEL } from '../lib/paymentPolicy';
+import type { Reservation } from '../types';
 import { Badge, Button } from './ui';
 
-const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
-  on_site: 'Sur place',
-  wave: 'Wave',
-  orange_money: 'Orange Money',
-  card: 'Carte bancaire',
-};
 
 /** Payment badge: Payé, Paiement en attente, Paiement échoué, À régler sur place. */
 export function PaymentBadge({ reservation }: { reservation: Reservation }) {

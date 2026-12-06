@@ -11,6 +11,7 @@ import type {
 } from '../shared/apiContract';
 import type { DiningAreaKind, Hotel, PreOrderItem, Reservation, Restaurant } from '../types';
 import { areaName, toAreaKind } from '../lib/areas';
+import { paymentFieldsOf, type ApiPaymentFields } from '../lib/paymentPolicy';
 
 /**
  * Booking failure with a user-facing French message.
@@ -44,9 +45,11 @@ export interface BookingResult {
   supplement?: number;
   /** Set when the booking exists but a secondary step (payment, pre-order) failed. */
   notice?: string;
+  /** Status, payment rule, amounts and deadline decided by GuestHub. */
+  payment: ReturnType<typeof paymentFieldsOf>;
 }
 
-interface ServerReservation {
+interface ServerReservation extends ApiPaymentFields {
   id: number;
   booking_code?: string;
   total_price?: number | string;
@@ -61,6 +64,9 @@ type AreaFields = {
   supplement?: number | string | null;
   table?: { label?: string | null };
 };
+
+/** Payment fields GuestHub now also returns on table bookings (same shape as hotel bookings). */
+type TablePaymentFields = Pick<ApiHotelReservation, 'payment_method' | 'payment'>;
 
 /** Area name and supplement of a table booking; the name only when it is not the main room. */
 function areaOf(row: AreaFields): Pick<Reservation, 'areaLabel' | 'supplement'> {
@@ -90,6 +96,7 @@ function toResult(data: ServerReservation): BookingResult {
     id: data.id,
     bookingCode: data.booking_code,
     totalPrice: data.total_price != null ? Number(data.total_price) : undefined,
+    payment: paymentFieldsOf(data),
   };
 }
 
@@ -137,6 +144,8 @@ export async function bookTable(input: {
   preferredTableId?: number;
   /** Dining area to book in; without it GuestHub books the main room. */
   area?: DiningAreaKind;
+  /** 422 when it does not match the offer's payment policy. */
+  paymentMethod: PaymentMethod;
   items: { menuItemId: string; quantity: number }[];
 }): Promise<BookingResult> {
   requireAuth();
@@ -149,13 +158,14 @@ export async function bookTable(input: {
     throw new BookingError('Pré-commande indisponible : la carte de ce restaurant n’est pas encore en ligne.');
   }
 
-  const payload: CreateTableReservationPayload & { area?: DiningAreaKind } = {
+  const payload: CreateTableReservationPayload & { area?: DiningAreaKind; payment_method: PaymentMethod } = {
     restaurant_id: restaurantId,
     table_id: input.preferredTableId ?? null,
     ...(input.area ? { area: input.area } : {}),
     reservation_date: input.date,
     reservation_time: input.time,
     number_of_people: input.guests,
+    payment_method: input.paymentMethod,
   };
   const data = await post<ServerReservation>(ENDPOINTS.tableReservations, payload, 'Réservation de la table impossible.');
   const result = toResult(data);
@@ -174,7 +184,7 @@ export async function bookTable(input: {
       const { data: saved } = await api.post<ApiOrder>(ENDPOINTS.orders, order);
       if (saved.total_price != null) result.totalPrice = Number(saved.total_price);
     } catch (err) {
-      result.notice = `Table confirmée, mais pré-commande refusée : ${extractError(err, 'erreur inconnue')}.`;
+      result.notice = `Table réservée, mais pré-commande refusée : ${extractError(err, 'erreur inconnue')}.`;
     }
   }
   return result;
@@ -218,8 +228,8 @@ export async function fetchMyReservations(
   if (!hasAuthToken()) return [];
 
   const [hotelRes, tableRes] = await Promise.all([
-    api.get<ApiHotelReservation[]>(ENDPOINTS.hotelReservations).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    api.get<(ApiTableReservation & AreaFields)[]>(ENDPOINTS.tableReservations).then((r) => (Array.isArray(r.data) ? r.data : [])),
+    api.get<(ApiHotelReservation & ApiPaymentFields)[]>(ENDPOINTS.hotelReservations).then((r) => (Array.isArray(r.data) ? r.data : [])),
+    api.get<(ApiTableReservation & AreaFields & ApiPaymentFields & TablePaymentFields)[]>(ENDPOINTS.tableReservations).then((r) => (Array.isArray(r.data) ? r.data : [])),
   ]);
 
   const mappedHotels: Reservation[] = hotelRes.map((row) => {
@@ -257,6 +267,7 @@ export async function fetchMyReservations(
           }
         : undefined,
       status: toReservationStatus(row.status),
+      ...paymentFieldsOf(row),
       createdAt: String(row.created_at ?? new Date().toISOString()),
     };
   });
@@ -268,6 +279,8 @@ export async function fetchMyReservations(
     const date = String(row.reservation_date ?? '').slice(0, 10);
     const time = String(row.reservation_time ?? '20:00').slice(0, 5);
     const preOrderItems = toPreOrderItems(row.orders);
+    const paymentRow = row.payment ?? undefined;
+    const payMethod: PaymentMethod = paymentRow?.payment_method ?? row.payment_method ?? 'on_site';
 
     return {
       id: `rst-${String(row.id)}`,
@@ -285,7 +298,12 @@ export async function fetchMyReservations(
       ...areaOf(row),
       preOrderItems: preOrderItems.length ? preOrderItems : undefined,
       totalPrice: preOrderItems.length ? preOrderItems.reduce((s, i) => s + i.price * i.quantity, 0) : undefined,
+      paymentMethod: payMethod,
+      payment: paymentRow
+        ? { id: paymentRow.id, method: payMethod, status: paymentRow.status, checkoutUrl: paymentRow.checkout_url || undefined }
+        : undefined,
       status: toReservationStatus(row.status),
+      ...paymentFieldsOf(row),
       createdAt: String(row.created_at ?? new Date().toISOString()),
     };
   });

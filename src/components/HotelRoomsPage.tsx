@@ -3,20 +3,15 @@ import { useMemo, useState } from 'react';
 import { bookHotelRoom, BookingError } from '../api/bookings';
 import { isOnlineMethod, releaseCheckoutWindow, reserveCheckoutWindow } from '../api/payments';
 import { addDaysISO, cx, formatFCFA, MEMBER_DISCOUNT, memberPrice, todayISO } from '../lib/utils';
-import type { Hotel, PaymentMethod, Reservation } from '../types';
+import type { Hotel, OfferPaymentRule, PaymentMethod, Reservation } from '../types';
 import { Button, Chip, Field, Input } from './ui';
 import { buttonClass } from './buttonStyles';
 import { PriceStrike, PriceValue } from './VenueCards';
 import { BookingFeedback, BookingHint, PriceBox, PriceLine } from './VenueDetail';
 import { VirtualTourModal, type VirtualTourScene } from './VirtualTourModal';
 import { RoomAvailabilityNotice } from '../features/booking/RoomAvailabilityNotice';
-
-const PAYMENT_OPTIONS: { id: PaymentMethod; label: string }[] = [
-  { id: 'on_site', label: 'Sur place' },
-  { id: 'wave', label: 'Wave' },
-  { id: 'orange_money', label: 'Orange Money' },
-  { id: 'card', label: 'Carte bancaire' },
-];
+import { PaymentGuaranteeStep } from '../features/booking/PaymentGuaranteeStep';
+import { allowedMethod } from '../lib/paymentPolicy';
 
 export function HotelRoomsPage({
   hotel,
@@ -38,7 +33,7 @@ export function HotelRoomsPage({
   const [checkIn, setCheckIn] = useState(todayISO);
   const [nights, setNights] = useState(2);
   const [guests, setGuests] = useState(2);
-  const [payment, setPayment] = useState<PaymentMethod>('on_site');
+  const [paymentChoice, setPayment] = useState<PaymentMethod>('on_site');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [needsAuth, setNeedsAuth] = useState(false);
@@ -55,6 +50,12 @@ export function HotelRoomsPage({
   const subtotal = (room?.pricePerNight ?? 0) * nights;
   const discount = Math.round(subtotal * MEMBER_DISCOUNT);
   const estimate = subtotal - discount;
+  // Rooms without a payment rule (older API): every method stays offered.
+  const rule: OfferPaymentRule = {
+    policy: room?.paymentPolicy ?? 'choice',
+    depositPercent: room?.depositPercent,
+  };
+  const payment = allowedMethod(rule.policy, paymentChoice);
 
   const handleBook = async () => {
     if (!room) return;
@@ -72,6 +73,7 @@ export function HotelRoomsPage({
         paymentMethod: payment,
       });
       onBooked({
+        ...result.payment,
         id: `htl-${result.id}`,
         serverId: result.id,
         code: result.bookingCode,
@@ -86,7 +88,7 @@ export function HotelRoomsPage({
         totalPrice: result.totalPrice,
         roomName: room.name,
         paymentMethod: payment,
-        payment: { method: payment, status: 'pending' },
+        payment: isOnlineMethod(payment) ? { method: payment, status: 'pending' } : undefined,
         status: 'upcoming',
         createdAt: new Date().toISOString(),
       });
@@ -307,15 +309,13 @@ export function HotelRoomsPage({
                 </Field>
               </div>
 
-              <Field label="Mode de paiement" group>
-                <div className="flex flex-wrap gap-1.5">
-                  {PAYMENT_OPTIONS.map((p) => (
-                    <Chip key={p.id} active={payment === p.id} onClick={() => setPayment(p.id)}>
-                      {p.label}
-                    </Chip>
-                  ))}
-                </div>
-              </Field>
+              <PaymentGuaranteeStep
+                rule={rule}
+                method={payment}
+                onChange={setPayment}
+                total={estimate}
+                guests={guests}
+              />
 
               <PriceBox>
                 <PriceLine>
