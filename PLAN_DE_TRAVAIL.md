@@ -39,6 +39,7 @@ Constats détaillés (identifiants S* / C*) : `Staydine/Staydine/AUDIT_2026-12.m
 - [ ] **C6** N'afficher que les données serveur pour les établissements GuestHub (plus de fusion avec `data/catalog.ts`, note `0` ≠ note fictive) ; consommer `image` et `opening`.
 - [x] **C3** Pré-commande envoyée avec `booking_code` ; erreur affichée sans annuler la table ; total et lignes de la pré-commande relus depuis `table-reservations`.
 - [x] **C4** Table choisie par le serveur (`restaurant_id`, table préférée en option) ; `pickTable` local supprimé, la table réellement attribuée est affichée.
+- [x] Recherche de restaurants par date, heure et couverts (page d'accueil ou barre « Table libre » de la liste) : les restaurants complets ou fermés à cette heure sont masqués (affichables, grisés) ; la fiche s'ouvre sur les mêmes critères et grise les horaires complets.
 - [x] **C7** `payment_method` envoyé à la réservation d'hôtel et relu depuis le serveur ; règle « Payer » commune avec le mobile (`canStartPayment` du contrat).
 - [ ] **C14** Libellés de paiement identiques au mobile (`cancelled` ≠ « échoué »).
 - [x] **C8** `role` typé (contrat partagé), espaces `/compte` et `/pro` gardés (`RequireRole` relit `GET /me`). *(Demandes partenaires côté API : à faire.)*
